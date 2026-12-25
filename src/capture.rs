@@ -993,7 +993,8 @@ pub fn reduce(report: &ReplayReport, n: usize) -> Vec<u32> {
         }
     }
     for nm in names {
-        let (mut lo, mut hi): (Option<(f64, u32)>, Option<(f64, u32)>) = (None, None);
+        let mut lo: Option<(f64, u32)> = None;
+        let mut hi: Option<(f64, u32)> = None;
         for s in &report.summaries {
             for (n2, a, b) in s.ranges.iter().filter(|(n2, _, _)| n2 == nm) {
                 let _ = n2;

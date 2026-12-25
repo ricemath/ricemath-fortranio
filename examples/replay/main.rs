@@ -1,4 +1,5 @@
 //! Replays the cases recorded from the old routine TINTERP on its Rust port and prints the report.
+#![allow(clippy::pedantic)]
 //! Run: `cargo run --example replay`. The text of the report is in examples/replay/report.txt.
 mod port;
 
