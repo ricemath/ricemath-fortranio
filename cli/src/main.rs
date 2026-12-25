@@ -34,9 +34,16 @@ fn run(args: &[String]) -> Result<bool, String> {
         }
     }
     if files.len() != 2 {
-        return Err("usage: fortranio-compare old.txt new.txt [--abs X] [--rel X] [--rules FILE] [--json]".into());
+        return Err(
+            "usage: fortranio-compare old.txt new.txt [--abs X] [--rel X] [--rules FILE] [--json]"
+                .into(),
+        );
     }
-    let read = |p: &String| std::fs::read(p).map(|b| String::from_utf8_lossy(&b).into_owned()).map_err(|e| format!("{p}: {e}"));
+    let read = |p: &String| {
+        std::fs::read(p)
+            .map(|b| String::from_utf8_lossy(&b).into_owned())
+            .map_err(|e| format!("{p}: {e}"))
+    };
     let (a, b) = (read(&files[0])?, read(&files[1])?);
     let report = compare_text(&a, &b, &opts);
     if json {

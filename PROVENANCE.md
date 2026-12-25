@@ -39,3 +39,13 @@ Write `missing` for a locator that was not read.
 ## Owner decision of 2026-12-25
 
 Rows above with the Fortran standard text and `read: none` stay `none`: a paid standard is not read. A function whose only named source is a paid standard stays in docs/missing-citations.txt (`Format::parse`).
+
+## Sources of the task FORTRANIO-NUMBER-AWARE-COMPARE-RS
+
+| Rule | Source | Locator | Read |
+|---|---|---|---|
+| One value in list-directed, ES, D, E and F text, as the compare must read it | output of `tests/oracle/compare.f90` compiled with gfortran 15.2 (data in tests/data/compare.out) | missing | direct (program output only; no library source) |
+| Longest common subsequence of lines | textbook dynamic programming; the code is written from the recurrence | missing | none |
+| Units in the last place of a float | IEEE 754 binary formats: the bit order of positive floats is the order of their values | missing | none |
+| Agreement by printed digits, rules language, repeat counts and `no value` | rules of this repository (spec/compare.md); hand-made pairs in tests/data/compare/ | missing | none |
+
