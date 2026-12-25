@@ -81,7 +81,11 @@ fn start_values(kind: &str) -> Vec<Value> {
         "R8" | "R8D" => vec![Value::Real8(-99.0); 3],
         "R4" => vec![Value::Real4(-99.0); 3],
         "I4" => vec![Value::Int4(-99); 3],
-        "L" => vec![Value::Logical(false), Value::Logical(true), Value::Logical(false)],
+        "L" => vec![
+            Value::Logical(false),
+            Value::Logical(true),
+            Value::Logical(false),
+        ],
         "A" => vec![Value::Text("########".into()); 3],
         "C8" => vec![Value::Complex8(-99.0, -99.0); 2],
         _ => vec![Value::Complex4(-99.0, -99.0); 2],
@@ -101,8 +105,12 @@ fn expected(kind: &str, vals: &str) -> Vec<Value> {
 
 fn same(a: &Value, b: &Value) -> bool {
     match (a, b) {
-        (Value::Real8(x), Value::Real8(y)) => x.to_bits() == y.to_bits() || (x.is_nan() && y.is_nan()),
-        (Value::Real4(x), Value::Real4(y)) => x.to_bits() == y.to_bits() || (x.is_nan() && y.is_nan()),
+        (Value::Real8(x), Value::Real8(y)) => {
+            x.to_bits() == y.to_bits() || (x.is_nan() && y.is_nan())
+        }
+        (Value::Real4(x), Value::Real4(y)) => {
+            x.to_bits() == y.to_bits() || (x.is_nan() && y.is_nan())
+        }
         (Value::Complex8(p, q), Value::Complex8(r, s)) => {
             same(&Value::Real8(*p), &Value::Real8(*r)) && same(&Value::Real8(*q), &Value::Real8(*s))
         }
@@ -127,12 +135,17 @@ fn read_list_matches_gfortran() {
             .join("\n");
         let kinds = kinds_of(kind);
         let mut out = start_values(kind);
-        let opts = ListOptions { decimal_comma: kind == "R8D" };
+        let opts = ListOptions {
+            decimal_comma: kind == "R8D",
+        };
         let res = read_list_with(&text, &kinds, &mut out, &opts);
         let want = expected(kind, vals);
         n += 1;
         if res.is_ok() != (status == "OK") {
-            bad.push(format!("{input} {kind}: status want {status} got {:?} {out:?}", res.as_ref().err()));
+            bad.push(format!(
+                "{input} {kind}: status want {status} got {:?} {out:?}",
+                res.as_ref().err()
+            ));
         } else if res.is_ok() || kind != "R8D" {
             if !out.iter().zip(&want).all(|(a, b)| same(a, b)) {
                 bad.push(format!("{input} {kind}: want {want:?} got {out:?}"));
@@ -148,7 +161,10 @@ fn null_value_keeps_old_value_and_slash_ends() {
     let mut out = [Value::Real8(-1.0), Value::Real8(-2.0), Value::Real8(-3.0)];
     let set = read_list("2*4,/", &[Kind::Real8; 3], &mut out).unwrap();
     assert_eq!(set, [true, true, false]);
-    assert_eq!(out, [Value::Real8(4.0), Value::Real8(4.0), Value::Real8(-3.0)]);
+    assert_eq!(
+        out,
+        [Value::Real8(4.0), Value::Real8(4.0), Value::Real8(-3.0)]
+    );
     let mut out = [Value::Int4(7), Value::Int4(8), Value::Int4(9)];
     let set = read_list("1,,3", &[Kind::Int4; 3], &mut out).unwrap();
     assert_eq!(set, [true, false, true]);
@@ -160,7 +176,10 @@ fn write_list_wraps_at_line_length() {
     let v = [ValueRef::Real8(1.5); 4];
     let r = write_list(&v, 80);
     assert_eq!(r.len(), 2);
-    assert!(r.iter().all(|l| l.chars().count() <= 80 && l.starts_with(' ')));
+    assert!(
+        r.iter()
+            .all(|l| l.chars().count() <= 80 && l.starts_with(' '))
+    );
     let r = write_list(&[ValueRef::Text("abcdef"), ValueRef::Text("ghi")], 8);
     assert_eq!(r, [" abcdef", " ghi"]);
     assert!(write_list(&[], 80).is_empty());
@@ -178,17 +197,35 @@ fn readers_never_panic_on_random_bytes() {
         seed
     };
     let alphabet = b" ,;/*()'\"\n\t0123456789.+-eEdDtTfFxX_";
-    let formats = ["(F6.2,I3,A4,L2)", "(2(F5.1,1X),/,BZ,I4,TL3,E8.2)", "(BN,3F4.0:,/,I2)", "(1P,F8.3,DC,F5.1,T2,A)"];
-    let kinds = [Kind::Real8, Kind::Int4, Kind::Text(4), Kind::Logical, Kind::Complex4, Kind::Real4];
+    let formats = [
+        "(F6.2,I3,A4,L2)",
+        "(2(F5.1,1X),/,BZ,I4,TL3,E8.2)",
+        "(BN,3F4.0:,/,I2)",
+        "(1P,F8.3,DC,F5.1,T2,A)",
+    ];
+    let kinds = [
+        Kind::Real8,
+        Kind::Int4,
+        Kind::Text(4),
+        Kind::Logical,
+        Kind::Complex4,
+        Kind::Real4,
+    ];
     for round in 0..1500 {
         let len = (next() % 40) as usize;
         let s: String = (0..len)
             .map(|_| {
                 let r = next();
-                if r % 11 == 0 { char::from((r >> 8) as u8 % 128) } else { alphabet[(r >> 8) as usize % alphabet.len()] as char }
+                if r % 11 == 0 {
+                    char::from((r >> 8) as u8 % 128)
+                } else {
+                    alphabet[(r >> 8) as usize % alphabet.len()] as char
+                }
             })
             .collect();
-        let k: Vec<Kind> = (0..(next() % 5) + 1).map(|_| kinds[(next() % 6) as usize]).collect();
+        let k: Vec<Kind> = (0..(next() % 5) + 1)
+            .map(|_| kinds[(next() % 6) as usize])
+            .collect();
         let mut out: Vec<Value> = k
             .iter()
             .map(|x| match x {
@@ -201,7 +238,14 @@ fn readers_never_panic_on_random_bytes() {
             })
             .collect();
         let _ = read_list(&s, &k, &mut out);
-        let _ = read_list_with(&s, &k, &mut out, &ListOptions { decimal_comma: true });
+        let _ = read_list_with(
+            &s,
+            &k,
+            &mut out,
+            &ListOptions {
+                decimal_comma: true,
+            },
+        );
         let f = Format::parse(formats[round % formats.len()]).unwrap();
         let recs: Vec<&str> = s.split('\n').collect();
         let mut o2 = Vec::new();

@@ -78,13 +78,23 @@ impl St<'_> {
             return Err(self.fail(item, 0, ErrorKind::EndOfInput, "no more records"));
         }
         if w == 0 {
-            return Err(self.fail(item, self.pos, ErrorKind::Unsupported, "a width of 0 on input"));
+            return Err(self.fail(
+                item,
+                self.pos,
+                ErrorKind::Unsupported,
+                "a width of 0 on input",
+            ));
         }
         let rec = &self.recs[self.ri];
         let start = self.pos.min(rec.len());
         let end = self.pos.saturating_add(w).min(rec.len());
         if end - start < w && !self.pad && self.pos + w > rec.len() {
-            return Err(self.fail(item, self.pos, ErrorKind::EndOfInput, "the record is too short"));
+            return Err(self.fail(
+                item,
+                self.pos,
+                ErrorKind::EndOfInput,
+                "the record is too short",
+            ));
         }
         let mut f: String = rec[start..end].iter().collect();
         if w <= MAX_FIELD {
@@ -92,7 +102,12 @@ impl St<'_> {
                 f.push(' ');
             }
         } else if end - start < w {
-            return Err(self.fail(item, self.pos, ErrorKind::Limit, "a field wider than 4096 in a short record"));
+            return Err(self.fail(
+                item,
+                self.pos,
+                ErrorKind::Limit,
+                "a field wider than 4096 in a short record",
+            ));
         }
         self.pos = self.pos.saturating_add(w);
         Ok(f)
@@ -119,7 +134,14 @@ impl St<'_> {
     fn data(&mut self, item: &Item) -> Result<(), Error> {
         let kind = self.kinds[self.ki];
         let col = self.pos;
-        let mismatch = |s: &Self| s.fail(item, col, ErrorKind::Mismatch, "the descriptor does not agree with the kind of the value");
+        let mismatch = |s: &Self| {
+            s.fail(
+                item,
+                col,
+                ErrorKind::Mismatch,
+                "the descriptor does not agree with the kind of the value",
+            )
+        };
         match (item, kind) {
             (Item::Int { letter, w, .. }, Kind::Int4 | Kind::Int8) => {
                 let w = *w as usize;
@@ -133,7 +155,8 @@ impl St<'_> {
                         'O' => 8,
                         _ => 16,
                     };
-                    let u = parse_radix_field(&f, f.len(), radix, self.blanks).map_err(|e| at(self, e))?;
+                    let u = parse_radix_field(&f, f.len(), radix, self.blanks)
+                        .map_err(|e| at(self, e))?;
                     if kind == Kind::Int4 {
                         i64::from(u as u32 as i32)
                     } else {
@@ -144,7 +167,12 @@ impl St<'_> {
                     self.out.push(Value::Int(v));
                 } else {
                     let v4 = i32::try_from(v).map_err(|_| {
-                        self.fail(item, col, ErrorKind::Overflow, "value too large for 4 bytes")
+                        self.fail(
+                            item,
+                            col,
+                            ErrorKind::Overflow,
+                            "value too large for 4 bytes",
+                        )
                     })?;
                     self.out.push(Value::Int4(v4));
                 }
@@ -152,7 +180,11 @@ impl St<'_> {
             }
             (Item::Real { w, d, letter, .. }, Kind::Real4 | Kind::Real8) if *letter != 'X' => {
                 let (a, b) = self.real(item, *w as usize, *d as usize, kind == Kind::Real8)?;
-                self.out.push(if kind == Kind::Real8 { Value::Real8(a) } else { Value::Real4(b) });
+                self.out.push(if kind == Kind::Real8 {
+                    Value::Real8(a)
+                } else {
+                    Value::Real4(b)
+                });
                 self.ki += 1;
             }
             (Item::Real { w, d, .. }, Kind::Complex4 | Kind::Complex8) => {
@@ -181,7 +213,11 @@ impl St<'_> {
             }
             (Item::Char { w }, Kind::Text(n)) => {
                 let w = w.map_or(n, |w| w as usize);
-                let f = if w == 0 { String::new() } else { self.field(item, w)? };
+                let f = if w == 0 {
+                    String::new()
+                } else {
+                    self.field(item, w)?
+                };
                 let chars: Vec<char> = f.chars().collect();
                 let mut s: String = if w >= n {
                     chars[w - n..].iter().collect()
@@ -195,7 +231,12 @@ impl St<'_> {
                 self.ki += 1;
             }
             (Item::G0 { .. }, _) => {
-                return Err(self.fail(item, col, ErrorKind::Unsupported, "G0 is not read by this function"));
+                return Err(self.fail(
+                    item,
+                    col,
+                    ErrorKind::Unsupported,
+                    "G0 is not read by this function",
+                ));
             }
             _ => return Err(mismatch(self)),
         }
@@ -210,7 +251,11 @@ impl St<'_> {
         for node in nodes {
             for _ in 0..node.repeat {
                 if self.budget == 0 {
-                    return Err(Error::new(ErrorKind::Limit, 0, "too much work for one call"));
+                    return Err(Error::new(
+                        ErrorKind::Limit,
+                        0,
+                        "too much work for one call",
+                    ));
                 }
                 self.budget -= 1;
                 if self.item(&node.item)? {
@@ -223,14 +268,23 @@ impl St<'_> {
 
     fn item(&mut self, item: &Item) -> Result<bool, Error> {
         match item {
-            Item::Int { .. } | Item::Real { .. } | Item::G0 { .. } | Item::Logical { .. } | Item::Char { .. } => {
+            Item::Int { .. }
+            | Item::Real { .. }
+            | Item::G0 { .. }
+            | Item::Logical { .. }
+            | Item::Char { .. } => {
                 if self.done() {
                     return Ok(true);
                 }
                 self.data(item)?;
             }
             Item::Text(_) => {
-                return Err(self.fail(item, self.pos, ErrorKind::Unsupported, "text in a format for input"));
+                return Err(self.fail(
+                    item,
+                    self.pos,
+                    ErrorKind::Unsupported,
+                    "text in a format for input",
+                ));
             }
             Item::X(n) | Item::TR(n) => self.pos = self.pos.saturating_add(*n as usize),
             Item::T(n) => self.pos = (*n as usize).saturating_sub(1),
@@ -242,12 +296,22 @@ impl St<'_> {
             Item::Colon => return Ok(self.done()),
             Item::Sign(_) | Item::Round(_) => {}
             Item::Scale(k) => self.scale = *k,
-            Item::Blank(b) => self.blanks = if *b == "BZ" { Blanks::Zero } else { Blanks::Null },
+            Item::Blank(b) => {
+                self.blanks = if *b == "BZ" {
+                    Blanks::Zero
+                } else {
+                    Blanks::Null
+                }
+            }
             Item::Decimal(s) => self.comma = *s == "DC",
             Item::Group(nodes) => return self.run(nodes),
             Item::Unlimited(nodes) => {
                 if !has_data(nodes) {
-                    return Err(Error::new(ErrorKind::NoData, 0, "the unlimited group has no data descriptor"));
+                    return Err(Error::new(
+                        ErrorKind::NoData,
+                        0,
+                        "the unlimited group has no data descriptor",
+                    ));
                 }
                 loop {
                     if self.run(nodes)? {

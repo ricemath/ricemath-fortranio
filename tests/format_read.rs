@@ -2,11 +2,15 @@
 #![allow(clippy::pedantic)]
 
 use ricemath_fortranio::fixed::fixed_columns;
-use ricemath_fortranio::format::read::{ReadOptions, read_formatted, read_formatted_with};
 use ricemath_fortranio::format::Format;
+use ricemath_fortranio::format::read::{ReadOptions, read_formatted, read_formatted_with};
 use ricemath_fortranio::value::{ErrorKind, Kind, Value};
 
-fn rd(f: &str, recs: &[&str], kinds: &[Kind]) -> Result<Vec<Value>, ricemath_fortranio::value::Error> {
+fn rd(
+    f: &str,
+    recs: &[&str],
+    kinds: &[Kind],
+) -> Result<Vec<Value>, ricemath_fortranio::value::Error> {
     let mut out = Vec::new();
     read_formatted(&Format::parse(f).unwrap(), recs, kinds, &mut out).map(|()| out)
 }
@@ -23,7 +27,14 @@ fn short_record_pad_yes_and_no() {
     assert_eq!(v, [Value::Int4(12), Value::Int4(0)]);
     let mut out = Vec::new();
     let f = Format::parse("(I5)").unwrap();
-    let e = read_formatted_with(&f, &["12"], &[Kind::Int4], &mut out, &ReadOptions { pad: false }).unwrap_err();
+    let e = read_formatted_with(
+        &f,
+        &["12"],
+        &[Kind::Int4],
+        &mut out,
+        &ReadOptions { pad: false },
+    )
+    .unwrap_err();
     assert_eq!(e.kind, ErrorKind::EndOfInput);
 }
 
@@ -43,8 +54,20 @@ fn positions_blanks_and_reversion() {
 fn scale_text_logical_complex_decimal_comma() {
     let v = rd("(1P,F5.0)", &["  2.5"], &[Kind::Real8]).unwrap();
     assert_eq!(v, [Value::Real8(0.25)]);
-    let v = rd("(L3,A3,A6)", &["  Tabcdefghi"], &[Kind::Logical, Kind::Text(2), Kind::Text(8)]).unwrap();
-    assert_eq!(v, [Value::Logical(true), Value::Text("bc".into()), Value::Text("defghi  ".into())]);
+    let v = rd(
+        "(L3,A3,A6)",
+        &["  Tabcdefghi"],
+        &[Kind::Logical, Kind::Text(2), Kind::Text(8)],
+    )
+    .unwrap();
+    assert_eq!(
+        v,
+        [
+            Value::Logical(true),
+            Value::Text("bc".into()),
+            Value::Text("defghi  ".into())
+        ]
+    );
     let v = rd("(2F4.1)", &["1.5 2.5"], &[Kind::Complex8]).unwrap();
     assert_eq!(v, [Value::Complex8(1.5, 2.5)]);
     let v = rd("(DC,F4.1)", &["1,5 "], &[Kind::Real8]).unwrap();
@@ -55,18 +78,42 @@ fn scale_text_logical_complex_decimal_comma() {
 
 #[test]
 fn errors_name_record_column_descriptor() {
-    let e = rd("(I2/I3,F5.1)", &["12", "  1x.5"], &[Kind::Int4, Kind::Int4, Kind::Real8]).unwrap_err();
+    let e = rd(
+        "(I2/I3,F5.1)",
+        &["12", "  1x.5"],
+        &[Kind::Int4, Kind::Int4, Kind::Real8],
+    )
+    .unwrap_err();
     assert_eq!(e.kind, ErrorKind::BadNumber);
-    assert!(e.reason.contains("record 2") && e.reason.contains("column 4") && e.reason.contains("F5.1"), "{}", e.reason);
-    assert_eq!(rd("(I2)", &[], &[Kind::Int4]).unwrap_err().kind, ErrorKind::EndOfInput);
-    assert_eq!(rd("(F4.1)", &["1.0"], &[Kind::Int4]).unwrap_err().kind, ErrorKind::Mismatch);
-    assert_eq!(rd("(1X)", &["1"], &[Kind::Int4]).unwrap_err().kind, ErrorKind::NoData);
-    assert_eq!(rd("(I0)", &["1"], &[Kind::Int4]).unwrap_err().kind, ErrorKind::Unsupported);
+    assert!(
+        e.reason.contains("record 2") && e.reason.contains("column 4") && e.reason.contains("F5.1"),
+        "{}",
+        e.reason
+    );
+    assert_eq!(
+        rd("(I2)", &[], &[Kind::Int4]).unwrap_err().kind,
+        ErrorKind::EndOfInput
+    );
+    assert_eq!(
+        rd("(F4.1)", &["1.0"], &[Kind::Int4]).unwrap_err().kind,
+        ErrorKind::Mismatch
+    );
+    assert_eq!(
+        rd("(1X)", &["1"], &[Kind::Int4]).unwrap_err().kind,
+        ErrorKind::NoData
+    );
+    assert_eq!(
+        rd("(I0)", &["1"], &[Kind::Int4]).unwrap_err().kind,
+        ErrorKind::Unsupported
+    );
 }
 
 #[test]
 fn card_columns() {
-    assert_eq!(fixed_columns("  12  3.5abc", &[4, 2, 3], false), ["  12", "  ", "3.5"]);
+    assert_eq!(
+        fixed_columns("  12  3.5abc", &[4, 2, 3], false),
+        ["  12", "  ", "3.5"]
+    );
     assert_eq!(fixed_columns("1\t2", &[8, 1], true), ["1       ", "2"]);
     assert_eq!(fixed_columns("1\t2", &[2, 1], false), ["1\t", "2"]);
     assert_eq!(fixed_columns("", &[2, 0], false), ["", ""]);

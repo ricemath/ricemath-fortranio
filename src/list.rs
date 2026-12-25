@@ -169,9 +169,9 @@ fn convert(kind: Kind, tok: &str, base: usize, dc: bool) -> Result<Value, Error>
             if kind == Kind::Int8 {
                 Ok(Value::Int(v))
             } else {
-                i32::try_from(v)
-                    .map(Value::Int4)
-                    .map_err(|_| Error::new(ErrorKind::Overflow, base, "value too large for 4 bytes"))
+                i32::try_from(v).map(Value::Int4).map_err(|_| {
+                    Error::new(ErrorKind::Overflow, base, "value too large for 4 bytes")
+                })
             }
         }
         Kind::Real4 => real_token(tok, dc, base, false),
@@ -307,21 +307,23 @@ pub fn read_list_with(
             star = true;
             rd.i += digits + 1;
         }
-        let null = star
-            && (rd.i >= rd.b.len() || rd.ends_token(rd.b[rd.i]) || rd.is_sep(rd.b[rd.i]));
+        let null =
+            star && (rd.i >= rd.b.len() || rd.ends_token(rd.b[rd.i]) || rd.is_sep(rd.b[rd.i]));
         if null {
             slot = slot.saturating_add(usize::try_from(repeat).unwrap_or(usize::MAX));
             rd.finish_value()?;
             continue;
         }
         if rd.i >= rd.b.len() {
-            return Err(Error::new(ErrorKind::EndOfInput, rd.i, "a value is missing after the repeat count"));
+            return Err(Error::new(
+                ErrorKind::EndOfInput,
+                rd.i,
+                "a value is missing after the repeat count",
+            ));
         }
         let start = rd.i;
         let end = rd.token_end(kinds[slot])?;
-        if !rd.dc
-            && matches!(kinds[slot], Kind::Int4 | Kind::Int8)
-            && rd.b.get(end) == Some(&b';')
+        if !rd.dc && matches!(kinds[slot], Kind::Int4 | Kind::Int8) && rd.b.get(end) == Some(&b';')
         {
             return Err(Error::new(
                 ErrorKind::BadNumber,
@@ -333,7 +335,7 @@ pub fn read_list_with(
         let mut n = repeat;
         while n > 0 && slot < kinds.len() {
             let tok = &text[start..end];
-            out[slot] = convert(kinds[slot], tok, start, rd.dc)?;
+            out[slot] = convert(kinds[slot], tok, start, rd.dc && !star)?;
             set[slot] = true;
             slot += 1;
             n -= 1;
@@ -349,7 +351,13 @@ pub fn read_list_with(
 /// Digits of a real for list output, with the layout of gfortran: `sig` significant digits, the F form for
 /// `0.1 <= |x| < 10^sig`, else the E form with `exp_digits` digits in the exponent; `extra` is added to the digits
 /// of the E form (1 inside a complex value). Returns the text and whether it is the F form.
-fn real_text(x: f64, sig: usize, exp_digits: usize, extra: usize, inf_short: bool) -> (String, bool) {
+fn real_text(
+    x: f64,
+    sig: usize,
+    exp_digits: usize,
+    extra: usize,
+    inf_short: bool,
+) -> (String, bool) {
     if x.is_nan() {
         return (String::from("NaN"), false);
     }
