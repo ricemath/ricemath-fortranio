@@ -21,7 +21,7 @@ fn main() {
         eprintln!("{}: {e}", args[1]);
         std::process::exit(2);
     });
-    let len = file.metadata().map(|m| m.len()).unwrap_or(0);
+    let len = file.metadata().map_or(0, |m| m.len());
     let layout = match args.get(3).map(String::as_str) {
         Some("4le") => Layout::new(MarkerSize::Four, Endian::Little),
         Some("4be") => Layout::new(MarkerSize::Four, Endian::Big),

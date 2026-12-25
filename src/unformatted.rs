@@ -387,13 +387,9 @@ impl RecordWriter {
     /// ```
     #[must_use]
     pub fn new(layout: Layout) -> Self {
-        let max_sub = match layout.marker {
-            MarkerSize::Four => DEFAULT_MAX_SUBRECORD,
-            MarkerSize::Eight => DEFAULT_MAX_SUBRECORD,
-        };
         RecordWriter {
             layout,
-            max_sub,
+            max_sub: DEFAULT_MAX_SUBRECORD,
             out: Vec::new(),
         }
     }
