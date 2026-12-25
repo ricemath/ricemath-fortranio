@@ -1,6 +1,6 @@
 # Bibliography
 
-63 of 71 public functions have a complete source and method. The others are in `docs/missing-citations.txt`.
+78 of 86 public functions have a complete source and method. The others are in `docs/missing-citations.txt`.
 
 ## fortran_standard
 

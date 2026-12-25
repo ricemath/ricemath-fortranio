@@ -49,3 +49,12 @@ Rows above with the Fortran standard text and `read: none` stay `none`: a paid s
 | Units in the last place of a float | IEEE 754 binary formats: the bit order of positive floats is the order of their values | missing | none |
 | Agreement by printed digits, rules language, repeat counts and `no value` | rules of this repository (spec/compare.md); hand-made pairs in tests/data/compare/ | missing | none |
 
+
+## Sources of the task FORTRANIO-CAPTURE-AND-REPLAY-RS
+
+| Rule | Source | Locator | Read |
+|---|---|---|---|
+| File form `rmcase 1`, kinds, shapes, lower bounds, the limits every n and at most m | output of `tests/oracle/capture.f90` compiled with gfortran 15.2 (data in tests/data/capture.out) | missing | direct (program output only; no library source) |
+| Stream access writes the bytes of values with no record marker | output of `tests/oracle/capture.f90` compiled with gfortran 15.2 | missing | direct (program output only; no library source) |
+| Rules of the Fortran 2003 module (generic interfaces, `transfer`, assumed-shape arrays, SAVE) | the Fortran standard text, rule names: generic interface, intrinsic TRANSFER, assumed-shape array | missing | none |
+| Replay and reduce: comparing values and choosing calls | rules of this repository (spec/rmcase.md, docs/methods/capture.md) | missing | none |

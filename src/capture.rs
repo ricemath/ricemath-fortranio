@@ -80,6 +80,14 @@ impl Kind {
         self as u32 + 1
     }
     /// Size in bytes of one element; `None` for text (its size is the length of the text).
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/capture.md#kind-size
+    /// ```
+    /// <!-- bibliography:end -->
     #[must_use]
     pub fn size(self) -> Option<usize> {
         match self {
@@ -151,6 +159,14 @@ pub struct Call {
 
 impl Arg {
     /// Number of elements.
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/capture.md#arg-count
+    /// ```
+    /// <!-- bibliography:end -->
     #[must_use]
     pub fn count(&self) -> usize {
         self.shape.iter().product()
@@ -167,10 +183,26 @@ impl Arg {
     ///     before: vec![7, 0, 0, 0], after: vec![] };
     /// assert_eq!(a.before_data().unwrap(), Data::Int(vec![7]));
     /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/capture.md#arg-before_data
+    /// ```
+    /// <!-- bibliography:end -->
     pub fn before_data(&self) -> Result<Data, CaptureError> {
         decode(self.kind, self.elem_len, &self.before)
     }
     /// The values after the call. Errors as [`Arg::before_data`].
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/capture.md#arg-after_data
+    /// ```
+    /// <!-- bibliography:end -->
     pub fn after_data(&self) -> Result<Data, CaptureError> {
         decode(self.kind, self.elem_len, &self.after)
     }
@@ -206,6 +238,14 @@ impl Data {
     /// use ricemath_fortranio::capture::*;
     /// assert_eq!(Data::Int(vec![1]).to_bytes(Kind::I4).unwrap(), vec![1, 0, 0, 0]);
     /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/capture.md#data-to_bytes
+    /// ```
+    /// <!-- bibliography:end -->
     pub fn to_bytes(&self, kind: Kind) -> Result<Vec<u8>, CaptureError> {
         let mut o = Vec::new();
         match (self, kind) {
@@ -278,6 +318,14 @@ impl<S: ByteSource> CaseReader<S> {
     /// let mut r = CaseReader::new(&file[..]).unwrap();
     /// assert!(r.next_call().unwrap().is_none());
     /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/capture.md#casereader-new
+    /// ```
+    /// <!-- bibliography:end -->
     pub fn new(src: S) -> Result<Self, CaptureError> {
         let mut r = CaseReader { src, pos: 0, writer: None };
         let mut first = true;
@@ -355,6 +403,14 @@ impl<S: ByteSource> CaseReader<S> {
     ///
     /// # Errors
     /// The data is not a call of the format: bad tag, unknown kind, sizes that do not agree, or a file that ends too soon.
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/capture.md#casereader-next_call
+    /// ```
+    /// <!-- bibliography:end -->
     pub fn next_call(&mut self) -> Result<Option<Call>, CaptureError> {
         let at = self.pos;
         let mut tag = [0u8; 4];
@@ -439,6 +495,14 @@ impl<S: ByteSource> CaseReader<S> {
 }
 
 /// The header of a case file written by this library: `rmcase 1`, `byte-order little`, `data`.
+///
+/// # References
+/// <!-- bibliography:begin -->
+/// ```text
+/// Kind: definition.
+/// Method: docs/methods/capture.md#encode_header
+/// ```
+/// <!-- bibliography:end -->
 #[must_use]
 pub fn encode_header() -> Vec<u8> {
     b"rmcase 1\nbyte-order little\nwriter ricemath-fortranio\ndata\n".to_vec()
@@ -462,6 +526,14 @@ fn put_name(o: &mut Vec<u8>, s: &str) {
 /// let mut r = CaseReader::new(&file[..]).unwrap();
 /// assert_eq!(r.next_call().unwrap().unwrap(), call);
 /// ```
+///
+/// # References
+/// <!-- bibliography:begin -->
+/// ```text
+/// Kind: definition.
+/// Method: docs/methods/capture.md#encode_call
+/// ```
+/// <!-- bibliography:end -->
 #[must_use]
 pub fn encode_call(c: &Call) -> Vec<u8> {
     let mut o = TAG.to_vec();
@@ -541,6 +613,14 @@ pub struct ArgReport {
 
 impl ArgReport {
     /// All compared values agree within the tolerance and every output was given.
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/capture.md#argreport-equal
+    /// ```
+    /// <!-- bibliography:end -->
     #[must_use]
     pub fn equal(&self) -> bool {
         self.outside == 0 && self.bad_output == 0
@@ -571,6 +651,14 @@ pub struct ReplayReport {
 
 impl ReplayReport {
     /// All arguments agree within their tolerances.
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/capture.md#replayreport-equal
+    /// ```
+    /// <!-- bibliography:end -->
     #[must_use]
     pub fn equal(&self) -> bool {
         self.args.iter().all(ArgReport::equal)
@@ -583,6 +671,14 @@ impl ReplayReport {
     /// let r = ricemath_fortranio::capture::ReplayReport::default();
     /// assert!(r.to_text().starts_with("calls: 0"));
     /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/capture.md#replayreport-to_text
+    /// ```
+    /// <!-- bibliography:end -->
     #[must_use]
     pub fn to_text(&self) -> String {
         let mut s = format!("calls: {}\nresult: {}\n", self.calls, if self.equal() { "equal within the tolerances" } else { "DIFFERENT" });
@@ -648,6 +744,14 @@ fn numbers(d: &Data) -> Option<Vec<f64>> {
 /// let rep = replay(&mut r, &Tolerances::default(), |_| vec![("Y".to_string(), Data::Real(vec![2.0]))]).unwrap();
 /// assert!(rep.equal() && rep.args[0].equal_bits);
 /// ```
+///
+/// # References
+/// <!-- bibliography:begin -->
+/// ```text
+/// Kind: definition.
+/// Method: docs/methods/capture.md#replay
+/// ```
+/// <!-- bibliography:end -->
 pub fn replay<S: ByteSource, F: FnMut(&Call) -> Vec<(String, Data)>>(
     cases: &mut CaseReader<S>,
     tol: &Tolerances,
@@ -756,6 +860,14 @@ pub fn replay<S: ByteSource, F: FnMut(&Call) -> Vec<(String, Data)>>(
 ///     CallSummary { number: 2, max_abs: 1.0, ranges: vec![] } ] };
 /// assert_eq!(reduce(&rep, 1), vec![2]);
 /// ```
+///
+/// # References
+/// <!-- bibliography:begin -->
+/// ```text
+/// Kind: definition.
+/// Method: docs/methods/capture.md#reduce
+/// ```
+/// <!-- bibliography:end -->
 #[must_use]
 pub fn reduce(report: &ReplayReport, n: usize) -> Vec<u32> {
     let mut order: Vec<&CallSummary> = report.summaries.iter().collect();
@@ -805,6 +917,14 @@ pub fn reduce(report: &ReplayReport, n: usize) -> Vec<u32> {
 /// let small = extract(&mut r, &[3]).unwrap();
 /// assert_eq!(small, file);
 /// ```
+///
+/// # References
+/// <!-- bibliography:begin -->
+/// ```text
+/// Kind: definition.
+/// Method: docs/methods/capture.md#extract
+/// ```
+/// <!-- bibliography:end -->
 pub fn extract<S: ByteSource>(cases: &mut CaseReader<S>, keep: &[u32]) -> Result<Vec<u8>, CaptureError> {
     let mut o = encode_header();
     while let Some(c) = cases.next_call()? {
