@@ -77,8 +77,11 @@ fn round_int(ds: &[u8], keep: i64, neg: bool, mode: Mode) -> Vec<u8> {
     let kp = usize::try_from(keep.max(0)).unwrap_or(0);
     let mut n: Vec<u8> = (0..kp).map(|i| ds.get(i).copied().unwrap_or(0)).collect();
     // 0 exact, 1 below half, 2 half, 3 above half
-    let rem = if keep < 0 {
+    // gfortran looks at 20 digits below the last one; a value farther below does not round up
+    let rem = if keep < -19 {
         0
+    } else if keep < 0 {
+        1
     } else if ds.len() <= kp {
         0
     } else if ds[kp] < 5 {
@@ -169,6 +172,7 @@ struct State<'a> {
     mode: Mode,
     comma: bool,
     budget: usize,
+    kind4: bool,
 }
 
 impl State<'_> {
@@ -343,7 +347,7 @@ impl State<'_> {
             }
         };
         let a = exp.unsigned_abs();
-        let e = if w == 0 { e.or(Some(3)) } else { e };
+        let e = if w == 0 { e.or(Some(if self.kind4 { 2 } else { 3 })) } else { e };
         let es = match e {
             Some(ee) => {
                 let ee = u32::try_from(ee).unwrap_or(u32::MAX);
@@ -445,7 +449,7 @@ impl State<'_> {
             s.push_str(&" ".repeat(tail));
             return Ok(s);
         }
-        self.fmt_exp(x, 'E', letter, w, d, if w == 0 { e.or(Some(3)) } else { e })
+        self.fmt_exp(x, 'E', letter, w, d, e)
     }
 
     fn next_scalar(&mut self) -> Sc<'_> {
@@ -456,6 +460,7 @@ impl State<'_> {
 
     fn data(&mut self, item: &Item) -> Result<(), Error> {
         let v = self.next_scalar();
+        self.kind4 = matches!(v, Sc::R4(_));
         let bad = || err(ErrorKind::Mismatch, "the value does not agree with the edit descriptor");
         let text = match (item, v) {
             (Item::Int { letter: 'I', w, m }, Sc::I4(_) | Sc::I8(_)) => {
@@ -706,6 +711,7 @@ pub fn write_formatted(format: &Format, values: &[ValueRef<'_>]) -> Result<Vec<S
         mode: Mode::Even,
         comma: false,
         budget: MAX_WORK,
+        kind4: false,
     };
     let items = &format.items;
     let restart = items

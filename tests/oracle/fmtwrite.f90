@@ -75,6 +75,11 @@ program fmtwrite
       end do
     end do
   end do
+  ! directed rounding of tiny values: 10**(-n)
+  do i = 1, 45
+    call e8('RU,F10.0', 10d0**(-i)); call e8('RU,F10.2', 10d0**(-i)); call e8('RU,F22.20', 10d0**(-i))
+    call e8('RD,F10.0', -(10d0**(-i))); call e8('RD,F10.2', -(10d0**(-i))); call e8('RD,F22.20', -(10d0**(-i)))
+  end do
   ! E, D
   do iw = 1, 12
     do id = 1, 5
