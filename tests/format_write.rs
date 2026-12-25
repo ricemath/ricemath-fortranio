@@ -29,7 +29,7 @@ fn width_and_leading_zero() {
 fn exponent_forms() {
     assert_eq!(one("(E12.4)", 0.05), "  0.5000E-01");
     assert_eq!(one("(1PE13.4)", -2.25e-101), "  -2.2500-101");
-    assert_eq!(one("(E12.4E3)", 0.05), "0.5000E-001");
+    assert_eq!(one("(E12.4E3)", 0.05), " 0.5000E-001");
     assert_eq!(one("(E12.4E1)", 1e10), "************");
     assert_eq!(one("(EN14.3)", -2.25e-101), "   -22.500-102");
     assert_eq!(one("(ES12.3)", 1234.5), "   1.234E+03");
@@ -50,9 +50,9 @@ fn scale_factor() {
 fn g_descriptor() {
     assert_eq!(one("(G12.4)", 1.5), "   1.500    ");
     assert_eq!(one("(G12.4)", 1e10), "  0.1000E+11");
-    assert_eq!(one("(G12.4E2)", 1.5), "   1.500      ");
-    let r = w("(G6,G6.2)", &[ValueRef::Int(5), ValueRef::Logical(true)]);
-    assert_eq!(r.len(), 0 + 1, "{r:?}");
+    assert_eq!(one("(G12.4E3)", 1.5), "  1.500     ");
+    let r = w("(G6.2)", &[ValueRef::Logical(true)]);
+    assert_eq!(r, ["     T"]);
 }
 
 #[test]
@@ -73,11 +73,11 @@ fn special_values_and_integers() {
 fn records_and_reversion() {
     let v: Vec<ValueRef> = (1..=5).map(ValueRef::Int).collect();
     assert_eq!(w("(2I3)", &v), ["  1  2", "  3  4", "  5"]);
-    assert_eq!(w("(I2,(I3,1X))", &v), [" 1  2  3 ", "  4  5 "]);
+    assert_eq!(w("(I2,(I3,1X))", &v), [" 1  2", "  3", "  4", "  5"]);
     assert_eq!(w("(I3,/)", &v[..1]), ["  1", ""]);
     assert_eq!(w("(I3,:,'x')", &v[..1]), ["  1"]);
     assert_eq!(w("(I3,2X,I3,T1,'ab')", &v[..2]), ["ab1    2"]);
-    assert_eq!(w("(I3,TL2,I3)", &v[..2]), ["  12"]);
+    assert_eq!(w("(I3,TL2,I3)", &v[..2]), ["   2"]);
     assert_eq!(w("(*(I2))", &v), [" 1 2 3 4 5"]);
 }
 
