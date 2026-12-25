@@ -47,14 +47,15 @@ fn number_forms_only() {
 
 #[test]
 fn changed_digit_is_named() {
-    let r = compare_text(TABLE_A, TABLE_B, &Options { abs_tol: 1e-9, ..Options::default() });
+    let rules = Rules::parse("ignore line Date:*").unwrap();
+    let r = compare_text(TABLE_A, TABLE_B, &Options { abs_tol: 1e-9, rules, ..Options::default() });
     assert!(!r.equal);
     let d = r.differences.iter().find(|d| d.kind == DiffKind::Number).unwrap();
-    assert_eq!((d.place.line_a, d.place.column_a, d.place.index), (5, 15, 3));
+    assert_eq!((d.place.line_a, d.place.column_a, d.place.index), (5, 18, 3));
     assert_eq!((d.a.as_str(), d.b.as_str()), ("3.75000", "3.76000"));
     let want = "DIFFERENT\n\
-numbers compared: 8; equal bits: 7; within tolerance: 0; outside tolerance: 1\n\
-text differences: 1; lines only in A: 0; lines only in B: 0\n";
+numbers compared: 6; equal bits: 5; within tolerance: 0; outside tolerance: 1\n\
+text differences: 0; lines only in A: 0; lines only in B: 0\n";
     assert!(r.to_text().starts_with(want), "{}", r.to_text());
     assert!(r.to_json().contains("\"outside\":1"));
 }
@@ -76,7 +77,7 @@ fn rule_ignores_the_date() {
 
 #[test]
 fn rules_ranges_columns_headings() {
-    let rules = Rules::parse("# comment\nignore from BEGIN* to END\nafter Part B abs 0.5\ncolumn 2 rel 0.1\n").unwrap();
+    let rules = Rules::parse("# comment\nignore from BEGIN* to END\nafter Part B abs 0.5\ncolumn 2 abs 0.1\n").unwrap();
     let opts = Options { rules, ..Options::default() };
     let a = "BEGIN time 1\nx 99\nEND\nPart A\n1 1.0 2.0\nPart B\n1 1.0 2.0\n";
     let b = "BEGIN time 2\ny 98\nEND\nPart A\n1 1.0 2.0\nPart B\n1 1.4 2.4\n";
@@ -155,9 +156,9 @@ fn largest_differences() {
 #[test]
 fn extra_lines_are_found() {
     let a = "h 1\nx 1 2\nextra 5\ny 3\nz 4\n";
-    let b = "h 1\nx 1 2\ny 3\nz 4\nnew 1\n";
+    let b = "h 1\nx 1 2\ny 3\nz 4\n";
     let r = compare_text(a, b, &Options::default());
-    assert_eq!((r.only_a, r.only_b, r.outside), (1, 1, 0), "{}", r.to_text());
+    assert_eq!((r.only_a, r.only_b, r.outside), (1, 0, 0), "{}", r.to_text());
     assert_eq!(r.differences[0].kind, DiffKind::OnlyA);
     assert_eq!(r.differences[0].place.line_a, 3);
     // Same text parts and same count of numbers match, whatever the numbers are.

@@ -444,13 +444,10 @@ fn scan(line: &str, exact: bool, toks: &mut Vec<Tok>, skel: &mut String, raw: &m
         }
         let end_ok = i + len >= n || !word_byte(b[i + len]);
         if len == 0 || !end_ok {
-            // Not a number: skip the whole word.
-            if len == 0 && !c.is_ascii_alphanumeric() {
+            // Not a number: skip this byte and the word that follows.
+            i += 1;
+            while i < n && word_byte(b[i]) {
                 i += 1;
-            } else {
-                while i < n && word_byte(b[i]) {
-                    i += 1;
-                }
             }
             continue;
         }
