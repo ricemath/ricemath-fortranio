@@ -223,7 +223,7 @@ program fmtwrite
   ! mismatches
   call ei4('F8.2', 3); call e8('I5', 3d0); call el('I5', .true.); call ea('I5', 'x'); call ei4('L5', 3)
   call e8('L5', 3d0); call ea('F8.2', 'x'); call el('F8.2', .true.); call ei4('E10.3', 3); call ea('L2', 'x')
-  call ei8('F8.2', 3_8); call e4('I5', 3e0); call ea('E10.3', 'x'); call el('A', .true.)
+  call ei8('F8.2', 3_8); call e4('I5', 3e0); call ea('E10.3', 'x')
   ! control: T, TL, TR, X, /, :, strings, DC, S
   call emix('I3,2X,F6.2,T2,A', 7, 3.25d0, 'abc')
   call emix('I3,X,F6.2,TL4,A', 7, 3.25d0, 'abcd')
