@@ -568,7 +568,17 @@ impl Format {
     /// assert_eq!(f.to_string(), "(I5,2(F8.3,1X),A)");
     /// assert!(Format::parse("(F8)").is_err());
     /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// - Kind: algorithm.
+    /// - Method: docs/methods/format.md#format-parse
+    /// - no author named, The Fortran standard text (a paid standard; edition not recorded); missing; not read; role: see-also.
+    /// - Source gap: only a paid standard; closed by the owner's decision of 2026-12-25.
+    /// - Note: Syntax rules come only from the text of the Fortran standard (read none, PROVENANCE.md); gfortran was not used for this parser. It stays a gap.
+    /// <!-- bibliography:end -->
     pub fn parse(text: &str) -> Result<Format, Error> {
+        // Source gap: only a paid standard; closed by the owner's decision of 2026-12-25. Do not extend this function.
         let mut p = P {
             b: text.as_bytes(),
             pos: 0,

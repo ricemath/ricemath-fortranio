@@ -1,0 +1,8 @@
+expand_tabs	no entry yet; the part of the register for this module is not written
+fixed_columns	no entry yet; the part of the register for this module is not written
+read_formatted	no entry yet; the part of the register for this module is not written
+read_formatted_with	no entry yet; the part of the register for this module is not written
+read_list	no entry yet; the part of the register for this module is not written
+read_list_with	no entry yet; the part of the register for this module is not written
+write_list	no entry yet; the part of the register for this module is not written
+Format::parse	only a paid standard; closed by the owner's decision of 2026-12-25

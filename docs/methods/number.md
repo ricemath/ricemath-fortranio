@@ -104,7 +104,7 @@ Calculates: the `n` significant digits of `|x|` and the exponent `k`, so that `|
 Derivation. With `x = m × 2^e` as for `digits_fixed`, let `e2 = e + bitlen(m) - 1`, so `2^e2 ≤ |x| < 2^(e2+1)`. Then
 `k = floor(log10 |x|)` is `floor(e2 × log10 2)` or one more, and `log10 2` is estimated by `78913 / 2^18`
 (0.301029...). The `n` digits are `N = round(|x| × 10^(n-1-k))`, computed as in `digits_fixed` (exact big integers, ties
-to even). If `N` has more than `n` digits, `k` was too small: add 1 and repeat; if it has fewer, subtract 1 and repeat.
+to even; when the power `n-1-k` of 10 is negative it multiplies the denominator `q`). If `N` has more than `n` digits, `k` was too small: add 1 and repeat; if it has fewer, subtract 1 and repeat.
 At most 8 tries are made. A rounding that carries (9.99 → 10.0) has `n + 1` digits and is repaired by the same step.
 
 Range and errors: zero gives `n` zeros and `k = 0`. NaN, infinity or `n = 0` give empty digits and `k = 0`. No error.

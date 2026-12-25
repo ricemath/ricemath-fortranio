@@ -53,6 +53,12 @@ impl ValueRef<'_> {
     /// use ricemath_fortranio::value::{Value, ValueRef};
     /// assert_eq!(ValueRef::Text("ab").to_value(), Value::Text("ab".into()));
     /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// - Kind: definition.
+    /// - Method: docs/methods/value.md#valueref-to_value
+    /// <!-- bibliography:end -->
     #[must_use]
     pub fn to_value(&self) -> Value {
         match *self {
@@ -76,6 +82,12 @@ impl Value {
     /// use ricemath_fortranio::value::{Value, ValueRef};
     /// assert_eq!(Value::Int(3).as_ref(), ValueRef::Int(3));
     /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// - Kind: definition.
+    /// - Method: docs/methods/value.md#value-as_ref
+    /// <!-- bibliography:end -->
     #[must_use]
     pub fn as_ref(&self) -> ValueRef<'_> {
         match self {
@@ -148,6 +160,12 @@ pub struct Error {
 
 impl Error {
     /// Builds an error.
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// - Kind: definition.
+    /// - Method: docs/methods/value.md#error-new
+    /// <!-- bibliography:end -->
     #[must_use]
     pub fn new(kind: ErrorKind, position: usize, reason: &str) -> Self {
         Error {
