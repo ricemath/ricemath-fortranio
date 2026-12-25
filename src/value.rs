@@ -115,13 +115,21 @@ impl Error {
     /// Builds an error.
     #[must_use]
     pub fn new(kind: ErrorKind, position: usize, reason: &str) -> Self {
-        Error { kind, position, reason: String::from(reason) }
+        Error {
+            kind,
+            position,
+            reason: String::from(reason),
+        }
     }
 }
 
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{:?} at byte {}: {}", self.kind, self.position, self.reason)
+        write!(
+            f,
+            "{:?} at byte {}: {}",
+            self.kind, self.position, self.reason
+        )
     }
 }
 

@@ -4,6 +4,14 @@
 //! The rules are in `spec/number.md`. All reading functions return a value or an [`Error`] with a position. None of
 //! them panics. The digits of the output functions come from exact integer arithmetic, with ties to the even digit.
 
+#![allow(
+    clippy::many_single_char_names,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::too_many_lines,
+    clippy::format_push_string
+)]
+
 use crate::value::{Error, ErrorKind};
 use alloc::format;
 use alloc::string::String;
@@ -38,7 +46,13 @@ fn err(kind: ErrorKind, map: &[usize], end: usize, i: usize, reason: &str) -> Er
 }
 
 /// Scans cleaned bytes. `d` is the digit count of the `F w.d` rule (used when the text has no point).
-fn scan(b: &[u8], map: &[usize], end: usize, d: Option<usize>, scale: i64) -> Result<Scanned, Error> {
+fn scan(
+    b: &[u8],
+    map: &[usize],
+    end: usize,
+    d: Option<usize>,
+    scale: i64,
+) -> Result<Scanned, Error> {
     let bad = |i: usize, r: &str| err(ErrorKind::BadNumber, map, end, i, r);
     let mut i = 0;
     let mut neg = false;
@@ -48,21 +62,36 @@ fn scan(b: &[u8], map: &[usize], end: usize, d: Option<usize>, scale: i64) -> Re
             i = 1;
         }
     }
-    if b.get(i).is_some_and(u8::is_ascii_alphabetic) && !matches!(b[i], b'e' | b'E' | b'd' | b'D' | b'q' | b'Q') {
+    if b.get(i).is_some_and(u8::is_ascii_alphabetic)
+        && !matches!(b[i], b'e' | b'E' | b'd' | b'D' | b'q' | b'Q')
+    {
         let mut j = i;
         while j < b.len() && b[j].is_ascii_alphabetic() {
             j += 1;
         }
         let word: Vec<u8> = b[i..j].iter().map(u8::to_ascii_lowercase).collect();
         if word == b"inf" || word == b"infinity" {
-            return if j == b.len() { Ok(Scanned { neg, kind: Kind::Inf }) } else { Err(bad(j, "text after infinity")) };
+            return if j == b.len() {
+                Ok(Scanned {
+                    neg,
+                    kind: Kind::Inf,
+                })
+            } else {
+                Err(bad(j, "text after infinity"))
+            };
         }
         if word == b"nan" {
             if j == b.len() {
-                return Ok(Scanned { neg, kind: Kind::Nan });
+                return Ok(Scanned {
+                    neg,
+                    kind: Kind::Nan,
+                });
             }
             if b[j] == b'(' && b[b.len() - 1] == b')' && !b[j + 1..b.len() - 1].contains(&b')') {
-                return Ok(Scanned { neg, kind: Kind::Nan });
+                return Ok(Scanned {
+                    neg,
+                    kind: Kind::Nan,
+                });
             }
             return Err(bad(j, "bad text after nan"));
         }
@@ -95,8 +124,7 @@ fn scan(b: &[u8], map: &[usize], end: usize, d: Option<usize>, scale: i64) -> Re
         let mut signed = false;
         if matches!(c, b'e' | b'E' | b'd' | b'D' | b'q' | b'Q') {
             i += 1;
-        }
-        else if c != b'+' && c != b'-' {
+        } else if c != b'+' && c != b'-' {
             return Err(bad(i, "unexpected character in number"));
         }
         if i < b.len() && (b[i] == b'+' || b[i] == b'-') {
@@ -127,9 +155,15 @@ fn scan(b: &[u8], map: &[usize], end: usize, d: Option<usize>, scale: i64) -> Re
     if !has_exp {
         exp10 -= scale;
     }
-    let first = digits.iter().position(|&c| c != b'0').unwrap_or(digits.len() - 1);
+    let first = digits
+        .iter()
+        .position(|&c| c != b'0')
+        .unwrap_or(digits.len() - 1);
     let digits = digits.split_off(first);
-    Ok(Scanned { neg, kind: Kind::Finite { digits, exp10 } })
+    Ok(Scanned {
+        neg,
+        kind: Kind::Finite { digits, exp10 },
+    })
 }
 
 fn decimal_text(neg: bool, digits: &[u8], exp10: i64) -> String {
@@ -139,17 +173,33 @@ fn decimal_text(neg: bool, digits: &[u8], exp10: i64) -> String {
 
 fn to_f64(s: &Scanned) -> f64 {
     match &s.kind {
-        Kind::Inf => if s.neg { f64::NEG_INFINITY } else { f64::INFINITY },
+        Kind::Inf => {
+            if s.neg {
+                f64::NEG_INFINITY
+            } else {
+                f64::INFINITY
+            }
+        }
         Kind::Nan => f64::NAN,
-        Kind::Finite { digits, exp10 } => decimal_text(s.neg, digits, *exp10).parse::<f64>().unwrap_or(f64::NAN),
+        Kind::Finite { digits, exp10 } => decimal_text(s.neg, digits, *exp10)
+            .parse::<f64>()
+            .unwrap_or(f64::NAN),
     }
 }
 
 fn to_f32(s: &Scanned) -> f32 {
     match &s.kind {
-        Kind::Inf => if s.neg { f32::NEG_INFINITY } else { f32::INFINITY },
+        Kind::Inf => {
+            if s.neg {
+                f32::NEG_INFINITY
+            } else {
+                f32::INFINITY
+            }
+        }
         Kind::Nan => f32::NAN,
-        Kind::Finite { digits, exp10 } => decimal_text(s.neg, digits, *exp10).parse::<f32>().unwrap_or(f32::NAN),
+        Kind::Finite { digits, exp10 } => decimal_text(s.neg, digits, *exp10)
+            .parse::<f32>()
+            .unwrap_or(f32::NAN),
     }
 }
 
@@ -158,14 +208,21 @@ fn free_bytes(text: &str) -> (Vec<u8>, Vec<usize>) {
     let bytes = text.as_bytes();
     let blank = |c: u8| c == b' ' || c == b'\t';
     let start = bytes.iter().position(|&c| !blank(c)).unwrap_or(bytes.len());
-    let stop = bytes.iter().rposition(|&c| !blank(c)).map_or(start, |p| p + 1);
+    let stop = bytes
+        .iter()
+        .rposition(|&c| !blank(c))
+        .map_or(start, |p| p + 1);
     (bytes[start..stop].to_vec(), (start..stop).collect())
 }
 
 fn scan_free(text: &str) -> Result<Scanned, Error> {
     let (b, map) = free_bytes(text);
     if b.is_empty() {
-        return Err(Error::new(ErrorKind::BadNumber, text.len(), "empty text, a number is missing"));
+        return Err(Error::new(
+            ErrorKind::BadNumber,
+            text.len(),
+            "empty text, a number is missing",
+        ));
     }
     scan(&b, &map, text.len(), None, 0)
 }
@@ -217,8 +274,7 @@ fn clean_field(text: &str, w: usize, blanks: Blanks) -> (Vec<u8>, Vec<usize>) {
                 b.push(b'0');
                 map.push(i);
             }
-        }
-        else {
+        } else {
             b.push(c);
             map.push(i);
         }
@@ -226,7 +282,13 @@ fn clean_field(text: &str, w: usize, blanks: Blanks) -> (Vec<u8>, Vec<usize>) {
     (b, map)
 }
 
-fn scan_field(text: &str, w: usize, d: usize, scale: i32, blanks: Blanks) -> Result<Option<Scanned>, Error> {
+fn scan_field(
+    text: &str,
+    w: usize,
+    d: usize,
+    scale: i32,
+    blanks: Blanks,
+) -> Result<Option<Scanned>, Error> {
     let (b, map) = clean_field(text, w, blanks);
     if b.is_empty() {
         return Ok(None);
@@ -254,7 +316,13 @@ fn scan_field(text: &str, w: usize, d: usize, scale: i32, blanks: Blanks) -> Res
 /// assert_eq!(parse_real_field("  1234", 6, 2, 0, Blanks::Null).unwrap(), 12.34);
 /// assert_eq!(parse_real_field("1 5", 3, 0, 0, Blanks::Zero).unwrap(), 105.0);
 /// ```
-pub fn parse_real_field(text: &str, w: usize, d: usize, scale: i32, blanks: Blanks) -> Result<f64, Error> {
+pub fn parse_real_field(
+    text: &str,
+    w: usize,
+    d: usize,
+    scale: i32,
+    blanks: Blanks,
+) -> Result<f64, Error> {
     Ok(scan_field(text, w, d, scale, blanks)?.map_or(0.0, |s| to_f64(&s)))
 }
 
@@ -268,11 +336,23 @@ pub fn parse_real_field(text: &str, w: usize, d: usize, scale: i32, blanks: Blan
 /// use ricemath_fortranio::number::{parse_real_field_f32, Blanks};
 /// assert_eq!(parse_real_field_f32("0.1", 3, 0, 0, Blanks::Null).unwrap(), 0.1f32);
 /// ```
-pub fn parse_real_field_f32(text: &str, w: usize, d: usize, scale: i32, blanks: Blanks) -> Result<f32, Error> {
+pub fn parse_real_field_f32(
+    text: &str,
+    w: usize,
+    d: usize,
+    scale: i32,
+    blanks: Blanks,
+) -> Result<f32, Error> {
     Ok(scan_field(text, w, d, scale, blanks)?.map_or(0.0, |s| to_f32(&s)))
 }
 
-fn parse_digits_field(text: &str, w: usize, radix: u32, signed: bool, blanks: Blanks) -> Result<(bool, u64), Error> {
+fn parse_digits_field(
+    text: &str,
+    w: usize,
+    radix: u32,
+    signed: bool,
+    blanks: Blanks,
+) -> Result<(bool, u64), Error> {
     let (b, map) = clean_field(text, w, blanks);
     let end = text.len().min(w);
     let mut i = 0;
@@ -290,12 +370,26 @@ fn parse_digits_field(text: &str, w: usize, radix: u32, signed: bool, blanks: Bl
     let mut v: u64 = 0;
     while i < b.len() {
         let Some(dig) = char::from(b[i]).to_digit(radix) else {
-            return Err(err(ErrorKind::BadNumber, &map, end, i, "not a digit of this base"));
+            return Err(err(
+                ErrorKind::BadNumber,
+                &map,
+                end,
+                i,
+                "not a digit of this base",
+            ));
         };
         v = v
             .checked_mul(u64::from(radix))
             .and_then(|x| x.checked_add(u64::from(dig)))
-            .ok_or_else(|| err(ErrorKind::Overflow, &map, end, i, "value too large for 64 bits"))?;
+            .ok_or_else(|| {
+                err(
+                    ErrorKind::Overflow,
+                    &map,
+                    end,
+                    i,
+                    "value too large for 64 bits",
+                )
+            })?;
         i += 1;
     }
     Ok((neg, v))
@@ -320,8 +414,7 @@ pub fn parse_int_field(text: &str, w: usize, blanks: Blanks) -> Result<i64, Erro
             return Err(over());
         }
         Ok(0i64.wrapping_sub_unsigned(v))
-    }
-    else {
+    } else {
         i64::try_from(v).map_err(|_| over())
     }
 }
@@ -340,7 +433,11 @@ pub fn parse_int_field(text: &str, w: usize, blanks: Blanks) -> Result<i64, Erro
 /// ```
 pub fn parse_radix_field(text: &str, w: usize, radix: u32, blanks: Blanks) -> Result<u64, Error> {
     if !matches!(radix, 2 | 8 | 16) {
-        return Err(Error::new(ErrorKind::BadNumber, 0, "base must be 2, 8 or 16"));
+        return Err(Error::new(
+            ErrorKind::BadNumber,
+            0,
+            "base must be 2, 8 or 16",
+        ));
     }
     parse_digits_field(text, w, radix, false, blanks).map(|(_, v)| v)
 }
@@ -367,7 +464,11 @@ pub fn parse_logical_field(text: &str, w: usize) -> Result<bool, Error> {
         Some(b'T' | b't') => Ok(true),
         Some(b'F' | b'f') => Ok(false),
         Some(_) => Err(Error::new(ErrorKind::BadLogical, i, "expected T or F")),
-        None => Err(Error::new(ErrorKind::BadLogical, i, "the field has no T or F")),
+        None => Err(Error::new(
+            ErrorKind::BadLogical,
+            i,
+            "the field has no T or F",
+        )),
     }
 }
 
@@ -393,7 +494,9 @@ impl Big {
         self.0.is_empty()
     }
     fn bitlen(&self) -> usize {
-        self.0.last().map_or(0, |&t| self.0.len() * 32 - t.leading_zeros() as usize)
+        self.0
+            .last()
+            .map_or(0, |&t| self.0.len() * 32 - t.leading_zeros() as usize)
     }
     fn bit(&self, i: usize) -> bool {
         self.0.get(i / 32).is_some_and(|l| (l >> (i % 32)) & 1 == 1)
@@ -460,7 +563,10 @@ impl Big {
         self.0.push(1);
     }
     fn cmp(&self, o: &Big) -> Ordering {
-        self.0.len().cmp(&o.0.len()).then_with(|| self.0.iter().rev().cmp(o.0.iter().rev()))
+        self.0
+            .len()
+            .cmp(&o.0.len())
+            .then_with(|| self.0.iter().rev().cmp(o.0.iter().rev()))
     }
     /// self -= o; requires self >= o.
     fn sub(&mut self, o: &Big) {
@@ -534,7 +640,11 @@ fn decompose(x: f64) -> (u64, i32) {
     let bits = x.to_bits();
     let exp = ((bits >> 52) & 0x7FF) as i32;
     let frac = bits & ((1u64 << 52) - 1);
-    if exp == 0 { (frac, -1074) } else { (frac | (1u64 << 52), exp - 1075) }
+    if exp == 0 {
+        (frac, -1074)
+    } else {
+        (frac | (1u64 << 52), exp - 1075)
+    }
 }
 
 /// Rounds |x| * 10^p to an integer, ties to even, for the parts (m, e).
@@ -543,14 +653,12 @@ fn scaled_round(m: u64, e: i32, p: i64) -> Big {
     let mut d = Big::from_u64(1);
     if e > 0 {
         n.shl(e as usize);
-    }
-    else {
+    } else {
         d.shl(e.unsigned_abs() as usize);
     }
     if p > 0 {
         n.mul_pow10(p as usize);
-    }
-    else {
+    } else {
         d.mul_pow10(p.unsigned_abs() as usize);
     }
     round_ratio(&n, &d)
