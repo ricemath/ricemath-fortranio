@@ -10,17 +10,31 @@ pub struct Port {
 
 impl Port {
     pub fn new(wrong_branch: bool) -> Self {
-        Port { ilast: 1, wrong_branch }
+        Port {
+            ilast: 1,
+            wrong_branch,
+        }
     }
 
     /// Gets the inputs of a recorded call and returns the outputs by name.
     pub fn call(&mut self, c: &Call) -> Vec<(String, Data)> {
-        let get = |n: &str| c.args.iter().find(|a| a.name == n).and_then(|a| a.before_data().ok());
-        let (Some(Data::Real(xt)), Some(Data::Real(yt)), Some(Data::Real(x))) = (get("XT"), get("YT"), get("X")) else {
+        let get = |n: &str| {
+            c.args
+                .iter()
+                .find(|a| a.name == n)
+                .and_then(|a| a.before_data().ok())
+        };
+        let (Some(Data::Real(xt)), Some(Data::Real(yt)), Some(Data::Real(x))) =
+            (get("XT"), get("YT"), get("X"))
+        else {
             return vec![];
         };
-        let Some(Data::Real(scale)) = get("/TSTAT/SCALE") else { return vec![] };
-        let Some(Data::Int(ncall)) = get("/TSTAT/NCALL") else { return vec![] };
+        let Some(Data::Real(scale)) = get("/TSTAT/SCALE") else {
+            return vec![];
+        };
+        let Some(Data::Int(ncall)) = get("/TSTAT/NCALL") else {
+            return vec![];
+        };
         let n = xt.len();
         let (mut y, mut iseg) = (Vec::new(), Vec::new());
         for &xk in &x {
@@ -37,7 +51,10 @@ impl Port {
             if self.wrong_branch && xk > xt[n - 1] {
                 xe = xt[n - 1];
             }
-            y.push(scale[0] * (yt[i - 1] + (yt[i] - yt[i - 1]) * (xe - xt[i - 1]) / (xt[i] - xt[i - 1])));
+            y.push(
+                scale[0]
+                    * (yt[i - 1] + (yt[i] - yt[i - 1]) * (xe - xt[i - 1]) / (xt[i] - xt[i - 1])),
+            );
         }
         vec![
             ("Y".to_string(), Data::Real(y)),

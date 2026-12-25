@@ -214,10 +214,22 @@ fn decode(kind: Kind, elem_len: usize, b: &[u8]) -> Result<Data, CaptureError> {
         return err(0, "the byte count does not fit the element size");
     }
     let f4 = |c: &[u8]| f64::from(f32::from_le_bytes([c[0], c[1], c[2], c[3]]));
-    let f8 = |c: &[u8]| f64::from_bits(u64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]]));
+    let f8 = |c: &[u8]| {
+        f64::from_bits(u64::from_le_bytes([
+            c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7],
+        ]))
+    };
     Ok(match kind {
-        Kind::I4 => Data::Int(b.chunks(4).map(|c| i64::from(i32::from_le_bytes([c[0], c[1], c[2], c[3]]))).collect()),
-        Kind::I8 => Data::Int(b.chunks(8).map(|c| i64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]])).collect()),
+        Kind::I4 => Data::Int(
+            b.chunks(4)
+                .map(|c| i64::from(i32::from_le_bytes([c[0], c[1], c[2], c[3]])))
+                .collect(),
+        ),
+        Kind::I8 => Data::Int(
+            b.chunks(8)
+                .map(|c| i64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]]))
+                .collect(),
+        ),
         Kind::R4 => Data::Real(b.chunks(4).map(f4).collect()),
         Kind::R8 => Data::Real(b.chunks(8).map(f8).collect()),
         Kind::C8 => Data::Complex(b.chunks(4).map(f4).collect()),
@@ -249,15 +261,22 @@ impl Data {
     pub fn to_bytes(&self, kind: Kind) -> Result<Vec<u8>, CaptureError> {
         let mut o = Vec::new();
         match (self, kind) {
-            (Data::Int(v), Kind::I4) => v.iter().for_each(|x| o.extend_from_slice(&(*x as i32).to_le_bytes())),
-            (Data::Int(v), Kind::I8) => v.iter().for_each(|x| o.extend_from_slice(&x.to_le_bytes())),
+            (Data::Int(v), Kind::I4) => v
+                .iter()
+                .for_each(|x| o.extend_from_slice(&(*x as i32).to_le_bytes())),
+            (Data::Int(v), Kind::I8) => {
+                v.iter().for_each(|x| o.extend_from_slice(&x.to_le_bytes()))
+            }
             (Data::Real(v), Kind::R4) | (Data::Complex(v), Kind::C8) => {
-                v.iter().for_each(|x| o.extend_from_slice(&(*x as f32).to_le_bytes()));
+                v.iter()
+                    .for_each(|x| o.extend_from_slice(&(*x as f32).to_le_bytes()));
             }
             (Data::Real(v), Kind::R8) | (Data::Complex(v), Kind::C16) => {
                 v.iter().for_each(|x| o.extend_from_slice(&x.to_le_bytes()));
             }
-            (Data::Logical(v), Kind::L4) => v.iter().for_each(|x| o.extend_from_slice(&u32::from(*x).to_le_bytes())),
+            (Data::Logical(v), Kind::L4) => v
+                .iter()
+                .for_each(|x| o.extend_from_slice(&u32::from(*x).to_le_bytes())),
             (Data::Text(v), Kind::Text) => v.iter().for_each(|x| o.extend_from_slice(x)),
             _ => return err(0, "the data does not fit the kind"),
         }
@@ -327,7 +346,11 @@ impl<S: ByteSource> CaseReader<S> {
     /// ```
     /// <!-- bibliography:end -->
     pub fn new(src: S) -> Result<Self, CaptureError> {
-        let mut r = CaseReader { src, pos: 0, writer: None };
+        let mut r = CaseReader {
+            src,
+            pos: 0,
+            writer: None,
+        };
         let mut first = true;
         let mut order = false;
         loop {
@@ -347,7 +370,9 @@ impl<S: ByteSource> CaseReader<S> {
                 }
                 line.push(b[0]);
             }
-            let text = String::from_utf8_lossy(&line).trim_end_matches('\r').to_string();
+            let text = String::from_utf8_lossy(&line)
+                .trim_end_matches('\r')
+                .to_string();
             if first {
                 if text != "rmcase 1" {
                     return err(start, "the first line must be `rmcase 1`");
@@ -484,13 +509,25 @@ impl<S: ByteSource> CaseReader<S> {
                 return Ok(Vec::new());
             }
             if !allowed || u64::from(n) != expect {
-                return err(at, "the byte count does not fit the shape and the direction");
+                return err(
+                    at,
+                    "the byte count does not fit the shape and the direction",
+                );
             }
             s.take(n as usize, "values")
         };
         let before = part(self, dir != Dir::Out)?;
         let after = part(self, dir != Dir::In)?;
-        Ok(Arg { name, kind, dir, elem_len, lower, shape, before, after })
+        Ok(Arg {
+            name,
+            kind,
+            dir,
+            elem_len,
+            lower,
+            shape,
+            before,
+            after,
+        })
     }
 }
 
@@ -574,7 +611,10 @@ pub struct Tolerances {
 
 impl Tolerances {
     fn get(&self, name: &str) -> Tolerance {
-        self.args.iter().find(|(n, _)| n == name).map_or(self.default, |(_, t)| *t)
+        self.args
+            .iter()
+            .find(|(n, _)| n == name)
+            .map_or(self.default, |(_, t)| *t)
     }
 }
 
@@ -681,12 +721,31 @@ impl ReplayReport {
     /// <!-- bibliography:end -->
     #[must_use]
     pub fn to_text(&self) -> String {
-        let mut s = format!("calls: {}\nresult: {}\n", self.calls, if self.equal() { "equal within the tolerances" } else { "DIFFERENT" });
+        let mut s = format!(
+            "calls: {}\nresult: {}\n",
+            self.calls,
+            if self.equal() {
+                "equal within the tolerances"
+            } else {
+                "DIFFERENT"
+            }
+        );
         for a in &self.args {
             s += &format!(
                 "argument {}: calls {}, tolerance abs {:e} rel {:e}, largest abs {:e} (call {}, subscript {:?}), largest rel {:e} (call {}, subscript {:?}), outside {}, bad outputs {}, equal bits {}\n",
-                a.name, a.calls, a.abs_tol, a.rel_tol, a.max_abs, a.max_abs_call, a.max_abs_subscript, a.max_rel,
-                a.max_rel_call, a.max_rel_subscript, a.outside, a.bad_output, if a.equal_bits { "yes" } else { "no" }
+                a.name,
+                a.calls,
+                a.abs_tol,
+                a.rel_tol,
+                a.max_abs,
+                a.max_abs_call,
+                a.max_abs_subscript,
+                a.max_rel,
+                a.max_rel_call,
+                a.max_rel_subscript,
+                a.outside,
+                a.bad_output,
+                if a.equal_bits { "yes" } else { "no" }
             );
             if let Some(c) = a.first_bad_call {
                 s += &format!("  first bad call: {c}\n");
@@ -697,7 +756,10 @@ impl ReplayReport {
 }
 
 fn subscript(sub: &[usize], lower: &[i32]) -> Vec<i64> {
-    sub.iter().zip(lower).map(|(s, l)| i64::from(*l) + *s as i64 - 1).collect()
+    sub.iter()
+        .zip(lower)
+        .map(|(s, l)| i64::from(*l) + *s as i64 - 1)
+        .collect()
 }
 
 fn slot<'a>(rep: &'a mut ReplayReport, name: &str, tol: Tolerance) -> &'a mut ArgReport {
@@ -763,8 +825,16 @@ pub fn replay<S: ByteSource, F: FnMut(&Call) -> Vec<(String, Data)>>(
         let mut ranges = Vec::new();
         for a in call.args.iter().filter(|a| a.dir != Dir::Out) {
             if let Some(v) = a.before_data().ok().and_then(|d| numbers(&d)) {
-                let lo = v.iter().copied().filter(|x| !x.is_nan()).fold(f64::INFINITY, f64::min);
-                let hi = v.iter().copied().filter(|x| !x.is_nan()).fold(f64::NEG_INFINITY, f64::max);
+                let lo = v
+                    .iter()
+                    .copied()
+                    .filter(|x| !x.is_nan())
+                    .fold(f64::INFINITY, f64::min);
+                let hi = v
+                    .iter()
+                    .copied()
+                    .filter(|x| !x.is_nan())
+                    .fold(f64::NEG_INFINITY, f64::max);
                 if lo <= hi {
                     ranges.push((a.name.clone(), lo, hi));
                 }
@@ -778,12 +848,14 @@ pub fn replay<S: ByteSource, F: FnMut(&Call) -> Vec<(String, Data)>>(
             r.calls += 1;
             let want = a.after_data()?;
             let got = outputs.iter().find(|(n, _)| *n == a.name).map(|(_, d)| d);
-            let ok_shape = got.is_some_and(|g| core::mem::discriminant(g) == core::mem::discriminant(&want));
+            let ok_shape =
+                got.is_some_and(|g| core::mem::discriminant(g) == core::mem::discriminant(&want));
             let mut bad = !ok_shape;
             if let (true, Some(got)) = (ok_shape, got) {
                 match (&want, got) {
                     (Data::Text(w), Data::Text(g)) => {
-                        let n = w.iter().zip(g).filter(|(x, y)| x != y).count() + w.len().abs_diff(g.len());
+                        let n = w.iter().zip(g).filter(|(x, y)| x != y).count()
+                            + w.len().abs_diff(g.len());
                         if n > 0 {
                             r.outside += n;
                             r.equal_bits = false;
@@ -793,18 +865,40 @@ pub fn replay<S: ByteSource, F: FnMut(&Call) -> Vec<(String, Data)>>(
                         }
                     }
                     _ => {
-                        let (w, g) = (numbers(&want).unwrap_or_default(), numbers(got).unwrap_or_default());
-                        let parts = if matches!(want, Data::Complex(_)) { 2 } else { 1 };
+                        let (w, g) = (
+                            numbers(&want).unwrap_or_default(),
+                            numbers(got).unwrap_or_default(),
+                        );
+                        let parts = if matches!(want, Data::Complex(_)) {
+                            2
+                        } else {
+                            1
+                        };
                         if w.len() != g.len() || w.len() % parts != 0 {
                             bad = true;
                         } else {
-                            let opts = Options { abs_tol: t.abs.unwrap_or(0.0), rel_tol: t.rel.unwrap_or(0.0), nan_equal: true, ..Options::default() };
+                            let opts = Options {
+                                abs_tol: t.abs.unwrap_or(0.0),
+                                rel_tol: t.rel.unwrap_or(0.0),
+                                nan_equal: true,
+                                ..Options::default()
+                            };
                             let n = w.len() / parts;
-                            let shape: Vec<usize> = if a.shape.is_empty() || a.count() != n { vec![n] } else { a.shape.clone() };
-                            let lower: Vec<i32> = if shape == a.shape { a.lower.clone() } else { vec![1] };
+                            let shape: Vec<usize> = if a.shape.is_empty() || a.count() != n {
+                                vec![n]
+                            } else {
+                                a.shape.clone()
+                            };
+                            let lower: Vec<i32> = if shape == a.shape {
+                                a.lower.clone()
+                            } else {
+                                vec![1]
+                            };
                             for p in 0..parts {
-                                let wp: Vec<f64> = w.iter().skip(p).step_by(parts).copied().collect();
-                                let gp: Vec<f64> = g.iter().skip(p).step_by(parts).copied().collect();
+                                let wp: Vec<f64> =
+                                    w.iter().skip(p).step_by(parts).copied().collect();
+                                let gp: Vec<f64> =
+                                    g.iter().skip(p).step_by(parts).copied().collect();
                                 let Ok(c) = compare_arrays(&wp, &gp, &shape, &opts) else {
                                     bad = true;
                                     break;
@@ -821,14 +915,22 @@ pub fn replay<S: ByteSource, F: FnMut(&Call) -> Vec<(String, Data)>>(
                                     if m.value > r.max_abs {
                                         r.max_abs = m.value;
                                         r.max_abs_call = call.number;
-                                        r.max_abs_subscript = if a.shape.is_empty() { vec![] } else { subscript(&m.place.subscripts, &lower) };
+                                        r.max_abs_subscript = if a.shape.is_empty() {
+                                            vec![]
+                                        } else {
+                                            subscript(&m.place.subscripts, &lower)
+                                        };
                                     }
                                 }
                                 if let Some(m) = &c.max_rel {
                                     if m.value > r.max_rel {
                                         r.max_rel = m.value;
                                         r.max_rel_call = call.number;
-                                        r.max_rel_subscript = if a.shape.is_empty() { vec![] } else { subscript(&m.place.subscripts, &lower) };
+                                        r.max_rel_subscript = if a.shape.is_empty() {
+                                            vec![]
+                                        } else {
+                                            subscript(&m.place.subscripts, &lower)
+                                        };
                                     }
                                 }
                             }
@@ -844,7 +946,11 @@ pub fn replay<S: ByteSource, F: FnMut(&Call) -> Vec<(String, Data)>>(
                 }
             }
         }
-        rep.summaries.push(CallSummary { number: call.number, max_abs: call_max, ranges });
+        rep.summaries.push(CallSummary {
+            number: call.number,
+            max_abs: call_max,
+            ranges,
+        });
     }
     Ok(rep)
 }
@@ -871,7 +977,12 @@ pub fn replay<S: ByteSource, F: FnMut(&Call) -> Vec<(String, Data)>>(
 #[must_use]
 pub fn reduce(report: &ReplayReport, n: usize) -> Vec<u32> {
     let mut order: Vec<&CallSummary> = report.summaries.iter().collect();
-    order.sort_by(|a, b| b.max_abs.partial_cmp(&a.max_abs).unwrap_or(core::cmp::Ordering::Equal).then(a.number.cmp(&b.number)));
+    order.sort_by(|a, b| {
+        b.max_abs
+            .partial_cmp(&a.max_abs)
+            .unwrap_or(core::cmp::Ordering::Equal)
+            .then(a.number.cmp(&b.number))
+    });
     let mut keep: Vec<u32> = order.iter().take(n).map(|s| s.number).collect();
     let mut names: Vec<&str> = Vec::new();
     for s in &report.summaries {
@@ -925,7 +1036,10 @@ pub fn reduce(report: &ReplayReport, n: usize) -> Vec<u32> {
 /// Method: docs/methods/capture.md#extract
 /// ```
 /// <!-- bibliography:end -->
-pub fn extract<S: ByteSource>(cases: &mut CaseReader<S>, keep: &[u32]) -> Result<Vec<u8>, CaptureError> {
+pub fn extract<S: ByteSource>(
+    cases: &mut CaseReader<S>,
+    keep: &[u32],
+) -> Result<Vec<u8>, CaptureError> {
     let mut o = encode_header();
     while let Some(c) = cases.next_call()? {
         if keep.contains(&c.number) {

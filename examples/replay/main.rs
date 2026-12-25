@@ -11,7 +11,13 @@ const CASES: &[u8] = include_bytes!("cases.rmcase");
 /// so the values are expected to be equal; the relative tolerance 1e-14 only allows for a compiler that
 /// fuses multiply and add.
 pub fn tolerances() -> Tolerances {
-    Tolerances { default: Tolerance { abs: None, rel: Some(1e-14) }, args: vec![] }
+    Tolerances {
+        default: Tolerance {
+            abs: None,
+            rel: Some(1e-14),
+        },
+        args: vec![],
+    }
 }
 
 fn main() {
