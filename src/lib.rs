@@ -4,6 +4,10 @@
 
 extern crate alloc;
 
+pub mod format;
+pub mod number;
+pub mod value;
+
 use alloc::string::String;
 
 /// Returns the text without the blanks at its end, as Fortran's `TRIM` does.

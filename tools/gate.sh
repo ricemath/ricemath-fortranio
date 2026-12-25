@@ -49,6 +49,8 @@ if size > LIMIT:
     sys.exit(f"crates.io package: archive is {size} bytes, more than {LIMIT}")
 print(f"crates.io package: {len(paths)} files, {size} bytes")
 EOF
+echo "== oracle"
+sh tools/check_oracle.sh
 nice -n 10 cargo fmt --all --check
 for features in "" "std" "std,datcom"; do
     echo "== features: ${features:-none}"
