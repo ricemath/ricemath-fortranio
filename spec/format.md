@@ -54,3 +54,14 @@ tests/format_write_oracle.rs compares each one. Where gfortran and the text of t
   the start. No data descriptor there: error `NoData`.
 - Differences of gfortran from the standard text that the oracle shows: `E`, `D`, `G` with `d = 0` are errors; the G choice
   rounds twice; the 20-digit rule of `RU` and `RD`; `L` accepts numbers.
+
+## Reading (`read_formatted`)
+
+- Each record is a line; the position starts at column 1. `X`, `TR`, `T`, `TL` move it; `/` goes to the next record.
+- `PAD='YES'` (default): a field that runs past the end of the record is filled with blanks, so `BZ` turns them into zeros
+  and `BN` ignores them. With `PAD='NO'` it is an error (`EndOfInput`).
+- Numbers follow the rules of `spec/number.md`. `kP` divides when the field has no exponent. `DC` makes the comma the
+  decimal mark. `S`, `SP`, `SS` and rounding modes do nothing on input. `A` without width takes the length of the text kind;
+  `Aw` with `w` larger than the kind takes the right part.
+- Reversion and `:` as for output. A complex value takes two real descriptors. A field width of 0 is an error.
+- Error text: `record R, column C, descriptor D: reason`; `position` is the 0-based column in the record.

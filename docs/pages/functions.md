@@ -143,3 +143,51 @@ assert_eq!(specs.len(), 2);
 ```
 Items `i1 i2 i4 i8`, `r4 r8`, `c4 c8`, `l1 l2 l4 l8`, `aN`, with a repeat count. Errors: `BadLayout` (byte offset), `Limit`.
 The example `examples/unformatted_records.rs` prints the records of a file with such a layout.
+
+## Reading with a FORMAT, and list-directed input and output
+
+### `read_formatted`
+```rust
+use ricemath_fortranio::format::{read::read_formatted, Format};
+use ricemath_fortranio::value::{Kind, Value};
+let f = Format::parse("(F6.2/F5.0)").unwrap();
+let mut out = Vec::new();
+read_formatted(&f, &["1234", "12+3"], &[Kind::Real8, Kind::Real8], &mut out).unwrap();
+assert_eq!(out, [Value::Real8(12.34), Value::Real8(12000.0)]);
+```
+`kinds` gives the type of each wanted value; the values are appended to `out`. Short records are filled with blanks
+(`read_formatted_with` and `ReadOptions { pad: false }` make it an error). `T`, `TL`, `TR`, `X`, `/`, `BN`, `BZ`, `DC`, `kP`, `:`
+and reversion work as for output. Errors name the record, the column and the descriptor (`position` is the column).
+Kinds: `BadNumber`, `BadLogical`, `Overflow`, `EndOfInput`, `Mismatch`, `NoData`, `Unsupported` (text in the format, `G0`,
+width 0), `Limit`. Limits: 5 million items per call; a field wider than 4096 must lie inside the record.
+
+### `read_list`
+```rust
+use ricemath_fortranio::list::read_list;
+use ricemath_fortranio::value::{Kind, Value};
+let mut out = [Value::Real8(-99.0); 3];
+let set = read_list("2*4,/", &[Kind::Real8; 3], &mut out).unwrap();
+assert_eq!(set, [true, true, false]); // the third keeps its old value
+```
+Blanks, commas, line ends, `r*c`, `r*` and `,,` (null values), `/`, complex `(1.0, 2.0)`, text with or without quotes (also over
+lines), logicals. `read_list_with` and `ListOptions { decimal_comma: true }` read `1,5; 2,5`. Errors: `BadNumber`,
+`Overflow`, `BadLogical`, `EndOfInput` (values read before stay), `Mismatch`. Repeat counts up to 1000000000.
+
+### `write_list`
+```rust
+use ricemath_fortranio::list::write_list;
+use ricemath_fortranio::value::ValueRef;
+assert_eq!(write_list(&[ValueRef::Real8(1.5)], 0), ["   1.5000000000000000     "]);
+assert_eq!(write_list(&[ValueRef::Real4(0.1)], 0), ["  0.100000001    "]);
+```
+Writes the form of `PRINT *` of gfortran. List-directed output is the choice of each compiler: this function copies
+gfortran, and a comparison with the output of another compiler needs the number-aware compare tool. `line_length = 0`
+is the gfortran form (no new record); with 80 a new record starts before an item that does not fit. No errors.
+
+### `fixed_columns`
+```rust
+use ricemath_fortranio::fixed::fixed_columns;
+assert_eq!(fixed_columns("  12  3.5abc", &[4, 2, 3], false), ["  12", "  ", "3.5"]);
+```
+Cuts a card image into fields; `true` as third argument expands tabs to stops of 8. No errors; short lines give empty fields.
+
