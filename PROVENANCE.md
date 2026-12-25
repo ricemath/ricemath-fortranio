@@ -35,3 +35,7 @@ Write `missing` for a locator that was not read.
 | List-directed input: separators, null values, repeat counts, `/`, complex, text, decimal comma | output of `tests/oracle/listin.f90` compiled with gfortran 15.2 (data in tests/data/listin.out) | missing | direct (program output only; no library source) |
 | Rules of formatted input: positions, PAD, BN, BZ, reversion, `:` | the Fortran standard text, rule names: input editing, position editing, format reversion | missing | none |
 | Card columns and tab expansion | the Fortran standard text, rule name: fixed source form columns (the tab stop of 8 is a convention) | missing | none |
+
+## Owner decision of 2026-12-25
+
+Rows above with the Fortran standard text and `read: none` stay `none`: a paid standard is not read. A function whose only named source is a paid standard stays in docs/missing-citations.txt (`Format::parse`).

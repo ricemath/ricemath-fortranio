@@ -18,7 +18,9 @@ fn write(root: &Path, rel: &str, text: &str) {
 
 /// A sample whose check passes, in its own folder.
 fn sample(name: &str, functions: &str, gaps: &str, first: &str) -> PathBuf {
-    let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("bibliography").join(name);
+    let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join("bibliography")
+        .join(name);
     let _ = fs::remove_dir_all(&root);
     write(&root, "src/lib.rs", LIB);
     write(&root, "docs/bibliography/works.toml", WORKS);
@@ -39,7 +41,10 @@ fn tool(root: &Path, flag: &str) -> (bool, String) {
         .arg(root)
         .output()
         .expect("python3 runs");
-    (out.status.success(), String::from_utf8_lossy(&out.stdout).into_owned())
+    (
+        out.status.success(),
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+    )
 }
 
 /// Writes the generated files, then checks.
@@ -69,8 +74,10 @@ fn a_function_with_no_entry_fails_and_is_named() {
 
 #[test]
 fn an_incomplete_function_must_be_in_the_gap_list() {
-    let weak = format!("{ALPHA}\n[\"T::beta\"]\nkind = \"algorithm\"\nmethod = \"docs/methods/m.md#t-beta\"\n\
-refs = [{{ work = \"w2\", locator = \"missing\", read = \"none\", role = \"see-also\" }}]\n");
+    let weak = format!(
+        "{ALPHA}\n[\"T::beta\"]\nkind = \"algorithm\"\nmethod = \"docs/methods/m.md#t-beta\"\n\
+refs = [{{ work = \"w2\", locator = \"missing\", read = \"none\", role = \"see-also\" }}]\n"
+    );
     let root = sample("weak", &weak, "", "");
     let (ok, text) = check(&root);
     assert!(!ok);
@@ -79,37 +86,64 @@ refs = [{{ work = \"w2\", locator = \"missing\", read = \"none\", role = \"see-a
 
 #[test]
 fn a_gap_name_not_in_first_gaps_fails() {
-    let weak = format!("{ALPHA}\n[\"T::beta\"]\nkind = \"algorithm\"\nmethod = \"docs/methods/m.md#t-beta\"\n\
-refs = [{{ work = \"w2\", locator = \"missing\", read = \"none\", role = \"see-also\" }}]\n");
+    let weak = format!(
+        "{ALPHA}\n[\"T::beta\"]\nkind = \"algorithm\"\nmethod = \"docs/methods/m.md#t-beta\"\n\
+refs = [{{ work = \"w2\", locator = \"missing\", read = \"none\", role = \"see-also\" }}]\n"
+    );
     let root = sample("gapnew", &weak, "T::beta\tonly a paid standard\n", "");
     let (ok, text) = check(&root);
     assert!(!ok);
     assert!(text.contains("T::beta: gap name is not in"), "{text}");
-    let root = sample("gapold", &weak, "T::beta\tonly a paid standard\n", "T::beta\n");
+    let root = sample(
+        "gapold",
+        &weak,
+        "T::beta\tonly a paid standard\n",
+        "T::beta\n",
+    );
     let (ok, text) = check(&root);
     assert!(ok, "{text}");
 }
 
 #[test]
 fn a_complete_function_in_the_gap_list_fails() {
-    let root = sample("donegap", &format!("{ALPHA}\n{BETA}"), "alpha\treason\n", "alpha\n");
+    let root = sample(
+        "donegap",
+        &format!("{ALPHA}\n{BETA}"),
+        "alpha\treason\n",
+        "alpha\n",
+    );
     let (ok, text) = check(&root);
     assert!(!ok);
-    assert!(text.contains("alpha: complete, but in docs/missing-citations.txt"), "{text}");
+    assert!(
+        text.contains("alpha: complete, but in docs/missing-citations.txt"),
+        "{text}"
+    );
 }
 
 #[test]
 fn a_name_that_is_not_in_src_fails() {
-    let root = sample("noname", &format!("{ALPHA}\n{BETA}\n[\"gamma\"]\nkind = \"definition\"\nmethod = \"docs/methods/m.md#alpha\"\n"), "", "");
+    let root = sample(
+        "noname",
+        &format!(
+            "{ALPHA}\n{BETA}\n[\"gamma\"]\nkind = \"definition\"\nmethod = \"docs/methods/m.md#alpha\"\n"
+        ),
+        "",
+        "",
+    );
     let (ok, text) = check(&root);
     assert!(!ok);
-    assert!(text.contains("gamma: no public function of this name"), "{text}");
+    assert!(
+        text.contains("gamma: no public function of this name"),
+        "{text}"
+    );
 }
 
 #[test]
 fn a_ref_with_no_work_fails() {
-    let bad = format!("{ALPHA}\n[\"T::beta\"]\nkind = \"algorithm\"\nmethod = \"docs/methods/m.md#t-beta\"\n\
-refs = [{{ work = \"nobody\", locator = \"p. 1\", read = \"direct\", role = \"formula\" }}]\n");
+    let bad = format!(
+        "{ALPHA}\n[\"T::beta\"]\nkind = \"algorithm\"\nmethod = \"docs/methods/m.md#t-beta\"\n\
+refs = [{{ work = \"nobody\", locator = \"p. 1\", read = \"direct\", role = \"formula\" }}]\n"
+    );
     let root = sample("nowork", &bad, "", "");
     let (ok, text) = check(&root);
     assert!(!ok);
@@ -118,12 +152,19 @@ refs = [{{ work = \"nobody\", locator = \"p. 1\", read = \"direct\", role = \"fo
 
 #[test]
 fn a_missing_via_or_heading_fails() {
-    let via = format!("{ALPHA}\n[\"T::beta\"]\nkind = \"algorithm\"\nmethod = \"docs/methods/m.md#t-beta\"\n\
-refs = [{{ work = \"w1\", locator = \"p. 1\", read = \"via\", role = \"formula\" }}]\n");
+    let via = format!(
+        "{ALPHA}\n[\"T::beta\"]\nkind = \"algorithm\"\nmethod = \"docs/methods/m.md#t-beta\"\n\
+refs = [{{ work = \"w1\", locator = \"p. 1\", read = \"via\", role = \"formula\" }}]\n"
+    );
     let (ok, text) = check(&sample("novia", &via, "", ""));
     assert!(!ok);
-    assert!(text.contains("`via` must name the work that was read"), "{text}");
-    let head = format!("{ALPHA}\n[\"T::beta\"]\nkind = \"definition\"\nmethod = \"docs/methods/m.md#nothing\"\n");
+    assert!(
+        text.contains("`via` must name the work that was read"),
+        "{text}"
+    );
+    let head = format!(
+        "{ALPHA}\n[\"T::beta\"]\nkind = \"definition\"\nmethod = \"docs/methods/m.md#nothing\"\n"
+    );
     let (ok, text) = check(&sample("nohead", &head, "", ""));
     assert!(!ok);
     assert!(text.contains("heading missing"), "{text}");
@@ -131,8 +172,10 @@ refs = [{{ work = \"w1\", locator = \"p. 1\", read = \"via\", role = \"formula\"
 
 #[test]
 fn a_direct_ref_with_no_locator_fails() {
-    let bad = format!("{ALPHA}\n[\"T::beta\"]\nkind = \"algorithm\"\nmethod = \"docs/methods/m.md#t-beta\"\n\
-refs = [{{ work = \"w1\", locator = \"missing\", read = \"direct\", role = \"formula\" }}]\n");
+    let bad = format!(
+        "{ALPHA}\n[\"T::beta\"]\nkind = \"algorithm\"\nmethod = \"docs/methods/m.md#t-beta\"\n\
+refs = [{{ work = \"w1\", locator = \"missing\", read = \"direct\", role = \"formula\" }}]\n"
+    );
     let (ok, text) = check(&sample("noloc", &bad, "T::beta\tx\n", "T::beta\n"));
     assert!(!ok);
     assert!(text.contains("write the locator"), "{text}");
@@ -145,13 +188,18 @@ fn a_written_file_that_differs_fails() {
     fs::write(root.join("docs/pages/bibliography.md"), "old\n").unwrap();
     let (ok, text) = tool(&root, "--check");
     assert!(!ok);
-    assert!(text.contains("docs/pages/bibliography.md: differs from what --write gives"), "{text}");
+    assert!(
+        text.contains("docs/pages/bibliography.md: differs from what --write gives"),
+        "{text}"
+    );
 }
 
 #[test]
 fn a_read_that_says_more_than_the_register_fails() {
-    let bad = format!("{ALPHA}\n[\"T::beta\"]\nkind = \"algorithm\"\nmethod = \"docs/methods/m.md#t-beta\"\n\
-refs = [{{ work = \"w2\", locator = \"p. 1\", read = \"direct\", role = \"formula\" }}]\n");
+    let bad = format!(
+        "{ALPHA}\n[\"T::beta\"]\nkind = \"algorithm\"\nmethod = \"docs/methods/m.md#t-beta\"\n\
+refs = [{{ work = \"w2\", locator = \"p. 1\", read = \"direct\", role = \"formula\" }}]\n"
+    );
     let (ok, text) = check(&sample("toomuch", &bad, "", ""));
     assert!(!ok);
     assert!(text.contains("checked = \"no\""), "{text}");
