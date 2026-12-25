@@ -114,6 +114,16 @@ fn scan(
         }
     }
     if digits.is_empty() {
+        if d.is_some() && i == b.len() {
+            // gfortran reads a field of only "." or a sign as 0
+            return Ok(Scanned {
+                neg,
+                kind: Kind::Finite {
+                    digits: alloc::vec![b'0'],
+                    exp10: 0,
+                },
+            });
+        }
         return Err(bad(i, "no digits"));
     }
     let mut has_exp = false;
@@ -423,7 +433,7 @@ pub fn parse_int_field(text: &str, w: usize, blanks: Blanks) -> Result<i64, Erro
 /// Letters of base 16 are read in either case.
 ///
 /// # Errors
-/// `BadNumber` for a character that is not a digit of the base (a sign included), `Overflow` above 64 bits.
+/// `BadNumber` for a character that is not a digit of the base (a sign is allowed; a minus gives the two's complement), `Overflow` above 64 bits.
 /// A `radix` other than 2, 8 or 16 is a `BadNumber` error.
 ///
 /// # Examples
@@ -439,7 +449,8 @@ pub fn parse_radix_field(text: &str, w: usize, radix: u32, blanks: Blanks) -> Re
             "base must be 2, 8 or 16",
         ));
     }
-    parse_digits_field(text, w, radix, false, blanks).map(|(_, v)| v)
+    parse_digits_field(text, w, radix, true, blanks)
+        .map(|(neg, v)| if neg { v.wrapping_neg() } else { v })
 }
 
 /// Reads a logical from a field of width `w` (`L w` input): blanks, an optional point, then `T` or `F` in any
