@@ -1,0 +1,5 @@
+calls: 5
+result: equal within the tolerances
+argument /TSTAT/NCALL: calls 5, tolerance abs 0e0 rel 1e-14, largest abs 0e0 (call 0, subscript []), largest rel 0e0 (call 0, subscript []), outside 0, bad outputs 0, equal bits yes
+argument Y: calls 5, tolerance abs 0e0 rel 1e-14, largest abs 0e0 (call 0, subscript []), largest rel 0e0 (call 0, subscript []), outside 0, bad outputs 0, equal bits yes
+argument ISEG: calls 5, tolerance abs 0e0 rel 1e-14, largest abs 0e0 (call 0, subscript []), largest rel 0e0 (call 0, subscript []), outside 0, bad outputs 0, equal bits yes

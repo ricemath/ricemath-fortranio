@@ -259,3 +259,63 @@ method = "docs/methods/compare.md#report-to_json"
 ["Report::difference_count"]
 kind = "definition"
 method = "docs/methods/compare.md#report-difference_count"
+
+["Arg::after_data"]
+kind = "definition"
+method = "docs/methods/capture.md#arg-after_data"
+
+["Arg::before_data"]
+kind = "definition"
+method = "docs/methods/capture.md#arg-before_data"
+
+["Arg::count"]
+kind = "definition"
+method = "docs/methods/capture.md#arg-count"
+
+["ArgReport::equal"]
+kind = "definition"
+method = "docs/methods/capture.md#argreport-equal"
+
+["CaseReader::new"]
+kind = "definition"
+method = "docs/methods/capture.md#casereader-new"
+
+["CaseReader::next_call"]
+kind = "definition"
+method = "docs/methods/capture.md#casereader-next_call"
+
+["Data::to_bytes"]
+kind = "definition"
+method = "docs/methods/capture.md#data-to_bytes"
+
+["Kind::size"]
+kind = "definition"
+method = "docs/methods/capture.md#kind-size"
+
+["ReplayReport::equal"]
+kind = "definition"
+method = "docs/methods/capture.md#replayreport-equal"
+
+["ReplayReport::to_text"]
+kind = "definition"
+method = "docs/methods/capture.md#replayreport-to_text"
+
+["encode_call"]
+kind = "definition"
+method = "docs/methods/capture.md#encode_call"
+
+["encode_header"]
+kind = "definition"
+method = "docs/methods/capture.md#encode_header"
+
+["extract"]
+kind = "definition"
+method = "docs/methods/capture.md#extract"
+
+["reduce"]
+kind = "definition"
+method = "docs/methods/capture.md#reduce"
+
+["replay"]
+kind = "definition"
+method = "docs/methods/capture.md#replay"

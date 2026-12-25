@@ -236,3 +236,52 @@ let rules = ricemath_fortranio::compare::Rules::parse("ignore line Date:*\n").un
 ```
 Reads the rules file. Errors: `Mismatch`, `BadNumber`, with the position of the bad line.
 Sources: `Rules::parse`: definition, docs/methods/compare.md#rules-parse. <!-- bibliography -->
+
+## Recorded calls (`ricemath_fortranio::capture`)
+
+The file form is in spec/rmcase.md; the Fortran module that writes it is fortran-capture/rm_capture.f90.
+
+### `replay`
+```rust
+use ricemath_fortranio::capture::*;
+let a = Arg { name: "Y".into(), kind: Kind::R8, dir: Dir::Out, elem_len: 8, lower: vec![], shape: vec![],
+    before: vec![], after: 2.0f64.to_le_bytes().to_vec() };
+let mut file = encode_header();
+file.extend(encode_call(&Call { name: "F".into(), number: 1, args: vec![a] }));
+let mut r = CaseReader::new(&file[..]).unwrap();
+let rep = replay(&mut r, &Tolerances::default(), |_| vec![("Y".to_string(), Data::Real(vec![2.0]))]).unwrap();
+assert!(rep.equal());
+```
+Gives each call to the closure, takes its outputs by name, and compares them with the recorded values after the call. The report
+has, for each argument: calls, largest absolute and relative difference with call number and subscript, and equal bits.
+Errors: a bad case file (byte position and reason). Limits: one small summary is kept for each call; text has no tolerance.
+Sources: `replay`: definition, docs/methods/capture.md#replay. <!-- bibliography -->
+
+### `CaseReader::new`, `CaseReader::next_call`
+```rust
+use ricemath_fortranio::capture::*;
+let file = encode_header();
+let mut r = CaseReader::new(&file[..]).unwrap();
+assert!(r.next_call().unwrap().is_none());
+```
+Read the header, then one call at a time; with the feature `std`, `IoSource` reads a file without loading it.
+Errors: bad header, other byte order, bad call data. Limits: names 256 bytes, 4096 arguments, rank 3.
+Sources: `CaseReader::new`: definition, docs/methods/capture.md#casereader-new; `CaseReader::next_call`: definition, docs/methods/capture.md#casereader-next_call. <!-- bibliography -->
+
+### `reduce`, `extract`
+```rust
+use ricemath_fortranio::capture::*;
+let rep = ReplayReport::default();
+assert!(reduce(&rep, 3).is_empty());
+```
+`reduce` gives the numbers of the `n` calls with the largest differences and of the calls that hold the smallest and the largest value of each
+input; `extract` writes a case file with these calls. Errors (`extract`): a bad case file.
+Sources: `reduce`: definition, docs/methods/capture.md#reduce; `extract`: definition, docs/methods/capture.md#extract. <!-- bibliography -->
+
+### `encode_header`, `encode_call`, `Data::to_bytes`, `Arg::before_data`, `Arg::after_data`
+```rust
+use ricemath_fortranio::capture::*;
+assert_eq!(Data::Int(vec![1]).to_bytes(Kind::I4).unwrap(), vec![1, 0, 0, 0]);
+```
+Write a case file from Rust, and decode the bytes of an argument as numbers. Errors: data that does not fit its kind.
+Sources: `encode_header`: definition, docs/methods/capture.md#encode_header; `encode_call`: definition, docs/methods/capture.md#encode_call; `Data::to_bytes`: definition, docs/methods/capture.md#data-to_bytes; `Arg::before_data`: definition, docs/methods/capture.md#arg-before_data; `Arg::after_data`: definition, docs/methods/capture.md#arg-after_data. <!-- bibliography -->

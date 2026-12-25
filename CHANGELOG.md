@@ -9,3 +9,4 @@
 - Reading records with a FORMAT (`format::read`), list-directed input and output (`list`: `read_list`, `write_list`, as gfortran) and card columns (`fixed_columns`), with gfortran oracles.
 - Register of sources and methods (`docs/bibliography/`, `docs/methods/`, `tools/bibliography.py`): each public function shows its method and its source, or its gap.
 - Number-aware compare (`compare`: `compare_text`, `compare_arrays`, rules file, text and JSON report) and the command `fortranio-compare` (cli/), with a gfortran oracle.
+- Capture and replay (`capture`: case file `rmcase 1`, `CaseReader`, `replay`, `reduce`, `extract`; `fortran-capture/rm_capture.f90`; example in `examples/replay/`; page `docs/pages/port-a-routine.md`), with a gfortran oracle.

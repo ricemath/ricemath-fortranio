@@ -59,6 +59,8 @@ for features in "" "std" "std,datcom"; do
     nice -n 10 cargo clippy --offline --locked -j 2 --all-targets --features "$features" -- -D warnings
     nice -n 10 cargo test --offline --locked -j 2 --features "$features"
 done
+echo "== example: capture and replay"
+sh tools/check_example.sh
 echo "== command line tool"
 nice -n 10 cargo clippy --offline --locked -j 2 -p fortranio-compare --all-targets -- -D warnings
 nice -n 10 cargo test --offline --locked -j 2 -p fortranio-compare
