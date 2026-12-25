@@ -19,3 +19,10 @@ Write `missing` for a locator that was not read.
 |---|---|---|---|
 | Text written by F, E, D, EN, ES, G, G0, I, B, O, Z, L, A, T, X, `/`, `:`, SP, SS, kP, DC, rounding modes, reversion | output of `tests/oracle/fmtwrite.f90` compiled with gfortran 15.2 (data in tests/data/fmtwrite.out) | missing | direct (program output only; no library source) |
 | Meaning of the descriptors, scale factor, reversion rule (last group of the first level), `:` | the Fortran standard text, rule names: data edit descriptors, control edit descriptors, format reversion | missing | none |
+
+## Sources of the unformatted files
+
+| Rule | Source | Locator | Read |
+|---|---|---|---|
+| Sequential record markers, subrecords, direct and stream files, byte orders | output of `tests/oracle/unfmt.f90` compiled with gfortran 15.2 for 4 layouts (data in tests/data/unfmt_*.out); the crate output is read back by `tests/oracle/rw/unfread.f90` | missing | direct (program output only; no library source) |
+| Default longest subrecord 2147483639; unit of the direct record length (bytes or words) | gfortran manual, option -fmax-subrecord-length; the standard text, rule name: RECL specifier | missing | none |

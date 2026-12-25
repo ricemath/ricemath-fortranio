@@ -24,6 +24,11 @@ default = []
 std = []
 datcom = []
 
+[[example]]
+name = "unformatted_records"
+path = "examples/unformatted_records.rs"
+required-features = ["std"]
+
 [dependencies]
 
 [lints.rust]
