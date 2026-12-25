@@ -65,5 +65,7 @@ program listout
   print *, 0.1e0, 1e0, 0.1d0
   print '(A)', '#I4:7;C8:3FF0000000000000:4000000000000000;A:xy;C4:3F800000:40000000;L:F'
   print *, 7_4, (1d0, 2d0), 'xy', (1e0, 2e0), .false.
+  print '(A)', '#I4:1;I4:1;I4:1;R8:3FF0000000000000;R8:3FF0000000000000'
+  print *, 1_4, 1_4, 1_4, 1d0, 1d0
   ! Note: with RECL=80 gfortran does not wrap list-directed output: it stops with "End of record".
 end program listout
