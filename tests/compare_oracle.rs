@@ -165,7 +165,7 @@ fn extra_lines_are_found() {
     let r = compare_text("a 1\nb 2\nc 3\n", "b 2\nc 4\n", &Options::default());
     assert_eq!((r.only_a, r.only_b, r.outside), (1, 0, 1), "{}", r.to_text());
     // Over the work limit: line by line, with a note.
-    let r = compare_text("a 1\nb 2\nc 3\n", "b 2\nc 3\n", &Options { work_limit: 1, ..Options::default() });
+    let r = compare_text("a 1\nq 1\nz\nc 3\n", "r\nc 3\n", &Options { work_limit: 1, ..Options::default() });
     assert!(r.note.is_some());
     assert!(!r.equal);
     // Empty inputs.

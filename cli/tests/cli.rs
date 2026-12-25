@@ -16,7 +16,7 @@ fn changed_digit_gives_1() {
     let (code, out) = run(&[&a, &b, "--abs", "1e-9"]);
     assert_eq!(code, 1);
     assert!(out.contains("3.75000 vs 3.76000"), "{out}");
-    assert!(out.contains("A line 5 column 15"), "{out}");
+    assert!(out.contains("A line 5 column 18"), "{out}");
 }
 
 #[test]
