@@ -461,7 +461,12 @@ impl P<'_> {
                     };
                     return Ok(Item::G0 { d });
                 }
-                let d = self.dot_number("digits after the point")?;
+                // `Gw` alone is for integers, logicals and text: its d is 0
+                let d = if c == b'G' && self.peek() != Some(b'.') {
+                    0
+                } else {
+                    self.dot_number("digits after the point")?
+                };
                 let mut e = None;
                 if c != b'D' && self.peek() == Some(b'E') {
                     self.pos += 1;

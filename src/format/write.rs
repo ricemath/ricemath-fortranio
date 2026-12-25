@@ -275,7 +275,7 @@ impl<'a> State<'a> {
         Ok(self.fit(digits, w))
     }
 
-    fn fmt_f(&self, x: f64, w: usize, d: usize, scale: i32) -> String {
+    fn fmt_f(&self, x: f64, w: usize, d: usize, scale: i32, lead0: bool) -> String {
         if !x.is_finite() {
             return nonfinite(x, self.plus(), w);
         }
@@ -310,7 +310,7 @@ impl<'a> State<'a> {
         };
         if int_s.is_empty() {
             if w == 0 {
-                return build(d == 0);
+                return build(d == 0 || lead0);
             }
             let a = build(true);
             if a.chars().count() <= w {
@@ -463,7 +463,11 @@ impl<'a> State<'a> {
         let di = i64::try_from(d).unwrap_or(0);
         let mut e10 = if ds.is_empty() { 1 } else { i64::from(pt) };
         if !ds.is_empty() {
-            let n = round_int(&ds, di, x.is_sign_negative(), self.mode);
+            // the choice looks at the value rounded to 16 digits, then a tie goes away from zero
+            let (d16, pt16) = limit_digits(&ds, pt, 16 - i64::from(pt));
+            let dmode = if self.mode == Mode::Even { Mode::Away } else { self.mode };
+            let n = round_int(&d16, di, x.is_sign_negative(), dmode);
+            e10 = i64::from(pt16);
             if n.len() > d {
                 e10 += 1;
             }
@@ -472,12 +476,12 @@ impl<'a> State<'a> {
             let dd = usize::try_from(di - e10).unwrap_or(0);
             let tail = e.map_or(4, |e| e + 2);
             if w == 0 {
-                return Ok(self.fmt_f(x, 0, dd, 0));
+                return Ok(self.fmt_f(x, 0, dd, 0, true));
             }
             if w <= tail {
                 return Ok(stars(w));
             }
-            let mut s = self.fmt_f(x, w - tail, dd, 0);
+            let mut s = self.fmt_f(x, w - tail, dd, 0, false);
             if s.starts_with('*') {
                 return Ok(stars(w));
             }
@@ -534,7 +538,7 @@ impl<'a> State<'a> {
                         if x.is_finite() && self.scale != 0 && false {
                             String::new()
                         } else {
-                            self.fmt_f(x, w, d, self.scale)
+                            self.fmt_f(x, w, d, self.scale, false)
                         }
                     }
                     ('G', _) => self.fmt_g(x, w, d, e, 'E')?,
