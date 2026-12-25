@@ -1,0 +1,4 @@
+m4le -fmax-subrecord-length=16
+m8le -frecord-marker=8 -fmax-subrecord-length=16
+m4be -fconvert=big-endian -fmax-subrecord-length=16
+m8be -fconvert=big-endian -frecord-marker=8 -fmax-subrecord-length=16

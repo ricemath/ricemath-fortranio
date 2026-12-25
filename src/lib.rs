@@ -3,9 +3,12 @@
 #![no_std]
 
 extern crate alloc;
+#[cfg(feature = "std")]
+extern crate std;
 
 pub mod format;
 pub mod number;
+pub mod unformatted;
 pub mod value;
 
 use alloc::string::String;
