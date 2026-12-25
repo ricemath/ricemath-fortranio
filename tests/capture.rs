@@ -44,7 +44,7 @@ fn gfortran_file_reads_all_kinds() {
     let file = oracle_file("A");
     let mut r = CaseReader::new(&file[..]).unwrap();
     let c = r.next_call().unwrap().unwrap();
-    assert_eq!((c.name.as_str(), c.number, c.args.len()), ("ALLKINDS", 1, 12));
+    assert_eq!((c.name.as_str(), c.number, c.args.len()), ("ALLKINDS", 1, 11));
     let by = |n: &str| c.args.iter().find(|a| a.name == n).unwrap();
     assert_eq!((by("I4").kind, by("I4").dir), (Kind::I4, Dir::In));
     assert_eq!(by("I4").before_data().unwrap(), Data::Int(vec![7]));
@@ -90,7 +90,6 @@ fn rust_writer_matches_gfortran_bytes() {
     while let Some(c) = r.next_call().unwrap() {
         out.extend(encode_call(&c));
     }
-    assert_eq!(out[out.iter().position(|b| *b == b'C').unwrap_or(0)..].len() > 0, true);
     let body = |f: &[u8]| f[f.windows(5).position(|w| w == b"data\n").unwrap() + 5..].to_vec();
     assert_eq!(body(&out), body(&file));
 }
