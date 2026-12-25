@@ -1,0 +1,34 @@
+# Repository rules
+
+Read README.md and PLAN.md first. CLAUDE.md points here.
+Keep the crate `no_std`; no unsafe code. Licence: MIT OR Apache-2.0.
+Copyright (c) 2026 Kevin J. Rice. Do not change the licence text.
+Read only sources recorded in PROVENANCE.md; record each new source before using it.
+Do not read, download, run or copy Numerical Recipes, GSL or other GPL/LGPL code.
+Write Rust code from the mathematics; never port upstream code.
+Never type fixture values: generate them with tools/oracle/ generators.
+A citation has a source, locator and read value (direct, via or none).
+Write `missing` for any locator that was not read.
+A row names its files and starts with a failing Rust test; keep changes scoped.
+New files belong in folders. Use Rust tests; this crate has no pytest tests.
+Generated reports go in docs/ (for example docs/validation-report.json), never the root.
+Code and comments contain no private paths, hosts, secrets or development branches.
+Do not publish or push. Keep tools/gate.sh green; its final line is GATE GREEN.
+Run builds with nice -n 10 and cargo -j 2, --offline and --locked.
+Run no other project's tests. Pin every CI action by its full commit hash.
+
+## Rules of this library
+
+These rules go before the rules above when the two differ.
+
+Use `alloc`; files need the feature `std`. No dependency, `libm` included: this library reads and writes numbers and
+computes nothing else. The uncertainty forms (`_u`) and the exact-number rules of the other ricemath libraries do not
+apply here, because this library measures nothing. Do not ask for them.
+A function that reads text or bytes never panics and never allocates more than the input justifies. An error has a kind,
+a position and a reason.
+The reference for text form is gfortran 15 or newer. The tests compile a Fortran program of this repository with it. The
+gate needs gfortran; it is an error when it is missing. Never write the expected output from memory.
+Do not read, run or copy the source of libgfortran, f2c or another Fortran runtime. The output of a compiled program is data.
+A fetched document goes to docs/sources/ and is never in the package.
+Each language is a folder of this repository. A language task may change its folder, tools/ and the files that it names.
+README.md is for users of the library: plain words, examples that run, nothing about the development work.
