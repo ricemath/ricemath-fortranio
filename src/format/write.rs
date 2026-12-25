@@ -175,7 +175,7 @@ struct State<'a> {
     kind4: bool,
 }
 
-impl State<'_> {
+impl<'a> State<'a> {
     fn spend(&mut self, n: usize) -> Result<(), Error> {
         if n > self.budget {
             return Err(err(ErrorKind::Limit, "the work of one call is limited"));
@@ -452,7 +452,7 @@ impl State<'_> {
         self.fmt_exp(x, 'E', letter, w, d, e)
     }
 
-    fn next_scalar(&mut self) -> Sc<'_> {
+    fn next_scalar(&mut self) -> Sc<'a> {
         let v = self.vals[self.vi];
         self.vi += 1;
         v
