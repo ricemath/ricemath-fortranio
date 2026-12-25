@@ -374,9 +374,11 @@ class Register:
         for start, head, last in reversed(sections):
             names = re.findall(r"`([^`]+)`", head) if head.startswith("###") else []
             parts = []
-            for name in names:
+            for name in [n for n in names if n in self.functions]:
                 _, entry = self.entry_of(name)
-                if entry is None:
+                if name in self.gap_list():
+                    parts.append(f"`{name}` is a source gap: {self.gap_list()[name]}")
+                elif entry is None:
                     parts.append(f"`{name}` is a source gap")
                 else:
                     parts.append(f"`{name}`: {entry['kind']}" + (f", {entry['method']}" if entry.get("method") else ""))
@@ -422,6 +424,12 @@ def main(argv):
                 print(f"{name}\tno entry yet")
         return 0
     if "--write" in argv:
+        reg.check_works()
+        reg.check_entries()
+        if reg.errors:
+            for error in reg.errors:
+                print("bibliography FAIL: " + error)
+            return 1
         for rel, text in reg.generated().items():
             path = root / rel
             path.parent.mkdir(parents=True, exist_ok=True)

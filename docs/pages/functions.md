@@ -48,7 +48,7 @@ let f = ricemath_fortranio::format::Format::parse("(I5,2(F8.3,1X),A)").unwrap();
 assert_eq!(f.to_string(), "(I5,2(F8.3,1X),A)");
 ```
 Errors: `BadFormat` with position and the missing part; `Limit` for more than 8 nested groups or a number above 100000.
-Sources: `Format::parse`: algorithm, docs/methods/format.md#format-parse. <!-- bibliography -->
+Sources: `Format::parse` is a source gap: only a paid standard; closed by the owner's decision of 2026-12-25. <!-- bibliography -->
 
 ### `write_formatted`, `write_formatted_to`
 ```rust
@@ -106,7 +106,7 @@ byte position, record number from 1, reason): `MarkerTooLarge`, `MarkerMismatch`
 after an error. A record of 0 bytes is valid (gfortran writes it for `write(u)` with no items). The memory used
 is the size of the biggest record. `FileRecords` (feature `std`) reads from `Read + Seek` one record at a time and
 checks each marker against the file length before it allocates.
-Sources: `Records::new`: definition, docs/methods/unformatted.md#records-accessors; `RecordWriter` is a source gap. <!-- bibliography -->
+Sources: `Records::new`: definition, docs/methods/unformatted.md#records-accessors. <!-- bibliography -->
 
 ### `detect_layout`
 ```rust
@@ -128,7 +128,6 @@ assert_eq!(words.offset(2).unwrap(), 16);
 ```
 Errors: `BadRecordNumber` (record 0), `Truncated`. A stream file has no markers: use `StreamCursor` (the same type as
 `RecordReader`, with `seek`).
-Sources: `DirectFile` is a source gap; `StreamCursor` is a source gap. <!-- bibliography -->
 
 ### `RecordReader`, `RecordEncoder`
 ```rust
@@ -143,7 +142,6 @@ r.finish().unwrap();
 Reads `i8 i16 i32 i64 f32 f64` (generic), `complex`, `logical` (1, 2, 4, 8 bytes; 0 is false), `text(n)`, arrays.
 `finish()` fails with `BytesLeft` when bytes remain. Errors: `EndOfRecord`, `BadValue`. The size of an array is checked before
 memory is used.
-Sources: `RecordReader` is a source gap; `RecordEncoder` is a source gap. <!-- bibliography -->
 
 ### `parse_layout`
 ```rust
@@ -171,7 +169,7 @@ assert_eq!(out, [Value::Real8(12.34), Value::Real8(12000.0)]);
 and reversion work as for output. Errors name the record, the column and the descriptor (`position` is the column).
 Kinds: `BadNumber`, `BadLogical`, `Overflow`, `EndOfInput`, `Mismatch`, `NoData`, `Unsupported` (text in the format, `G0`,
 width 0), `Limit`. Limits: 5 million items per call; a field wider than 4096 must lie inside the record.
-Sources: `read_formatted` is a source gap. <!-- bibliography -->
+Sources: `read_formatted` is a source gap: no entry yet; the part of the register for this module is not written. <!-- bibliography -->
 
 ### `read_list`
 ```rust
@@ -184,7 +182,7 @@ assert_eq!(set, [true, true, false]); // the third keeps its old value
 Blanks, commas, line ends, `r*c`, `r*` and `,,` (null values), `/`, complex `(1.0, 2.0)`, text with or without quotes (also over
 lines), logicals. `read_list_with` and `ListOptions { decimal_comma: true }` read `1,5; 2,5`. Errors: `BadNumber`,
 `Overflow`, `BadLogical`, `EndOfInput` (values read before stay), `Mismatch`. Repeat counts up to 1000000000.
-Sources: `read_list` is a source gap. <!-- bibliography -->
+Sources: `read_list` is a source gap: no entry yet; the part of the register for this module is not written. <!-- bibliography -->
 
 ### `write_list`
 ```rust
@@ -196,7 +194,7 @@ assert_eq!(write_list(&[ValueRef::Real4(0.1)], 0), ["  0.100000001    "]);
 Writes the form of `PRINT *` of gfortran. List-directed output is the choice of each compiler: this function copies
 gfortran, and a comparison with the output of another compiler needs the number-aware compare tool. `line_length = 0`
 is the gfortran form (no new record); with 80 a new record starts before an item that does not fit. No errors.
-Sources: `write_list` is a source gap. <!-- bibliography -->
+Sources: `write_list` is a source gap: no entry yet; the part of the register for this module is not written. <!-- bibliography -->
 
 ### `fixed_columns`
 ```rust
@@ -204,5 +202,5 @@ use ricemath_fortranio::fixed::fixed_columns;
 assert_eq!(fixed_columns("  12  3.5abc", &[4, 2, 3], false), ["  12", "  ", "3.5"]);
 ```
 Cuts a card image into fields; `true` as third argument expands tabs to stops of 8. No errors; short lines give empty fields.
-Sources: `fixed_columns` is a source gap. <!-- bibliography -->
+Sources: `fixed_columns` is a source gap: no entry yet; the part of the register for this module is not written. <!-- bibliography -->
 
