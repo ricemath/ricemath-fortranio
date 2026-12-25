@@ -81,13 +81,22 @@ pub struct UnformattedError {
 
 impl UnformattedError {
     fn new(kind: UnformattedErrorKind, position: u64, record: usize, reason: &str) -> Self {
-        UnformattedError { kind, position, record, reason: String::from(reason) }
+        UnformattedError {
+            kind,
+            position,
+            record,
+            reason: String::from(reason),
+        }
     }
 }
 
 impl fmt::Display for UnformattedError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{:?} at byte {} (record {}): {}", self.kind, self.position, self.record, self.reason)
+        write!(
+            f,
+            "{:?} at byte {} (record {}): {}",
+            self.kind, self.position, self.record, self.reason
+        )
     }
 }
 
@@ -127,10 +136,22 @@ fn arr<const N: usize>(b: &[u8]) -> [u8; N] {
 impl Layout {
     /// The four layouts that `detect_layout` tries.
     pub const ALL: [Layout; 4] = [
-        Layout { marker: MarkerSize::Four, endian: Endian::Little },
-        Layout { marker: MarkerSize::Four, endian: Endian::Big },
-        Layout { marker: MarkerSize::Eight, endian: Endian::Little },
-        Layout { marker: MarkerSize::Eight, endian: Endian::Big },
+        Layout {
+            marker: MarkerSize::Four,
+            endian: Endian::Little,
+        },
+        Layout {
+            marker: MarkerSize::Four,
+            endian: Endian::Big,
+        },
+        Layout {
+            marker: MarkerSize::Eight,
+            endian: Endian::Little,
+        },
+        Layout {
+            marker: MarkerSize::Eight,
+            endian: Endian::Big,
+        },
     ];
 
     /// Builds a layout.
@@ -247,7 +268,13 @@ impl<'a> Records<'a> {
     /// ```
     #[must_use]
     pub fn new(data: &'a [u8], layout: Layout) -> Self {
-        Records { data, layout, pos: 0, record: 0, failed: false }
+        Records {
+            data,
+            layout,
+            pos: 0,
+            record: 0,
+            failed: false,
+        }
     }
 
     /// The byte offset of the next record.
@@ -364,7 +391,11 @@ impl RecordWriter {
             MarkerSize::Four => DEFAULT_MAX_SUBRECORD,
             MarkerSize::Eight => DEFAULT_MAX_SUBRECORD,
         };
-        RecordWriter { layout, max_sub, out: Vec::new() }
+        RecordWriter {
+            layout,
+            max_sub,
+            out: Vec::new(),
+        }
     }
 
     /// Sets the longest subrecord (like `-fmax-subrecord-length`). A value of 0 is 1; with 4-byte markers a
@@ -526,7 +557,11 @@ fn fits(first: &[u8], file_len: u64, layout: Layout) -> bool {
 /// ```
 #[must_use]
 pub fn detect_layout(first: &[u8], file_len: u64) -> Detection {
-    let mut found: Vec<Layout> = Layout::ALL.iter().copied().filter(|l| fits(first, file_len, *l)).collect();
+    let mut found: Vec<Layout> = Layout::ALL
+        .iter()
+        .copied()
+        .filter(|l| fits(first, file_len, *l))
+        .collect();
     match found.len() {
         0 => Detection::NoMatch,
         1 => Detection::One(found.remove(0)),
@@ -564,7 +599,10 @@ impl DirectFile {
     /// ```
     #[must_use]
     pub const fn new(record_length: usize) -> Self {
-        DirectFile { record_length, unit_bytes: 1 }
+        DirectFile {
+            record_length,
+            unit_bytes: 1,
+        }
     }
 
     /// The length of a record in bytes, or `None` when it does not fit.
@@ -591,9 +629,18 @@ impl DirectFile {
     /// assert_eq!(DirectFile::new(8).offset(1).unwrap(), 0);
     /// ```
     pub fn offset(&self, n: u64) -> Res<u64> {
-        let bad = || UnformattedError::new(UnformattedErrorKind::BadRecordNumber, 0, usize::try_from(n).unwrap_or(usize::MAX), "the record number is 0 or too large");
+        let bad = || {
+            UnformattedError::new(
+                UnformattedErrorKind::BadRecordNumber,
+                0,
+                usize::try_from(n).unwrap_or(usize::MAX),
+                "the record number is 0 or too large",
+            )
+        };
         let size = self.record_bytes().ok_or_else(bad)?;
-        n.checked_sub(1).and_then(|k| k.checked_mul(to_u64(size))).ok_or_else(bad)
+        n.checked_sub(1)
+            .and_then(|k| k.checked_mul(to_u64(size)))
+            .ok_or_else(bad)
     }
 
     /// Record `n` of a file in memory.
@@ -614,7 +661,12 @@ impl DirectFile {
         let rec = usize::try_from(n).unwrap_or(usize::MAX);
         let end = start.saturating_add(to_u64(size));
         if end > to_u64(data.len()) {
-            return Err(UnformattedError::new(UnformattedErrorKind::Truncated, to_u64(data.len()), rec, "the file ends before the end of the record"));
+            return Err(UnformattedError::new(
+                UnformattedErrorKind::Truncated,
+                to_u64(data.len()),
+                rec,
+                "the file ends before the end of the record",
+            ));
         }
         // start <= end <= data.len(), so both fit in usize.
         let s = usize::try_from(start).unwrap_or(0);
@@ -655,10 +707,25 @@ impl DirectFile {
         let size = self.record_bytes().unwrap_or(0);
         let rec = usize::try_from(n).unwrap_or(usize::MAX);
         if data.len() > size {
-            return Err(UnformattedError::new(UnformattedErrorKind::Limit, 0, rec, "the data is longer than the record"));
+            return Err(UnformattedError::new(
+                UnformattedErrorKind::Limit,
+                0,
+                rec,
+                "the data is longer than the record",
+            ));
         }
-        let (Ok(s), Some(end)) = (usize::try_from(start), usize::try_from(start).ok().and_then(|s| s.checked_add(size))) else {
-            return Err(UnformattedError::new(UnformattedErrorKind::Limit, start, rec, "the offset does not fit in memory"));
+        let (Ok(s), Some(end)) = (
+            usize::try_from(start),
+            usize::try_from(start)
+                .ok()
+                .and_then(|s| s.checked_add(size)),
+        ) else {
+            return Err(UnformattedError::new(
+                UnformattedErrorKind::Limit,
+                start,
+                rec,
+                "the offset does not fit in memory",
+            ));
         };
         if out.len() < end {
             out.resize(end, 0);
@@ -686,10 +753,17 @@ impl DirectFile {
         let start = self.offset(n)?;
         let size = self.record_bytes().unwrap_or(0);
         let rec = usize::try_from(n).unwrap_or(usize::MAX);
-        let io = |_: std::io::Error| UnformattedError::new(UnformattedErrorKind::Io, start, rec, "the reader failed");
+        let io = |_: std::io::Error| {
+            UnformattedError::new(UnformattedErrorKind::Io, start, rec, "the reader failed")
+        };
         let file_len = r.seek(std::io::SeekFrom::End(0)).map_err(io)?;
         if start.saturating_add(to_u64(size)) > file_len {
-            return Err(UnformattedError::new(UnformattedErrorKind::Truncated, file_len, rec, "the file ends before the end of the record"));
+            return Err(UnformattedError::new(
+                UnformattedErrorKind::Truncated,
+                file_len,
+                rec,
+                "the file ends before the end of the record",
+            ));
         }
         r.seek(std::io::SeekFrom::Start(start)).map_err(io)?;
         let mut buf = alloc::vec![0u8; size];
@@ -741,20 +815,39 @@ impl<R: std::io::Read + std::io::Seek> FileRecords<R> {
     pub fn new(mut reader: R, layout: Layout) -> std::io::Result<Self> {
         let len = reader.seek(std::io::SeekFrom::End(0))?;
         reader.seek(std::io::SeekFrom::Start(0))?;
-        Ok(FileRecords { reader, layout, pos: 0, len, record: 0, failed: false })
+        Ok(FileRecords {
+            reader,
+            layout,
+            pos: 0,
+            len,
+            record: 0,
+            failed: false,
+        })
     }
 
     fn io_err(&self) -> UnformattedError {
-        UnformattedError::new(UnformattedErrorKind::Io, self.pos, self.record, "the reader failed")
+        UnformattedError::new(
+            UnformattedErrorKind::Io,
+            self.pos,
+            self.record,
+            "the reader failed",
+        )
     }
 
     fn marker(&mut self) -> Res<i64> {
         let m = self.layout.marker.bytes();
         if self.len - self.pos < to_u64(m) {
-            return Err(UnformattedError::new(UnformattedErrorKind::Truncated, self.len, self.record, "the file ends inside a marker"));
+            return Err(UnformattedError::new(
+                UnformattedErrorKind::Truncated,
+                self.len,
+                self.record,
+                "the file ends inside a marker",
+            ));
         }
         let mut b = [0u8; 8];
-        self.reader.read_exact(&mut b[..m]).map_err(|_| self.io_err())?;
+        self.reader
+            .read_exact(&mut b[..m])
+            .map_err(|_| self.io_err())?;
         Ok(self.layout.read_marker(&b[..m]))
     }
 
@@ -765,10 +858,19 @@ impl<R: std::io::Read + std::io::Seek> FileRecords<R> {
         let len = m1.unsigned_abs();
         check_len(len, start, m, self.len, self.record)?;
         // check_len made sure that len is at most the file length, which fits in memory when it is read.
-        let n = usize::try_from(len).map_err(|_| UnformattedError::new(UnformattedErrorKind::Limit, start, self.record, "the subrecord does not fit in memory"))?;
+        let n = usize::try_from(len).map_err(|_| {
+            UnformattedError::new(
+                UnformattedErrorKind::Limit,
+                start,
+                self.record,
+                "the subrecord does not fit in memory",
+            )
+        })?;
         let old = out.len();
         out.resize(old + n, 0);
-        self.reader.read_exact(&mut out[old..]).map_err(|_| self.io_err())?;
+        self.reader
+            .read_exact(&mut out[old..])
+            .map_err(|_| self.io_err())?;
         self.pos = start + to_u64(m) + len;
         let m2 = self.marker()?;
         check_after(m2, len, in_record, self.pos, self.record)?;
@@ -781,7 +883,12 @@ impl<R: std::io::Read + std::io::Seek> FileRecords<R> {
         let mut more = self.sub(false, &mut out)?;
         while more {
             if self.pos >= self.len {
-                return Err(UnformattedError::new(UnformattedErrorKind::Truncated, self.len, self.record, "the file ends before the last subrecord of the record"));
+                return Err(UnformattedError::new(
+                    UnformattedErrorKind::Truncated,
+                    self.len,
+                    self.record,
+                    "the file ends before the last subrecord of the record",
+                ));
             }
             more = self.sub(true, &mut out)?;
         }
@@ -870,7 +977,12 @@ impl<'a> RecordReader<'a> {
     /// ```
     #[must_use]
     pub fn new(data: &'a [u8], endian: Endian) -> Self {
-        RecordReader { data, pos: 0, endian, record: 0 }
+        RecordReader {
+            data,
+            pos: 0,
+            endian,
+            record: 0,
+        }
     }
 
     /// Sets the record number that the errors carry.
@@ -933,7 +1045,12 @@ impl<'a> RecordReader<'a> {
     }
 
     fn end_error(&self) -> UnformattedError {
-        UnformattedError::new(UnformattedErrorKind::EndOfRecord, to_u64(self.pos), self.record, "the record has no more bytes")
+        UnformattedError::new(
+            UnformattedErrorKind::EndOfRecord,
+            to_u64(self.pos),
+            self.record,
+            "the record has no more bytes",
+        )
     }
 
     /// The next `n` bytes.
@@ -988,7 +1105,9 @@ impl<'a> RecordReader<'a> {
     pub fn get_array<T: Element>(&mut self, count: usize) -> Res<Vec<T>> {
         let total = count.checked_mul(T::SIZE).ok_or_else(|| self.end_error())?;
         let b = self.bytes(total)?;
-        Ok(b.chunks_exact(T::SIZE).map(|c| T::decode(c, self.endian)).collect())
+        Ok(b.chunks_exact(T::SIZE)
+            .map(|c| T::decode(c, self.endian))
+            .collect())
     }
 
     /// Reads a complex number: the real part, then the imaginary part. Use `f32` for `COMPLEX(4)` and `f64`
@@ -1022,7 +1141,12 @@ impl<'a> RecordReader<'a> {
     /// ```
     pub fn logical(&mut self, kind: u8) -> Res<bool> {
         if !matches!(kind, 1 | 2 | 4 | 8) {
-            return Err(UnformattedError::new(UnformattedErrorKind::BadValue, to_u64(self.pos), self.record, "a logical has 1, 2, 4 or 8 bytes"));
+            return Err(UnformattedError::new(
+                UnformattedErrorKind::BadValue,
+                to_u64(self.pos),
+                self.record,
+                "a logical has 1, 2, 4 or 8 bytes",
+            ));
         }
         let b = self.bytes(usize::from(kind))?;
         Ok(b.iter().any(|x| *x != 0))
@@ -1041,7 +1165,14 @@ impl<'a> RecordReader<'a> {
     pub fn text(&mut self, n: usize) -> Res<&'a str> {
         let at = to_u64(self.pos);
         let b = self.bytes(n)?;
-        core::str::from_utf8(b).map_err(|_| UnformattedError::new(UnformattedErrorKind::BadValue, at, self.record, "the text is not UTF-8"))
+        core::str::from_utf8(b).map_err(|_| {
+            UnformattedError::new(
+                UnformattedErrorKind::BadValue,
+                at,
+                self.record,
+                "the text is not UTF-8",
+            )
+        })
     }
 
     /// Fails when bytes are left.
@@ -1060,7 +1191,12 @@ impl<'a> RecordReader<'a> {
         if self.remaining() == 0 {
             Ok(())
         } else {
-            Err(UnformattedError::new(UnformattedErrorKind::BytesLeft, to_u64(self.pos), self.record, "bytes are left in the record"))
+            Err(UnformattedError::new(
+                UnformattedErrorKind::BytesLeft,
+                to_u64(self.pos),
+                self.record,
+                "bytes are left in the record",
+            ))
         }
     }
 
@@ -1139,7 +1275,10 @@ impl RecordEncoder {
     /// ```
     #[must_use]
     pub fn new(endian: Endian) -> Self {
-        RecordEncoder { out: Vec::new(), endian }
+        RecordEncoder {
+            out: Vec::new(),
+            endian,
+        }
     }
 
     /// Appends a number.
@@ -1200,7 +1339,12 @@ impl RecordEncoder {
     /// ```
     pub fn put_logical(&mut self, kind: u8, v: bool) -> Res<&mut Self> {
         if !matches!(kind, 1 | 2 | 4 | 8) {
-            return Err(UnformattedError::new(UnformattedErrorKind::BadValue, to_u64(self.out.len()), 0, "a logical has 1, 2, 4 or 8 bytes"));
+            return Err(UnformattedError::new(
+                UnformattedErrorKind::BadValue,
+                to_u64(self.out.len()),
+                0,
+                "a logical has 1, 2, 4 or 8 bytes",
+            ));
         }
         let n = usize::from(kind);
         let start = self.out.len();
@@ -1307,17 +1451,30 @@ pub fn parse_layout(text: &str) -> Res<Vec<FieldSpec>> {
         offset += piece.len() + 1;
         let item = piece.trim();
         if out.len() >= MAX_LAYOUT_ITEMS {
-            return Err(UnformattedError::new(UnformattedErrorKind::Limit, at, 0, "too many items in the layout"));
+            return Err(UnformattedError::new(
+                UnformattedErrorKind::Limit,
+                at,
+                0,
+                "too many items in the layout",
+            ));
         }
         let bad = |why: &str| UnformattedError::new(UnformattedErrorKind::BadLayout, at, 0, why);
         let (rep, kind) = match item.split_once('*') {
             Some((r, k)) => {
-                let n: usize = r.trim().parse().map_err(|_| bad("the repeat count is not a number"))?;
+                let n: usize = r
+                    .trim()
+                    .parse()
+                    .map_err(|_| bad("the repeat count is not a number"))?;
                 if n == 0 {
                     return Err(bad("the repeat count is 0"));
                 }
                 if n > MAX_REPEAT {
-                    return Err(UnformattedError::new(UnformattedErrorKind::Limit, at, 0, "the repeat count is too large"));
+                    return Err(UnformattedError::new(
+                        UnformattedErrorKind::Limit,
+                        at,
+                        0,
+                        "the repeat count is too large",
+                    ));
                 }
                 (n, k.trim())
             }
@@ -1325,7 +1482,10 @@ pub fn parse_layout(text: &str) -> Res<Vec<FieldSpec>> {
         };
         let mut chars = kind.chars();
         let letter = chars.next().map(|c| c.to_ascii_lowercase());
-        let size: u32 = chars.as_str().parse().map_err(|_| bad("the item needs a letter and a size, for example i4"))?;
+        let size: u32 = chars
+            .as_str()
+            .parse()
+            .map_err(|_| bad("the item needs a letter and a size, for example i4"))?;
         let small = u8::try_from(size).unwrap_or(0);
         let field = match (letter, small) {
             (Some('i'), 1 | 2 | 4 | 8) => Field::Int(small),

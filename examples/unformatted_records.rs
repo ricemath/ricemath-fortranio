@@ -33,7 +33,13 @@ fn main() {
             match detect_layout(&first, len) {
                 Detection::One(l) => l,
                 Detection::Several(v) => {
-                    eprintln!("several layouts fit: {}", v.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "));
+                    eprintln!(
+                        "several layouts fit: {}",
+                        v.iter()
+                            .map(ToString::to_string)
+                            .collect::<Vec<_>>()
+                            .join("; ")
+                    );
                     v[0]
                 }
                 Detection::NoMatch => {
@@ -51,7 +57,7 @@ fn main() {
     for (i, rec) in records.enumerate() {
         match rec {
             Ok(bytes) => {
-                let mut r = RecordReader::new(&bytes, Endian::Little).for_record(i + 1);
+                let mut r = RecordReader::new(&bytes, layout.endian).for_record(i + 1);
                 let values = r.read_fields(&specs, 8);
                 println!("{} {} {values:?}", i + 1, bytes.len());
             }
