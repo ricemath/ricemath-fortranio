@@ -90,6 +90,7 @@ fn start_values(kind: &str) -> Vec<Value> {
 
 fn expected(kind: &str, vals: &str) -> Vec<Value> {
     if kind == "A" {
+        let vals = &format!("{vals:<32}");
         // three items "A:" + 8 characters, joined by '#'
         return (0..3)
             .map(|i| Value::Text(vals[i * 11 + 2..i * 11 + 10].to_string()))
