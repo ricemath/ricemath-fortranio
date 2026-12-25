@@ -331,14 +331,7 @@ pub fn read_list_with(
         if star {
             rd.dc = false;
         }
-        let end = rd.token_end(kinds[slot]);
-        let end = match end {
-            Ok(e) => e,
-            Err(e) => {
-                rd.dc = dc_saved;
-                return Err(e);
-            }
-        };
+        let end = rd.token_end(kinds[slot])?;
         if !rd.dc && matches!(kinds[slot], Kind::Int4 | Kind::Int8) && rd.b.get(end) == Some(&b';')
         {
             return Err(Error::new(

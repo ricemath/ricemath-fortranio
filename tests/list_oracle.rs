@@ -146,10 +146,8 @@ fn read_list_matches_gfortran() {
                 "{input} {kind}: status want {status} got {:?} {out:?}",
                 res.as_ref().err()
             ));
-        } else if res.is_ok() || kind != "R8D" {
-            if !out.iter().zip(&want).all(|(a, b)| same(a, b)) {
-                bad.push(format!("{input} {kind}: want {want:?} got {out:?}"));
-            }
+        } else if !out.iter().zip(&want).all(|(a, b)| same(a, b)) {
+            bad.push(format!("{input} {kind}: want {want:?} got {out:?}"));
         }
     }
     assert!(n > 400);
