@@ -3,6 +3,13 @@
 //! The digits come from the exact decimal value of the binary number ([`crate::number::digits_fixed`]), rounded
 //! here by the rounding mode of the format.
 
+#![allow(
+    clippy::many_single_char_names,
+    clippy::too_many_lines,
+    clippy::too_many_arguments,
+    clippy::cast_possible_truncation
+)]
+
 use super::parse::{Format, Item, Node};
 use crate::number::digits_fixed;
 use crate::value::{Error, ErrorKind, ValueRef};
@@ -161,7 +168,13 @@ fn right(s: &str, w: usize) -> String {
 
 fn nonfinite(x: f64, plus: bool, w: usize) -> String {
     if x.is_nan() {
-        return if w == 0 { String::from("NaN") } else if w >= 3 { right("NaN", w) } else { stars(w) };
+        return if w == 0 {
+            String::from("NaN")
+        } else if w >= 3 {
+            right("NaN", w)
+        } else {
+            stars(w)
+        };
     }
     let sign = if x < 0.0 {
         "-"
@@ -245,7 +258,13 @@ impl<'a> State<'a> {
     }
 
     fn fit(&self, s: String, w: usize) -> String {
-        if w == 0 { s } else if s.chars().count() > w { stars(w) } else { right(&s, w) }
+        if w == 0 {
+            s
+        } else if s.chars().count() > w {
+            stars(w)
+        } else {
+            right(&s, w)
+        }
     }
 
     fn point(&self) -> char {
@@ -254,9 +273,16 @@ impl<'a> State<'a> {
 
     fn fmt_int(&self, v: i128, w: usize, m: Option<usize>) -> Result<String, Error> {
         if m.is_some_and(|m| w > 0 && m > w) {
-            return Err(err(ErrorKind::BadFormat, "minimum digits larger than the width"));
+            return Err(err(
+                ErrorKind::BadFormat,
+                "minimum digits larger than the width",
+            ));
         }
-        let mut digits = if v == 0 && m == Some(0) { String::new() } else { format_u(v.unsigned_abs(), 10) };
+        let mut digits = if v == 0 && m == Some(0) {
+            String::new()
+        } else {
+            format_u(v.unsigned_abs(), 10)
+        };
         pad_min(&mut digits, m);
         if digits.is_empty() {
             return Ok(" ".repeat(w.max(1)));
@@ -268,9 +294,16 @@ impl<'a> State<'a> {
 
     fn fmt_radix(&self, v: u128, radix: u32, w: usize, m: Option<usize>) -> Result<String, Error> {
         if m.is_some_and(|m| w > 0 && m > w) {
-            return Err(err(ErrorKind::BadFormat, "minimum digits larger than the width"));
+            return Err(err(
+                ErrorKind::BadFormat,
+                "minimum digits larger than the width",
+            ));
         }
-        let mut digits = if v == 0 && m == Some(0) { String::new() } else { format_u(v, radix) };
+        let mut digits = if v == 0 && m == Some(0) {
+            String::new()
+        } else {
+            format_u(v, radix)
+        };
         pad_min(&mut digits, m);
         Ok(self.fit(digits, w))
     }
@@ -281,7 +314,9 @@ impl<'a> State<'a> {
         }
         let neg = x.is_sign_negative();
         let (ds, pt) = expand(x);
-        let mut keep = i64::from(pt) + i64::from(scale) * i64::from(!ds.is_empty()) + i64::try_from(d).unwrap_or(0);
+        let mut keep = i64::from(pt)
+            + i64::from(scale) * i64::from(!ds.is_empty())
+            + i64::try_from(d).unwrap_or(0);
         let ds = if matches!(self.mode, Mode::Up | Mode::Down) {
             let (ds2, pt2) = limit_digits(&ds, pt, keep);
             keep += i64::from(pt2 - pt);
@@ -320,7 +355,11 @@ impl<'a> State<'a> {
                 return stars(w);
             }
             let b = build(false);
-            return if b.chars().count() <= w { right(&b, w) } else { stars(w) };
+            return if b.chars().count() <= w {
+                right(&b, w)
+            } else {
+                stars(w)
+            };
         }
         self.fit(build(false), w)
     }
@@ -352,10 +391,17 @@ impl<'a> State<'a> {
             _ => (di + k, k),
         };
         if nd <= 0 || (form == 'E' && k > di + 1) {
-            return Err(err(ErrorKind::BadFormat, "scale factor out of range for the digits"));
+            return Err(err(
+                ErrorKind::BadFormat,
+                "scale factor out of range for the digits",
+            ));
         }
         let ndu = usize::try_from(nd).unwrap_or(0);
-        let mut n = if zero { vec![0; ndu] } else { round_int(&ds, nd, neg, self.mode) };
+        let mut n = if zero {
+            vec![0; ndu]
+        } else {
+            round_int(&ds, nd, neg, self.mode)
+        };
         let mut e10 = e10;
         if n.len() > ndu {
             n.truncate(ndu);
@@ -378,8 +424,12 @@ impl<'a> State<'a> {
             }
         };
         let a = exp.unsigned_abs();
-        let overflow = usize::from(neg || self.plus()) + 1 + d + usize::from(intd < 0) * 0;
-        let e = if w == 0 { e.or(Some(if self.kind4 { 2 } else { 3 })) } else { e };
+        let overflow = usize::from(neg || self.plus()) + 1 + d;
+        let e = if w == 0 {
+            e.or(Some(if self.kind4 { 2 } else { 3 }))
+        } else {
+            e
+        };
         let es = match e {
             Some(ee) => {
                 let ee = u32::try_from(ee).unwrap_or(u32::MAX);
@@ -452,7 +502,14 @@ impl<'a> State<'a> {
         Ok(stars(w))
     }
 
-    fn fmt_g(&self, x: f64, w: usize, d: usize, e: Option<usize>, letter: char) -> Result<String, Error> {
+    fn fmt_g(
+        &self,
+        x: f64,
+        w: usize,
+        d: usize,
+        e: Option<usize>,
+        letter: char,
+    ) -> Result<String, Error> {
         if !x.is_finite() {
             return Ok(nonfinite(x, self.plus(), w));
         }
@@ -465,7 +522,11 @@ impl<'a> State<'a> {
         if !ds.is_empty() {
             // the choice looks at the value rounded to 16 digits, then a tie goes away from zero
             let (d16, pt16) = limit_digits(&ds, pt, -4);
-            let dmode = if self.mode == Mode::Even { Mode::Away } else { self.mode };
+            let dmode = if self.mode == Mode::Even {
+                Mode::Away
+            } else {
+                self.mode
+            };
             let n = round_int(&d16, di, x.is_sign_negative(), dmode);
             e10 = i64::from(pt16);
             if n.len() > d {
@@ -500,7 +561,12 @@ impl<'a> State<'a> {
     fn data(&mut self, item: &Item) -> Result<(), Error> {
         let v = self.next_scalar();
         self.kind4 = matches!(v, Sc::R4(_));
-        let bad = || err(ErrorKind::Mismatch, "the value does not agree with the edit descriptor");
+        let bad = || {
+            err(
+                ErrorKind::Mismatch,
+                "the value does not agree with the edit descriptor",
+            )
+        };
         let text = match (item, v) {
             (Item::Int { letter: 'I', w, m }, Sc::I4(_) | Sc::I8(_)) => {
                 let i = match v {
@@ -512,8 +578,8 @@ impl<'a> State<'a> {
             }
             (Item::Int { letter, w, m }, _) if *letter != 'I' => {
                 let (bits, width) = match v {
-                    Sc::I4(i) => (u128::from(i.cast_unsigned()), 32),
-                    Sc::I8(i) => (u128::from(i.cast_unsigned()), 64),
+                    Sc::I4(i) => (u128::from(u32::from_ne_bytes(i.to_ne_bytes())), 32),
+                    Sc::I8(i) => (u128::from(u64::from_ne_bytes(i.to_ne_bytes())), 64),
                     Sc::R4(f) => (u128::from(f.to_bits()), 32),
                     Sc::R8(f) => (u128::from(f.to_bits()), 64),
                     _ => return Err(bad()),
@@ -526,7 +592,16 @@ impl<'a> State<'a> {
                 };
                 self.fmt_radix(bits, radix, *w as usize, m.map(|m| m as usize))?
             }
-            (Item::Real { letter, mode, w, d, e }, Sc::R4(_) | Sc::R8(_)) => {
+            (
+                Item::Real {
+                    letter,
+                    mode,
+                    w,
+                    d,
+                    e,
+                },
+                Sc::R4(_) | Sc::R8(_),
+            ) => {
                 let x = match v {
                     Sc::R4(f) => f64::from(f),
                     Sc::R8(f) => f,
@@ -534,17 +609,16 @@ impl<'a> State<'a> {
                 };
                 let (w, d, e) = (*w as usize, *d as usize, e.map(|e| e as usize));
                 match (*letter, *mode) {
-                    ('F', _) => {
-                        if x.is_finite() && self.scale != 0 && false {
-                            String::new()
-                        } else {
-                            self.fmt_f(x, w, d, self.scale, false)
-                        }
-                    }
+                    ('F', _) => self.fmt_f(x, w, d, self.scale, false),
                     ('G', _) => self.fmt_g(x, w, d, e, 'E')?,
                     ('E' | 'D', None) => self.exp_or_special(x, 'E', *letter, w, d, e)?,
                     ('E', Some(m @ ('N' | 'S'))) => self.exp_or_special(x, m, 'E', w, d, e)?,
-                    _ => return Err(err(ErrorKind::Unsupported, "this edit descriptor is not written")),
+                    _ => {
+                        return Err(err(
+                            ErrorKind::Unsupported,
+                            "this edit descriptor is not written",
+                        ));
+                    }
                 }
             }
             (Item::G0 { d }, Sc::R4(_) | Sc::R8(_)) => {
@@ -577,7 +651,9 @@ impl<'a> State<'a> {
                 self.fmt_int(i, *w as usize, None)?
             }
             (Item::Real { letter: 'G', w, .. }, Sc::L(b)) => self.fmt_l(b, *w as usize),
-            (Item::Real { letter: 'G', w, .. }, Sc::T(t)) => fmt_a(t, if *w == 0 { None } else { Some(*w as usize) }),
+            (Item::Real { letter: 'G', w, .. }, Sc::T(t)) => {
+                fmt_a(t, if *w == 0 { None } else { Some(*w as usize) })
+            }
             (Item::G0 { .. }, Sc::I4(_) | Sc::I8(_)) => {
                 let i = match v {
                     Sc::I4(i) => i128::from(i),
@@ -593,7 +669,15 @@ impl<'a> State<'a> {
         self.put(&text)
     }
 
-    fn exp_or_special(&self, x: f64, form: char, letter: char, w: usize, d: usize, e: Option<usize>) -> Result<String, Error> {
+    fn exp_or_special(
+        &self,
+        x: f64,
+        form: char,
+        letter: char,
+        w: usize,
+        d: usize,
+        e: Option<usize>,
+    ) -> Result<String, Error> {
         if !x.is_finite() {
             return Ok(nonfinite(x, self.plus(), w));
         }
@@ -620,7 +704,11 @@ impl<'a> State<'a> {
 
     fn item(&mut self, item: &Item) -> Result<bool, Error> {
         match item {
-            Item::Int { .. } | Item::Real { .. } | Item::G0 { .. } | Item::Logical { .. } | Item::Char { .. } => {
+            Item::Int { .. }
+            | Item::Real { .. }
+            | Item::G0 { .. }
+            | Item::Logical { .. }
+            | Item::Char { .. } => {
                 if self.vi >= self.vals.len() {
                     return Ok(true);
                 }
@@ -648,7 +736,10 @@ impl<'a> State<'a> {
             Item::Group(nodes) => return self.run(nodes),
             Item::Unlimited(nodes) => {
                 if !has_data(nodes) {
-                    return Err(err(ErrorKind::NoData, "the unlimited group has no data descriptor"));
+                    return Err(err(
+                        ErrorKind::NoData,
+                        "the unlimited group has no data descriptor",
+                    ));
                 }
                 loop {
                     if self.run(nodes)? {
@@ -663,7 +754,11 @@ impl<'a> State<'a> {
 
 fn has_data(nodes: &[Node]) -> bool {
     nodes.iter().any(|n| match &n.item {
-        Item::Int { .. } | Item::Real { .. } | Item::G0 { .. } | Item::Logical { .. } | Item::Char { .. } => true,
+        Item::Int { .. }
+        | Item::Real { .. }
+        | Item::G0 { .. }
+        | Item::Logical { .. }
+        | Item::Char { .. } => true,
         Item::Group(g) | Item::Unlimited(g) => has_data(g),
         _ => false,
     })
@@ -674,7 +769,11 @@ fn fmt_a(t: &str, w: Option<usize>) -> String {
         None => String::from(t),
         Some(w) => {
             let n = t.chars().count();
-            if n >= w { t.chars().take(w).collect() } else { right(t, w) }
+            if n >= w {
+                t.chars().take(w).collect()
+            } else {
+                right(t, w)
+            }
         }
     }
 }
@@ -685,7 +784,11 @@ fn format_u(mut v: u128, radix: u32) -> String {
     }
     let mut out: Vec<char> = Vec::new();
     while v > 0 {
-        out.push(char::from_digit(u32::try_from(v % u128::from(radix)).unwrap_or(0), radix).unwrap_or('0').to_ascii_uppercase());
+        out.push(
+            char::from_digit(u32::try_from(v % u128::from(radix)).unwrap_or(0), radix)
+                .unwrap_or('0')
+                .to_ascii_uppercase(),
+        );
         v /= u128::from(radix);
     }
     out.iter().rev().collect()
@@ -770,7 +873,10 @@ pub fn write_formatted(format: &Format, values: &[ValueRef<'_>]) -> Result<Vec<S
             break;
         }
         if !has_data(&items[restart..]) {
-            return Err(err(ErrorKind::NoData, "values are left and the format has no data descriptor"));
+            return Err(err(
+                ErrorKind::NoData,
+                "values are left and the format has no data descriptor",
+            ));
         }
         st.end_record()?;
         start = restart;
@@ -793,7 +899,11 @@ pub fn write_formatted(format: &Format, values: &[ValueRef<'_>]) -> Result<Vec<S
 /// write_formatted_to(&f, &[ValueRef::Int(1), ValueRef::Int(2)], &mut s).unwrap();
 /// assert_eq!(s, " 1\n 2\n");
 /// ```
-pub fn write_formatted_to(format: &Format, values: &[ValueRef<'_>], out: &mut impl fmt::Write) -> Result<(), Error> {
+pub fn write_formatted_to(
+    format: &Format,
+    values: &[ValueRef<'_>],
+    out: &mut impl fmt::Write,
+) -> Result<(), Error> {
     for r in write_formatted(format, values)? {
         out.write_str(&r)
             .and_then(|()| out.write_char('\n'))

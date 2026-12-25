@@ -47,7 +47,13 @@ fn write_formatted_matches_gfortran() {
         } else if p[2] == "1" {
             cases.push((p[0].into(), p[1].into(), Some(vec![p[3].into()])));
         } else {
-            cases.last_mut().unwrap().2.as_mut().unwrap().push(p[3].into());
+            cases
+                .last_mut()
+                .unwrap()
+                .2
+                .as_mut()
+                .unwrap()
+                .push(p[3].into());
         }
     }
     let mut bad = Vec::new();
@@ -80,7 +86,11 @@ fn write_formatted_matches_gfortran() {
     let n = cases.len();
     assert!(DATA.lines().count() >= 3000);
     if !bad.is_empty() {
-        let shown: Vec<_> = bad.iter().take(std::env::var("FW_SHOW").map_or(60, |v| v.parse().unwrap())).cloned().collect();
+        let shown: Vec<_> = bad
+            .iter()
+            .take(std::env::var("FW_SHOW").map_or(60, |v| v.parse().unwrap()))
+            .cloned()
+            .collect();
         panic!("{} of {n} differ:\n{}", bad.len(), shown.join("\n"));
     }
 }
