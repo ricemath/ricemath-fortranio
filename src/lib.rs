@@ -24,8 +24,10 @@ use alloc::string::String;
 ///
 /// # References
 /// <!-- bibliography:begin -->
-/// - Kind: definition.
-/// - Method: docs/methods/lib.md#trim
+/// ```text
+/// Kind: definition.
+/// Method: docs/methods/lib.md#trim
+/// ```
 /// <!-- bibliography:end -->
 #[must_use]
 pub fn trim(text: &str) -> String {

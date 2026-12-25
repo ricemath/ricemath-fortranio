@@ -853,10 +853,12 @@ fn flatten<'a>(values: &[ValueRef<'a>]) -> Vec<Sc<'a>> {
 ///
 /// # References
 /// <!-- bibliography:begin -->
-/// - Kind: algorithm.
-/// - Method: docs/methods/format.md#write_formatted
-/// - ricemath-fortranio repository (2026), Output of tests/oracle/fmtwrite.f90 compiled with gfortran 15.2 (tests/data/fmtwrite.out): records written with a FORMAT; tests/data/fmtwrite.out; read directly; role: algorithm.
-/// - Note: The meaning of the descriptors was also taken from the text of the Fortran standard (read none, see PROVENANCE.md); only the oracle output was read.
+/// ```text
+/// Kind: algorithm.
+/// Method: docs/methods/format.md#write_formatted
+/// ricemath-fortranio repository (2026), Output of tests/oracle/fmtwrite.f90 compiled with gfortran 15.2 (tests/data/fmtwrite.out): records written with a FORMAT; tests/data/fmtwrite.out; read directly; role: algorithm.
+/// Note: The meaning of the descriptors was also taken from the text of the Fortran standard (read none, see PROVENANCE.md); only the oracle output was read.
+/// ```
 /// <!-- bibliography:end -->
 pub fn write_formatted(format: &Format, values: &[ValueRef<'_>]) -> Result<Vec<String>, Error> {
     let mut st = State {
@@ -912,8 +914,10 @@ pub fn write_formatted(format: &Format, values: &[ValueRef<'_>]) -> Result<Vec<S
 ///
 /// # References
 /// <!-- bibliography:begin -->
-/// - Kind: same-as.
-/// - Same method as `write_formatted`.
+/// ```text
+/// Kind: same-as.
+/// Same method as `write_formatted`.
+/// ```
 /// <!-- bibliography:end -->
 pub fn write_formatted_to(
     format: &Format,

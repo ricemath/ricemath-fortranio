@@ -119,8 +119,10 @@ impl MarkerSize {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#markersize-bytes
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#markersize-bytes
+    /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub const fn bytes(self) -> usize {
@@ -171,8 +173,10 @@ impl Layout {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#layout-new
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#layout-new
+    /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub const fn new(marker: MarkerSize, endian: Endian) -> Self {
@@ -281,8 +285,10 @@ impl<'a> Records<'a> {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#records-accessors
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#records-accessors
+    /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub fn new(data: &'a [u8], layout: Layout) -> Self {
@@ -306,8 +312,10 @@ impl<'a> Records<'a> {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#records-accessors
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#records-accessors
+    /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub fn position(&self) -> usize {
@@ -412,8 +420,10 @@ impl RecordWriter {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#recordwriter-accessors
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#recordwriter-accessors
+    /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub fn new(layout: Layout) -> Self {
@@ -436,9 +446,11 @@ impl RecordWriter {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#recordwriter-with_max_subrecord
-    /// - Note: The option name -fmax-subrecord-length is from the gfortran manual, which was not read (read none); the clamp is this crate's rule.
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#recordwriter-with_max_subrecord
+    /// Note: The option name -fmax-subrecord-length is from the gfortran manual, which was not read (read none); the clamp is this crate's rule.
+    /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub fn with_max_subrecord(mut self, n: usize) -> Self {
@@ -462,9 +474,11 @@ impl RecordWriter {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: algorithm.
-    /// - Method: docs/methods/unformatted.md#recordwriter-write_record
-    /// - ricemath-fortranio repository (2026), Output of tests/oracle/unfmt.f90 compiled with gfortran 15.2 for 4 layouts (tests/data/unfmt_*.out): unformatted record bytes; tests/data/unfmt_m4le.out, m4be, m8le, m8be; read directly; role: algorithm.
+    /// ```text
+    /// Kind: algorithm.
+    /// Method: docs/methods/unformatted.md#recordwriter-write_record
+    /// ricemath-fortranio repository (2026), Output of tests/oracle/unfmt.f90 compiled with gfortran 15.2 for 4 layouts (tests/data/unfmt_*.out): unformatted record bytes; tests/data/unfmt_m4le.out, m4be, m8le, m8be; read directly; role: algorithm.
+    /// ```
     /// <!-- bibliography:end -->
     pub fn write_record(&mut self, data: &[u8]) {
         if data.is_empty() {
@@ -494,8 +508,10 @@ impl RecordWriter {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#recordwriter-accessors
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#recordwriter-accessors
+    /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub fn as_bytes(&self) -> &[u8] {
@@ -514,8 +530,10 @@ impl RecordWriter {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#recordwriter-accessors
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#recordwriter-accessors
+    /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub fn into_bytes(self) -> Vec<u8> {
@@ -541,8 +559,10 @@ impl RecordWriter {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#recordwriter-flush_to
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#recordwriter-flush_to
+    /// ```
     /// <!-- bibliography:end -->
     #[cfg(feature = "std")]
     pub fn flush_to<W: std::io::Write>(&mut self, w: &mut W) -> std::io::Result<()> {
@@ -616,10 +636,12 @@ fn fits(first: &[u8], file_len: u64, layout: Layout) -> bool {
 ///
 /// # References
 /// <!-- bibliography:begin -->
-/// - Kind: algorithm.
-/// - Method: docs/methods/unformatted.md#detect_layout
-/// - ricemath-fortranio repository (2026), Output of tests/oracle/unfmt.f90 compiled with gfortran 15.2 for 4 layouts (tests/data/unfmt_*.out): unformatted record bytes; tests/data/unfmt_m4le.out, m4be, m8le, m8be; read directly; role: algorithm.
-/// - Note: The test of a layout is this crate's rule; the oracle data give the four layouts.
+/// ```text
+/// Kind: algorithm.
+/// Method: docs/methods/unformatted.md#detect_layout
+/// ricemath-fortranio repository (2026), Output of tests/oracle/unfmt.f90 compiled with gfortran 15.2 for 4 layouts (tests/data/unfmt_*.out): unformatted record bytes; tests/data/unfmt_m4le.out, m4be, m8le, m8be; read directly; role: algorithm.
+/// Note: The test of a layout is this crate's rule; the oracle data give the four layouts.
+/// ```
 /// <!-- bibliography:end -->
 #[must_use]
 pub fn detect_layout(first: &[u8], file_len: u64) -> Detection {
@@ -666,8 +688,10 @@ impl DirectFile {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#directfile-accessors
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#directfile-accessors
+    /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub const fn new(record_length: usize) -> Self {
@@ -687,8 +711,10 @@ impl DirectFile {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#directfile-accessors
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#directfile-accessors
+    /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub fn record_bytes(&self) -> Option<usize> {
@@ -709,8 +735,10 @@ impl DirectFile {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#directfile-offset
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#directfile-offset
+    /// ```
     /// <!-- bibliography:end -->
     pub fn offset(&self, n: u64) -> Res<u64> {
         let bad = || {
@@ -742,8 +770,10 @@ impl DirectFile {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#directfile-record
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#directfile-record
+    /// ```
     /// <!-- bibliography:end -->
     pub fn record<'a>(&self, data: &'a [u8], n: u64) -> Res<&'a [u8]> {
         let start = self.offset(n)?;
@@ -774,8 +804,10 @@ impl DirectFile {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#directfile-record_count
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#directfile-record_count
+    /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub fn record_count(&self, file_len: u64) -> u64 {
@@ -801,8 +833,10 @@ impl DirectFile {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#directfile-write_record
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#directfile-write_record
+    /// ```
     /// <!-- bibliography:end -->
     pub fn write_record(&self, out: &mut Vec<u8>, n: u64, data: &[u8]) -> Res<()> {
         let start = self.offset(n)?;
@@ -853,9 +887,11 @@ impl DirectFile {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: same-as.
-    /// - Same method as `DirectFile::record`.
-    /// - Note: Reads one record from a reader instead of a slice; the same offset rule.
+    /// ```text
+    /// Kind: same-as.
+    /// Same method as `DirectFile::record`.
+    /// Note: Reads one record from a reader instead of a slice; the same offset rule.
+    /// ```
     /// <!-- bibliography:end -->
     #[cfg(feature = "std")]
     pub fn read_from<R: std::io::Read + std::io::Seek>(&self, r: &mut R, n: u64) -> Res<Vec<u8>> {
@@ -924,8 +960,10 @@ impl<R: std::io::Read + std::io::Seek> FileRecords<R> {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#filerecords-accessors
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#filerecords-accessors
+    /// ```
     /// <!-- bibliography:end -->
     pub fn new(mut reader: R, layout: Layout) -> std::io::Result<Self> {
         let len = reader.seek(std::io::SeekFrom::End(0))?;
@@ -1093,8 +1131,10 @@ impl<'a> RecordReader<'a> {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#recordreader-accessors
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#recordreader-accessors
+    /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub fn new(data: &'a [u8], endian: Endian) -> Self {
@@ -1117,8 +1157,10 @@ impl<'a> RecordReader<'a> {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#recordreader-accessors
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#recordreader-accessors
+    /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub fn for_record(mut self, record: usize) -> Self {
@@ -1136,8 +1178,10 @@ impl<'a> RecordReader<'a> {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#recordreader-accessors
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#recordreader-accessors
+    /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub fn position(&self) -> usize {
@@ -1154,8 +1198,10 @@ impl<'a> RecordReader<'a> {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#recordreader-accessors
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#recordreader-accessors
+    /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub fn remaining(&self) -> usize {
@@ -1178,8 +1224,10 @@ impl<'a> RecordReader<'a> {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#recordreader-seek
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#recordreader-seek
+    /// ```
     /// <!-- bibliography:end -->
     pub fn seek(&mut self, pos: usize) -> Res<()> {
         if pos > self.data.len() {
@@ -1213,8 +1261,10 @@ impl<'a> RecordReader<'a> {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#recordreader-bytes
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#recordreader-bytes
+    /// ```
     /// <!-- bibliography:end -->
     pub fn bytes(&mut self, n: usize) -> Res<&'a [u8]> {
         if n > self.remaining() {
@@ -1239,9 +1289,11 @@ impl<'a> RecordReader<'a> {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: algorithm.
-    /// - Method: docs/methods/unformatted.md#recordreader-get
-    /// - ricemath-fortranio repository (2026), Output of tests/oracle/unfmt.f90 compiled with gfortran 15.2 for 4 layouts (tests/data/unfmt_*.out): unformatted record bytes; tests/data/unfmt_m4le.out, m4be, m8le, m8be; read directly; role: algorithm.
+    /// ```text
+    /// Kind: algorithm.
+    /// Method: docs/methods/unformatted.md#recordreader-get
+    /// ricemath-fortranio repository (2026), Output of tests/oracle/unfmt.f90 compiled with gfortran 15.2 for 4 layouts (tests/data/unfmt_*.out): unformatted record bytes; tests/data/unfmt_m4le.out, m4be, m8le, m8be; read directly; role: algorithm.
+    /// ```
     /// <!-- bibliography:end -->
     pub fn get<T: Element>(&mut self) -> Res<T> {
         let b = self.bytes(T::SIZE)?;
@@ -1263,8 +1315,10 @@ impl<'a> RecordReader<'a> {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: same-as.
-    /// - Same method as `RecordReader::get`.
+    /// ```text
+    /// Kind: same-as.
+    /// Same method as `RecordReader::get`.
+    /// ```
     /// <!-- bibliography:end -->
     pub fn get_array<T: Element>(&mut self, count: usize) -> Res<Vec<T>> {
         let total = count.checked_mul(T::SIZE).ok_or_else(|| self.end_error())?;
@@ -1289,8 +1343,10 @@ impl<'a> RecordReader<'a> {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: same-as.
-    /// - Same method as `RecordReader::get`.
+    /// ```text
+    /// Kind: same-as.
+    /// Same method as `RecordReader::get`.
+    /// ```
     /// <!-- bibliography:end -->
     pub fn complex<T: Element>(&mut self) -> Res<(T, T)> {
         Ok((self.get()?, self.get()?))
@@ -1312,8 +1368,10 @@ impl<'a> RecordReader<'a> {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#recordreader-logical
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#recordreader-logical
+    /// ```
     /// <!-- bibliography:end -->
     pub fn logical(&mut self, kind: u8) -> Res<bool> {
         if !matches!(kind, 1 | 2 | 4 | 8) {
@@ -1341,8 +1399,10 @@ impl<'a> RecordReader<'a> {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#recordreader-text
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#recordreader-text
+    /// ```
     /// <!-- bibliography:end -->
     pub fn text(&mut self, n: usize) -> Res<&'a str> {
         let at = to_u64(self.pos);
@@ -1372,8 +1432,10 @@ impl<'a> RecordReader<'a> {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#recordreader-finish
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#recordreader-finish
+    /// ```
     /// <!-- bibliography:end -->
     pub fn finish(&self) -> Res<()> {
         if self.remaining() == 0 {
@@ -1406,8 +1468,10 @@ impl<'a> RecordReader<'a> {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#recordreader-read_fields
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#recordreader-read_fields
+    /// ```
     /// <!-- bibliography:end -->
     pub fn read_fields(&mut self, specs: &[FieldSpec], max_values: usize) -> Res<Vec<Value>> {
         let mut out = Vec::new();
@@ -1470,8 +1534,10 @@ impl RecordEncoder {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#recordencoder-accessors
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#recordencoder-accessors
+    /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub fn new(endian: Endian) -> Self {
@@ -1493,9 +1559,11 @@ impl RecordEncoder {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: algorithm.
-    /// - Method: docs/methods/unformatted.md#recordencoder-put
-    /// - ricemath-fortranio repository (2026), Output of tests/oracle/unfmt.f90 compiled with gfortran 15.2 for 4 layouts (tests/data/unfmt_*.out): unformatted record bytes; tests/data/unfmt_m4le.out, m4be, m8le, m8be; read directly; role: algorithm.
+    /// ```text
+    /// Kind: algorithm.
+    /// Method: docs/methods/unformatted.md#recordencoder-put
+    /// ricemath-fortranio repository (2026), Output of tests/oracle/unfmt.f90 compiled with gfortran 15.2 for 4 layouts (tests/data/unfmt_*.out): unformatted record bytes; tests/data/unfmt_m4le.out, m4be, m8le, m8be; read directly; role: algorithm.
+    /// ```
     /// <!-- bibliography:end -->
     pub fn put<T: Element>(&mut self, v: T) -> &mut Self {
         v.encode(self.endian, &mut self.out);
@@ -1514,8 +1582,10 @@ impl RecordEncoder {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: same-as.
-    /// - Same method as `RecordEncoder::put`.
+    /// ```text
+    /// Kind: same-as.
+    /// Same method as `RecordEncoder::put`.
+    /// ```
     /// <!-- bibliography:end -->
     pub fn put_slice<T: Element>(&mut self, v: &[T]) -> &mut Self {
         for x in v {
@@ -1536,8 +1606,10 @@ impl RecordEncoder {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: same-as.
-    /// - Same method as `RecordEncoder::put`.
+    /// ```text
+    /// Kind: same-as.
+    /// Same method as `RecordEncoder::put`.
+    /// ```
     /// <!-- bibliography:end -->
     pub fn put_complex<T: Element>(&mut self, re: T, im: T) -> &mut Self {
         self.put(re).put(im)
@@ -1559,8 +1631,10 @@ impl RecordEncoder {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#recordencoder-put_logical
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#recordencoder-put_logical
+    /// ```
     /// <!-- bibliography:end -->
     pub fn put_logical(&mut self, kind: u8, v: bool) -> Res<&mut Self> {
         if !matches!(kind, 1 | 2 | 4 | 8) {
@@ -1594,8 +1668,10 @@ impl RecordEncoder {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#recordencoder-put_text
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#recordencoder-put_text
+    /// ```
     /// <!-- bibliography:end -->
     pub fn put_text(&mut self, text: &str, width: usize) -> &mut Self {
         let b = text.as_bytes();
@@ -1615,8 +1691,10 @@ impl RecordEncoder {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#recordencoder-accessors
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#recordencoder-accessors
+    /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub fn as_bytes(&self) -> &[u8] {
@@ -1633,8 +1711,10 @@ impl RecordEncoder {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/unformatted.md#recordencoder-accessors
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/unformatted.md#recordencoder-accessors
+    /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub fn into_bytes(self) -> Vec<u8> {
@@ -1689,8 +1769,10 @@ pub const MAX_REPEAT: usize = 1_000_000;
 ///
 /// # References
 /// <!-- bibliography:begin -->
-/// - Kind: definition.
-/// - Method: docs/methods/unformatted.md#parse_layout
+/// ```text
+/// Kind: definition.
+/// Method: docs/methods/unformatted.md#parse_layout
+/// ```
 /// <!-- bibliography:end -->
 pub fn parse_layout(text: &str) -> Res<Vec<FieldSpec>> {
     let mut out = Vec::new();

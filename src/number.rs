@@ -258,9 +258,11 @@ fn scan_free(text: &str) -> Result<Scanned, Error> {
 ///
 /// # References
 /// <!-- bibliography:begin -->
-/// - Kind: algorithm.
-/// - Method: docs/methods/number.md#parse_real_free
-/// - ricemath-fortranio repository (2026), Output of tests/oracle/numread.f90 compiled with gfortran 15.2 (tests/data/numread.out): number text read and digits written; tests/data/numread.out, lines of kind FREE; read directly; role: algorithm.
+/// ```text
+/// Kind: algorithm.
+/// Method: docs/methods/number.md#parse_real_free
+/// ricemath-fortranio repository (2026), Output of tests/oracle/numread.f90 compiled with gfortran 15.2 (tests/data/numread.out): number text read and digits written; tests/data/numread.out, lines of kind FREE; read directly; role: algorithm.
+/// ```
 /// <!-- bibliography:end -->
 pub fn parse_real_free(text: &str) -> Result<f64, Error> {
     scan_free(text).map(|s| to_f64(&s))
@@ -278,8 +280,10 @@ pub fn parse_real_free(text: &str) -> Result<f64, Error> {
 ///
 /// # References
 /// <!-- bibliography:begin -->
-/// - Kind: same-as.
-/// - Same method as `parse_real_free`.
+/// ```text
+/// Kind: same-as.
+/// Same method as `parse_real_free`.
+/// ```
 /// <!-- bibliography:end -->
 pub fn parse_real_free_f32(text: &str) -> Result<f32, Error> {
     scan_free(text).map(|s| to_f32(&s))
@@ -342,9 +346,11 @@ fn scan_field(
 ///
 /// # References
 /// <!-- bibliography:begin -->
-/// - Kind: algorithm.
-/// - Method: docs/methods/number.md#parse_real_field
-/// - ricemath-fortranio repository (2026), Output of tests/oracle/numread.f90 compiled with gfortran 15.2 (tests/data/numread.out): number text read and digits written; tests/data/numread.out, lines of kind FIELD; read directly; role: algorithm.
+/// ```text
+/// Kind: algorithm.
+/// Method: docs/methods/number.md#parse_real_field
+/// ricemath-fortranio repository (2026), Output of tests/oracle/numread.f90 compiled with gfortran 15.2 (tests/data/numread.out): number text read and digits written; tests/data/numread.out, lines of kind FIELD; read directly; role: algorithm.
+/// ```
 /// <!-- bibliography:end -->
 pub fn parse_real_field(
     text: &str,
@@ -369,8 +375,10 @@ pub fn parse_real_field(
 ///
 /// # References
 /// <!-- bibliography:begin -->
-/// - Kind: same-as.
-/// - Same method as `parse_real_field`.
+/// ```text
+/// Kind: same-as.
+/// Same method as `parse_real_field`.
+/// ```
 /// <!-- bibliography:end -->
 pub fn parse_real_field_f32(
     text: &str,
@@ -445,9 +453,11 @@ fn parse_digits_field(
 ///
 /// # References
 /// <!-- bibliography:begin -->
-/// - Kind: algorithm.
-/// - Method: docs/methods/number.md#parse_int_field
-/// - ricemath-fortranio repository (2026), Output of tests/oracle/numread.f90 compiled with gfortran 15.2 (tests/data/numread.out): number text read and digits written; tests/data/numread.out, lines of kind INT; read directly; role: algorithm.
+/// ```text
+/// Kind: algorithm.
+/// Method: docs/methods/number.md#parse_int_field
+/// ricemath-fortranio repository (2026), Output of tests/oracle/numread.f90 compiled with gfortran 15.2 (tests/data/numread.out): number text read and digits written; tests/data/numread.out, lines of kind INT; read directly; role: algorithm.
+/// ```
 /// <!-- bibliography:end -->
 pub fn parse_int_field(text: &str, w: usize, blanks: Blanks) -> Result<i64, Error> {
     let (neg, v) = parse_digits_field(text, w, 10, true, blanks)?;
@@ -477,9 +487,11 @@ pub fn parse_int_field(text: &str, w: usize, blanks: Blanks) -> Result<i64, Erro
 ///
 /// # References
 /// <!-- bibliography:begin -->
-/// - Kind: algorithm.
-/// - Method: docs/methods/number.md#parse_radix_field
-/// - ricemath-fortranio repository (2026), Output of tests/oracle/numread.f90 compiled with gfortran 15.2 (tests/data/numread.out): number text read and digits written; tests/data/numread.out, lines of kind RADIX; read directly; role: algorithm.
+/// ```text
+/// Kind: algorithm.
+/// Method: docs/methods/number.md#parse_radix_field
+/// ricemath-fortranio repository (2026), Output of tests/oracle/numread.f90 compiled with gfortran 15.2 (tests/data/numread.out): number text read and digits written; tests/data/numread.out, lines of kind RADIX; read directly; role: algorithm.
+/// ```
 /// <!-- bibliography:end -->
 pub fn parse_radix_field(text: &str, w: usize, radix: u32, blanks: Blanks) -> Result<u64, Error> {
     if !matches!(radix, 2 | 8 | 16) {
@@ -508,9 +520,11 @@ pub fn parse_radix_field(text: &str, w: usize, radix: u32, blanks: Blanks) -> Re
 ///
 /// # References
 /// <!-- bibliography:begin -->
-/// - Kind: algorithm.
-/// - Method: docs/methods/number.md#parse_logical_field
-/// - ricemath-fortranio repository (2026), Output of tests/oracle/numread.f90 compiled with gfortran 15.2 (tests/data/numread.out): number text read and digits written; tests/data/numread.out, lines of kind LOGICAL; read directly; role: algorithm.
+/// ```text
+/// Kind: algorithm.
+/// Method: docs/methods/number.md#parse_logical_field
+/// ricemath-fortranio repository (2026), Output of tests/oracle/numread.f90 compiled with gfortran 15.2 (tests/data/numread.out): number text read and digits written; tests/data/numread.out, lines of kind LOGICAL; read directly; role: algorithm.
+/// ```
 /// <!-- bibliography:end -->
 pub fn parse_logical_field(text: &str, w: usize) -> Result<bool, Error> {
     let bytes = &text.as_bytes()[..text.len().min(w)];
@@ -739,9 +753,11 @@ fn scaled_round(m: u64, e: i32, p: i64) -> Big {
 ///
 /// # References
 /// <!-- bibliography:begin -->
-/// - Kind: derived.
-/// - Method: docs/methods/number.md#digits_fixed
-/// - Note: Derived here from the exact binary value; the oracle data only check the result.
+/// ```text
+/// Kind: derived.
+/// Method: docs/methods/number.md#digits_fixed
+/// Note: Derived here from the exact binary value; the oracle data only check the result.
+/// ```
 /// <!-- bibliography:end -->
 #[must_use]
 pub fn digits_fixed(x: f64, d: usize) -> String {
@@ -777,9 +793,11 @@ pub fn digits_fixed(x: f64, d: usize) -> String {
 ///
 /// # References
 /// <!-- bibliography:begin -->
-/// - Kind: derived.
-/// - Method: docs/methods/number.md#digits_exp
-/// - Note: Derived here from the exact binary value; the oracle data only check the result.
+/// ```text
+/// Kind: derived.
+/// Method: docs/methods/number.md#digits_exp
+/// Note: Derived here from the exact binary value; the oracle data only check the result.
+/// ```
 /// <!-- bibliography:end -->
 #[must_use]
 pub fn digits_exp(x: f64, n: usize) -> (String, i32) {

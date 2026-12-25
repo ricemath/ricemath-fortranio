@@ -288,7 +288,9 @@ class Register:
                 while at > 0 and lines[at - 1].strip().startswith("#["):
                     at -= 1
                 block = [f"{indent}///", f"{indent}/// # References", f"{indent}/// {BEGIN}"]
-                block += [f"{indent}/// - {l}" for l in self.lines_for(name)]
+                block.append(f"{indent}/// ```text")
+                block += [f"{indent}/// {l}" for l in self.lines_for(name)]
+                block.append(f"{indent}/// ```")
                 block.append(f"{indent}/// {END}")
                 lines[at:at] = block
             result[rel] = "\n".join(lines)

@@ -56,8 +56,10 @@ impl ValueRef<'_> {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/value.md#valueref-to_value
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/value.md#valueref-to_value
+    /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub fn to_value(&self) -> Value {
@@ -85,8 +87,10 @@ impl Value {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/value.md#value-as_ref
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/value.md#value-as_ref
+    /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub fn as_ref(&self) -> ValueRef<'_> {
@@ -163,8 +167,10 @@ impl Error {
     ///
     /// # References
     /// <!-- bibliography:begin -->
-    /// - Kind: definition.
-    /// - Method: docs/methods/value.md#error-new
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/value.md#error-new
+    /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub fn new(kind: ErrorKind, position: usize, reason: &str) -> Self {
