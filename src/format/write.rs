@@ -754,7 +754,7 @@ impl<'a> State<'a> {
     }
 }
 
-fn has_data(nodes: &[Node]) -> bool {
+pub(crate) fn has_data(nodes: &[Node]) -> bool {
     nodes.iter().any(|n| match &n.item {
         Item::Int { .. }
         | Item::Real { .. }
