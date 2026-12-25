@@ -12,3 +12,10 @@ Write `missing` for a locator that was not read.
 | Text form of numbers: D, Q and missing exponent letter, BN, BZ, scale factor, ties to even, `.` and sign-only fields, signed B/O/Z input, blank logical | output of `tests/oracle/numread.f90` compiled with gfortran 15.2 (data in tests/data/numread.out) | missing | direct (program output only; no library source) |
 | Syntax of FORMAT items, optional commas, repeat counts, groups | the Fortran standard text, rule names: format specification, data edit descriptor, control edit descriptor, character string edit descriptor, `*( )` unlimited group | missing | none |
 | Round to nearest, ties to even, of decimal text | IEEE 754 round-to-nearest-even; `core` string parsing of `f64`/`f32` is used for the single rounding | missing | none |
+
+## Sources of the task FORTRANIO-FORMATTED-WRITE-RS
+
+| Rule | Source | Locator | Read |
+|---|---|---|---|
+| Text written by F, E, D, EN, ES, G, G0, I, B, O, Z, L, A, T, X, `/`, `:`, SP, SS, kP, DC, rounding modes, reversion | output of `tests/oracle/fmtwrite.f90` compiled with gfortran 15.2 (data in tests/data/fmtwrite.out) | missing | direct (program output only; no library source) |
+| Meaning of the descriptors, scale factor, reversion rule (last group of the first level), `:` | the Fortran standard text, rule names: data edit descriptors, control edit descriptors, format reversion | missing | none |
