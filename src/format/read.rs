@@ -1,6 +1,11 @@
 //! Reading records with a FORMAT. Rules are in `spec/format.md`.
 
-#![allow(clippy::too_many_lines, clippy::too_many_arguments)]
+#![allow(
+    clippy::too_many_lines,
+    clippy::too_many_arguments,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap
+)]
 
 use super::parse::{Format, Item, Node};
 use super::write::has_data;
