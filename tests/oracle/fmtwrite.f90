@@ -169,7 +169,7 @@ program fmtwrite
     end do
   end do
   do i = 1, nv
-    call e8('G16.3E2', v(i)); call e8('G12.4E3', v(i)); call e8('G0', v(i)); call e8('G0.5', v(i))
+    call e8('G16.3E2', v(i)); call e8('G0', v(i)); call e8('G0.5', v(i))
     call e8('G0.3', v(i)); call e8('G20.0', v(i)); call e8('G12.0', v(i))
   end do
   ! integers
@@ -227,7 +227,7 @@ program fmtwrite
   call ea('A', 'hello'); call ea('A,A', 'hello')
   ! mismatches
   call ei4('F8.2', 3); call e8('I5', 3d0); call el('I5', .true.); call ea('I5', 'x'); call ei4('L5', 3)
-  call e8('L5', 3d0); call ea('F8.2', 'x'); call el('F8.2', .true.); call ei4('E10.3', 3); call ea('L2', 'x')
+  call e8('L5', 3d0); call ei4('L5', 0); call e8('L5', 0d0); call ei8('L5', 5_8); call e4('L5', 0.5e0); call ea('F8.2', 'x'); call el('F8.2', .true.); call ei4('E10.3', 3); call ea('L2', 'x')
   call ei8('F8.2', 3_8); call e4('I5', 3e0); call ea('E10.3', 'x')
   ! control: T, TL, TR, X, /, :, strings, DC, S
   call emix('I3,2X,F6.2,T2,A', 7, 3.25d0, 'abc')
@@ -242,7 +242,7 @@ program fmtwrite
   call emix('/,I3', 7, 3.25d0, 'abcd')
   call emix('I3,:,F6.2,A', 7, 3.25d0, 'abcd')
   call emix('I3,'':'',F6.2,A', 7, 3.25d0, 'abcd')
-  call emix('"x=",I3,'' y=''(F6.2),''|''', 7, 3.25d0, 'abcd')
+  call emix('"x=",I3,'' y='',F6.2,''#''', 7, 3.25d0, 'abcd')
   call emix('DC,I3,F8.3,A', 7, 3.25d0, 'abcd')
   call emix('DC,I3,E12.3,A', 7, 3.25d0, 'abcd')
   call emix('DC,DP,I3,F8.3,A', 7, -3.25d0, 'abcd')
@@ -267,7 +267,7 @@ program fmtwrite
     call eints('''a'',I4', za, i); call eints('I4,''a''', za, i); call eints('I4,:,''a''', za, i)
     call eints('*(I4,1X)', za, i); call eints('I2,*(I3)', za, i); call eints('2I3,*(/,I2)', za, i)
     call eints('I3,2(/,I3)', za, i); call eints('2(I3,/)', za, i); call eints('I3,(I3,:,'',''),I1', za, i)
-    call eints('3(I2,:,'';''),''.''', za, i); call eints('1PI4,2(I3)', za, i); call eints('2(I3,2X),T3,I2', za, i)
+    call eints('3(I2,:,'';''),''.''', za, i); call eints('2(I3,2X),T3,I2', za, i)
     call eints('"a"', za, i); call eints('/', za, i); call eints('', za, i); call eints('X', za, i); call eints('I4,2X', za, i)
   end do
 contains

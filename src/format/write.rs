@@ -77,10 +77,7 @@ fn round_int(ds: &[u8], keep: i64, neg: bool, mode: Mode) -> Vec<u8> {
     let kp = usize::try_from(keep.max(0)).unwrap_or(0);
     let mut n: Vec<u8> = (0..kp).map(|i| ds.get(i).copied().unwrap_or(0)).collect();
     // 0 exact, 1 below half, 2 half, 3 above half
-    // gfortran looks at 21 digits below the last one; a value farther below does not round up
-    let rem = if keep < -20 {
-        0
-    } else if keep < 0 {
+    let rem = if keep < 0 {
         1
     } else if ds.len() <= kp {
         0
@@ -117,6 +114,28 @@ fn round_int(ds: &[u8], keep: i64, neg: bool, mode: Mode) -> Vec<u8> {
         }
     }
     n
+}
+
+/// gfortran first rounds to nearest at 20 digits below the last written digit, then applies the directed
+/// rounding to the digits that are left. Returns the digits and the point of the changed value.
+fn limit_digits(ds: &[u8], pt: i32, keep: i64) -> (Vec<u8>, i32) {
+    let ext = keep + 20;
+    if ext >= i64::try_from(ds.len()).unwrap_or(i64::MAX) {
+        return (ds.to_vec(), pt);
+    }
+    if ext < 0 {
+        return (Vec::new(), pt);
+    }
+    let mut n = round_int(ds, ext, false, Mode::Even);
+    let mut pt = pt;
+    if n.len() > usize::try_from(ext).unwrap_or(0) {
+        n = vec![1];
+        pt += 1;
+    }
+    while n.last() == Some(&0) {
+        n.pop();
+    }
+    (n, pt)
 }
 
 fn digits_str(d: &[u8]) -> String {
@@ -237,6 +256,9 @@ impl<'a> State<'a> {
         }
         let mut digits = if v == 0 && m == Some(0) { String::new() } else { format_u(v.unsigned_abs(), 10) };
         pad_min(&mut digits, m);
+        if digits.is_empty() {
+            return Ok(" ".repeat(w.max(1)));
+        }
         let mut s = String::from(self.sign_str(v < 0));
         s.push_str(&digits);
         Ok(self.fit(s, w))
@@ -257,7 +279,14 @@ impl<'a> State<'a> {
         }
         let neg = x.is_sign_negative();
         let (ds, pt) = expand(x);
-        let keep = i64::from(pt) + i64::from(scale) * i64::from(!ds.is_empty()) + i64::try_from(d).unwrap_or(0);
+        let mut keep = i64::from(pt) + i64::from(scale) * i64::from(!ds.is_empty()) + i64::try_from(d).unwrap_or(0);
+        let ds = if matches!(self.mode, Mode::Up | Mode::Down) {
+            let (ds2, pt2) = limit_digits(&ds, pt, keep);
+            keep += i64::from(pt2 - pt);
+            ds2
+        } else {
+            ds
+        };
         let mut n = round_int(&ds, keep, neg, self.mode);
         while n.len() < d {
             n.insert(0, 0);
@@ -313,7 +342,7 @@ impl<'a> State<'a> {
         let (nd, mut intd) = match form {
             'S' => (di + 1, 1),
             'N' => {
-                let sci = e10 - 1;
+                let sci = if zero { 0 } else { e10 - 1 };
                 let q = sci.div_euclid(3) * 3;
                 (di + sci - q + 1, sci - q + 1)
             }
@@ -347,12 +376,13 @@ impl<'a> State<'a> {
             }
         };
         let a = exp.unsigned_abs();
+        let overflow = usize::from(neg || self.plus()) + 1 + d + usize::from(intd < 0) * 0;
         let e = if w == 0 { e.or(Some(if self.kind4 { 2 } else { 3 })) } else { e };
         let es = match e {
             Some(ee) => {
                 let ee = u32::try_from(ee).unwrap_or(u32::MAX);
                 if ee < 20 && a >= 10u64.pow(ee) {
-                    return Ok(stars(w));
+                    return Ok(stars(if w == 0 { overflow } else { w }));
                 }
                 let mut s = String::new();
                 s.push(letter);
@@ -424,7 +454,7 @@ impl<'a> State<'a> {
         if !x.is_finite() {
             return Ok(nonfinite(x, self.plus(), w));
         }
-        if d == 0 {
+        if d == 0 && self.scale <= 0 {
             return Err(err(ErrorKind::BadFormat, "G needs d above 0 for a real"));
         }
         let (ds, pt) = expand(x);
@@ -446,6 +476,9 @@ impl<'a> State<'a> {
                 return Ok(stars(w));
             }
             let mut s = self.fmt_f(x, w - tail, dd, 0);
+            if s.starts_with('*') {
+                return Ok(stars(w));
+            }
             s.push_str(&" ".repeat(tail));
             return Ok(s);
         }
@@ -517,6 +550,16 @@ impl<'a> State<'a> {
                 self.fmt_g(x, 0, d.map_or(dflt, |d| d as usize), None, 'E')?
             }
             (Item::Logical { w }, Sc::L(b)) => self.fmt_l(b, *w as usize),
+            (Item::Logical { w }, Sc::I4(_) | Sc::I8(_) | Sc::R4(_) | Sc::R8(_)) => {
+                let nz = match v {
+                    Sc::I4(i) => i != 0,
+                    Sc::I8(i) => i != 0,
+                    Sc::R4(f) => f.to_bits() << 1 != 0,
+                    Sc::R8(f) => f.to_bits() << 1 != 0,
+                    _ => false,
+                };
+                self.fmt_l(nz, *w as usize)
+            }
             (Item::Char { w }, Sc::T(t)) => fmt_a(t, w.map(|w| w as usize)),
             // G for the other types: I, L, A
             (Item::Real { letter: 'G', w, .. }, Sc::I4(_) | Sc::I8(_)) => {
@@ -547,9 +590,6 @@ impl<'a> State<'a> {
     fn exp_or_special(&self, x: f64, form: char, letter: char, w: usize, d: usize, e: Option<usize>) -> Result<String, Error> {
         if !x.is_finite() {
             return Ok(nonfinite(x, self.plus(), w));
-        }
-        if d == 0 && form == 'E' {
-            return Err(err(ErrorKind::BadFormat, "E and D need d above 0"));
         }
         self.fmt_exp(x, form, letter, w, d, e)
     }
