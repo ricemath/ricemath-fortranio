@@ -421,7 +421,7 @@ impl<S: ByteSource> CaseReader<S> {
             total = total.saturating_mul(u64::from(e));
         }
         let expect = total.saturating_mul(elem_len as u64);
-        let mut part = |s: &mut Self, allowed: bool| -> Result<Vec<u8>, CaptureError> {
+        let part = |s: &mut Self, allowed: bool| -> Result<Vec<u8>, CaptureError> {
             let at = s.pos;
             let n = s.u32("a byte count")?;
             if n == 0 {
