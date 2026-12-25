@@ -77,7 +77,9 @@ fn round_int(ds: &[u8], keep: i64, neg: bool, mode: Mode) -> Vec<u8> {
     let kp = usize::try_from(keep.max(0)).unwrap_or(0);
     let mut n: Vec<u8> = (0..kp).map(|i| ds.get(i).copied().unwrap_or(0)).collect();
     // 0 exact, 1 below half, 2 half, 3 above half
-    let rem = if keep < 0 {
+    let rem = if ds.is_empty() {
+        0
+    } else if keep < 0 {
         1
     } else if ds.len() <= kp {
         0
