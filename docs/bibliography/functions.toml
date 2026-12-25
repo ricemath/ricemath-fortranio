@@ -231,3 +231,31 @@ refs = [
   { work = "fortran_standard", locator = "missing", read = "none", role = "see-also" },
 ]
 note = "Syntax rules come only from the text of the Fortran standard (read none, PROVENANCE.md); gfortran was not used for this parser. It stays a gap."
+
+["compare_text"]
+kind = "definition"
+method = "docs/methods/compare.md#compare_text"
+
+["compare_arrays"]
+kind = "definition"
+method = "docs/methods/compare.md#compare_arrays"
+
+["compare_arrays_f32"]
+kind = "same-as"
+of = "compare_arrays"
+
+["Rules::parse"]
+kind = "definition"
+method = "docs/methods/compare.md#rules-parse"
+
+["Report::to_text"]
+kind = "definition"
+method = "docs/methods/compare.md#report-to_text"
+
+["Report::to_json"]
+kind = "definition"
+method = "docs/methods/compare.md#report-to_json"
+
+["Report::difference_count"]
+kind = "definition"
+method = "docs/methods/compare.md#report-difference_count"

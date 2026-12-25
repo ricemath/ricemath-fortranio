@@ -221,6 +221,14 @@ impl Rules {
     /// let rules = ricemath_fortranio::compare::Rules::parse("ignore line Date:*\ncolumn 2 abs 1e-6\n").unwrap();
     /// assert_eq!(rules.ignore_lines.len(), 1);
     /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/compare.md#rules-parse
+    /// ```
+    /// <!-- bibliography:end -->
     pub fn parse(text: &str) -> Result<Rules, Error> {
         let mut rules = Rules::default();
         let mut pos = 0usize;
@@ -656,6 +664,14 @@ impl Report {
     }
 
     /// Number of differences of all kinds.
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/compare.md#report-difference_count
+    /// ```
+    /// <!-- bibliography:end -->
     #[must_use]
     pub fn difference_count(&self) -> usize {
         self.outside + self.text_differences + self.only_a + self.only_b
@@ -669,6 +685,14 @@ impl Report {
     /// let r = compare_text("1.0\n", "1.00\n", &Options::default());
     /// assert!(r.to_text().starts_with("EQUAL"));
     /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/compare.md#report-to_text
+    /// ```
+    /// <!-- bibliography:end -->
     #[must_use]
     pub fn to_text(&self) -> String {
         let mut s = String::new();
@@ -729,6 +753,14 @@ impl Report {
     /// let r = compare_text("1\n", "1\n", &Options::default());
     /// assert!(r.to_json().starts_with("{\"equal\":true"));
     /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/compare.md#report-to_json
+    /// ```
+    /// <!-- bibliography:end -->
     #[must_use]
     pub fn to_json(&self) -> String {
         let mut s = String::new();
@@ -1034,6 +1066,10 @@ fn only(line: &Ln, a_side: bool, rep: &mut Report) {
 ///
 /// # References
 /// <!-- bibliography:begin -->
+/// ```text
+/// Kind: definition.
+/// Method: docs/methods/compare.md#compare_text
+/// ```
 /// <!-- bibliography:end -->
 #[must_use]
 pub fn compare_text(a: &str, b: &str, opts: &Options) -> Report {
@@ -1244,6 +1280,10 @@ fn compare_arrays_with(
 ///
 /// # References
 /// <!-- bibliography:begin -->
+/// ```text
+/// Kind: definition.
+/// Method: docs/methods/compare.md#compare_arrays
+/// ```
 /// <!-- bibliography:end -->
 pub fn compare_arrays(
     a: &[f64],
@@ -1268,6 +1308,10 @@ pub fn compare_arrays(
 ///
 /// # References
 /// <!-- bibliography:begin -->
+/// ```text
+/// Kind: same-as.
+/// Same method as `compare_arrays`.
+/// ```
 /// <!-- bibliography:end -->
 pub fn compare_arrays_f32(
     a: &[f32],
