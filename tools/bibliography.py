@@ -265,9 +265,6 @@ class Register:
         for rel, names in by_file.items():
             lines = (self.root / rel).read_text().split("\n")
             lines = strip_blocks(lines)
-            located = {}
-            for index, line in enumerate(lines):
-                pass
             current = None
             order = []
             for index, line in enumerate(lines):
