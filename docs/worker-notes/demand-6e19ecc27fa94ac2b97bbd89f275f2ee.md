@@ -1,3 +1,3 @@
-# Worker notes: demand-6e19ecc27fa94ac2b97bbd89f275f2ee
-
-- 2026-12-25T13:41:44Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: none.
+# Worker notes
+- Plan: value.rs (Value, Error), number.rs (readers + exact digits with own big ints), format/parse.rs (Format::parse + Display), gfortran oracle numread.f90 + data, tests, docs.
+- Reason: tie-to-even digits need exact arithmetic; core::fmt is only used in tests as a cross-check.
