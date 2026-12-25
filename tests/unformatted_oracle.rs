@@ -1,5 +1,6 @@
 //! Unformatted files, checked against the output of tests/oracle/unfmt.f90 and the reader
 //! tests/oracle/rw/unfread.f90 (both gfortran).
+#![cfg(feature = "std")]
 #![allow(clippy::pedantic)]
 
 use ricemath_fortranio::unformatted::*;
