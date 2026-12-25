@@ -137,7 +137,7 @@ fn right(s: &str, w: usize) -> String {
 
 fn nonfinite(x: f64, plus: bool, w: usize) -> String {
     if x.is_nan() {
-        return if w == 0 || w >= 3 { String::from("NaN") } else { stars(w) };
+        return if w == 0 { String::from("NaN") } else if w >= 3 { right("NaN", w) } else { stars(w) };
     }
     let sign = if x < 0.0 {
         "-"
@@ -146,9 +146,9 @@ fn nonfinite(x: f64, plus: bool, w: usize) -> String {
     } else {
         ""
     };
-    let body = if w == 0 || sign.len() + 8 <= w {
+    let body = if w != 0 && sign.len() + 8 <= w {
         "Infinity"
-    } else if sign.len() + 3 <= w {
+    } else if w == 0 || sign.len() + 3 <= w {
         "Inf"
     } else {
         return stars(w);
