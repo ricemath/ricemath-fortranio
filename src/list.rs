@@ -281,6 +281,7 @@ pub fn read_list_with(
         }
         // an optional repeat count
         let mut repeat: u64 = 1;
+        let mut star = false;
         let digits = rd.b[rd.i..]
             .iter()
             .take_while(|x| x.is_ascii_digit())
@@ -295,11 +296,11 @@ pub fn read_list_with(
                 ));
             }
             repeat = n;
+            star = true;
             rd.i += digits + 1;
         }
-        let null = repeat > 1 && (rd.i >= rd.b.len() || rd.ends_token(rd.b[rd.i]) || rd.is_sep(rd.b[rd.i]))
-            || repeat == 1 && digits > 0 && text.as_bytes().get(rd.i - 1) == Some(&b'*')
-                && (rd.i >= rd.b.len() || rd.ends_token(rd.b[rd.i]));
+        let null = star
+            && (rd.i >= rd.b.len() || rd.ends_token(rd.b[rd.i]) || rd.is_sep(rd.b[rd.i]));
         if null {
             slot = slot.saturating_add(usize::try_from(repeat).unwrap_or(usize::MAX));
             rd.finish_value()?;
