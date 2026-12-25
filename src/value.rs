@@ -8,6 +8,8 @@ use core::fmt;
 pub enum Value {
     /// An integer.
     Int(i64),
+    /// An integer of 4 bytes.
+    Int4(i32),
     /// A default real (`REAL(4)`).
     Real4(f32),
     /// A double precision real (`REAL(8)`).
@@ -27,6 +29,8 @@ pub enum Value {
 pub enum ValueRef<'a> {
     /// An integer.
     Int(i64),
+    /// An integer of 4 bytes.
+    Int4(i32),
     /// A default real.
     Real4(f32),
     /// A double precision real.
@@ -53,6 +57,7 @@ impl ValueRef<'_> {
     pub fn to_value(&self) -> Value {
         match *self {
             ValueRef::Int(v) => Value::Int(v),
+            ValueRef::Int4(v) => Value::Int4(v),
             ValueRef::Real4(v) => Value::Real4(v),
             ValueRef::Real8(v) => Value::Real8(v),
             ValueRef::Complex4(a, b) => Value::Complex4(a, b),
@@ -75,6 +80,7 @@ impl Value {
     pub fn as_ref(&self) -> ValueRef<'_> {
         match self {
             Value::Int(v) => ValueRef::Int(*v),
+            Value::Int4(v) => ValueRef::Int4(*v),
             Value::Real4(v) => ValueRef::Real4(*v),
             Value::Real8(v) => ValueRef::Real8(*v),
             Value::Complex4(a, b) => ValueRef::Complex4(*a, *b),
@@ -96,8 +102,14 @@ pub enum ErrorKind {
     BadLogical,
     /// The FORMAT text is wrong.
     BadFormat,
-    /// A limit of this library is exceeded (nesting, repeat count).
+    /// A limit of this library is exceeded (nesting, repeat count, work).
     Limit,
+    /// A value does not agree with its edit descriptor.
+    Mismatch,
+    /// Values are left and the format has no data descriptor.
+    NoData,
+    /// The edit descriptor is read but not written by this library.
+    Unsupported,
 }
 
 /// An error with a kind, the position (byte offset in the text) and a reason.

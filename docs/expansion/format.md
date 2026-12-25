@@ -14,3 +14,18 @@ Also in `src/value.rs`: `Value`, `ValueRef`, `Error { kind, position, reason }`,
 
 Not done in this task: writing and reading records with a Format (tasks FORTRANIO-FORMATTED-WRITE-RS and
 FORTRANIO-FORMATTED-READ-AND-LIST-DIRECTED-RS); a check of the parser against gfortran's own acceptance of each format.
+
+# format: writing (src/format/write.rs)
+
+```rust
+pub fn write_formatted(format: &Format, values: &[ValueRef<'_>]) -> Result<Vec<String>, Error>;
+pub fn write_formatted_to(format: &Format, values: &[ValueRef<'_>], out: &mut impl core::fmt::Write) -> Result<(), Error>;
+pub const MAX_WORK: usize = 20_000_000;
+```
+
+`ValueRef::Int4(i32)` and `Value::Int4` are new; `ErrorKind` has `Mismatch`, `NoData`, `Unsupported`.
+
+Not done in this task: `EX`; `BN`/`BZ` and `DP`/`DC` read effects (reading is another task); the G choice for the
+case 9.9995 with `G12.4E3` is not in the oracle (the same rule as for `G12.4` is used, not compared);
+directed rounding in E, EN, ES for values with more than 20 digits below
+the last digit; A with an integer or a logical value (gfortran writes the bytes); L with text.
