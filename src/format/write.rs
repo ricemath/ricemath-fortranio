@@ -77,8 +77,8 @@ fn round_int(ds: &[u8], keep: i64, neg: bool, mode: Mode) -> Vec<u8> {
     let kp = usize::try_from(keep.max(0)).unwrap_or(0);
     let mut n: Vec<u8> = (0..kp).map(|i| ds.get(i).copied().unwrap_or(0)).collect();
     // 0 exact, 1 below half, 2 half, 3 above half
-    // gfortran looks at 20 digits below the last one; a value farther below does not round up
-    let rem = if keep < -19 {
+    // gfortran looks at 21 digits below the last one; a value farther below does not round up
+    let rem = if keep < -20 {
         0
     } else if keep < 0 {
         1
@@ -548,8 +548,8 @@ impl<'a> State<'a> {
         if !x.is_finite() {
             return Ok(nonfinite(x, self.plus(), w));
         }
-        if d == 0 {
-            return Err(err(ErrorKind::BadFormat, "E, D, EN and ES need d above 0"));
+        if d == 0 && form == 'E' {
+            return Err(err(ErrorKind::BadFormat, "E and D need d above 0"));
         }
         self.fmt_exp(x, form, letter, w, d, e)
     }

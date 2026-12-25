@@ -79,7 +79,7 @@ fn write_formatted_matches_gfortran() {
     let n = cases.len();
     assert!(DATA.lines().count() >= 3000);
     if !bad.is_empty() {
-        let shown: Vec<_> = bad.iter().take(60).cloned().collect();
+        let shown: Vec<_> = bad.iter().take(std::env::var("FW_SHOW").map_or(60, |v| v.parse().unwrap())).cloned().collect();
         panic!("{} of {n} differ:\n{}", bad.len(), shown.join("\n"));
     }
 }
