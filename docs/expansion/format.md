@@ -26,6 +26,6 @@ pub const MAX_WORK: usize = 20_000_000;
 `ValueRef::Int4(i32)` and `Value::Int4` are new; `ErrorKind` has `Mismatch`, `NoData`, `Unsupported`.
 
 Not done in this task: `EX`; `BN`/`BZ` and `DP`/`DC` read effects (reading is another task); the G choice for the
-case 9.9995 with `G12.4E3` (gfortran writes `10.00`, the same rule as for `Ew.d` in `G` without `Ee` is used here, but
-that one value with `Ee` was not compared); directed rounding in E, EN, ES for values with more than 20 digits below
+case 9.9995 with `G12.4E3` is not in the oracle (the same rule as for `G12.4` is used, not compared);
+directed rounding in E, EN, ES for values with more than 20 digits below
 the last digit; A with an integer or a logical value (gfortran writes the bytes); L with text.
