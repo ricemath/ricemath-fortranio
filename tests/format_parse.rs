@@ -98,8 +98,8 @@ fn each_descriptor_has_the_right_parts() {
 
 #[test]
 fn groups_unlimited_and_normal_form() {
-    let f = Format::parse(" ( i 5 , 2 ( f8.3 , 1x ) , ( a ) , * ( i2 ) ) ").unwrap_err();
-    assert_eq!(f.kind, ErrorKind::BadFormat);
+    let f = Format::parse(" ( i 5 , 2 ( f8.3 , 1x ) , ( a ) , * ( i2 ) ) ").unwrap();
+    assert_eq!(f.to_string(), "(I5,2(F8.3,1X),(A),*(I2))");
     let f = Format::parse(" ( i 5 , 2 ( f8.3 , 1x ) , ( a ) ) ").unwrap();
     assert_eq!(f.to_string(), "(I5,2(F8.3,1X),(A))");
     let f = Format::parse("I3,*(F8.2,/)").unwrap();
