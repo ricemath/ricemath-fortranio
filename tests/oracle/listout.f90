@@ -25,26 +25,26 @@ program listout
   jv = (/ 0_8, 1_8, -1_8, 123456789012_8, huge(1_8), -huge(1_8) - 1_8 /)
   do i = 1, nv
     write (sp, '(A,Z16.16)') '#R8:', transfer(v(i), 1_8)
-    print '(A)', trim(sp)
+    print '(A)', sp(1:len_trim(sp))
     print *, v(i)
     write (sp, '(A,Z8.8)') '#R4:', transfer(s(i), 1_4)
-    print '(A)', trim(sp)
+    print '(A)', sp(1:len_trim(sp))
     print *, s(i)
     write (sp, '(A,Z16.16,A,Z16.16)') '#C8:', transfer(v(i), 1_8), ':', transfer(v(nv + 1 - i), 1_8)
-    print '(A)', trim(sp)
+    print '(A)', sp(1:len_trim(sp))
     print *, cmplx(v(i), v(nv + 1 - i), 8)
     write (sp, '(A,Z8.8,A,Z8.8)') '#C4:', transfer(s(i), 1_4), ':', transfer(s(nv + 1 - i), 1_4)
-    print '(A)', trim(sp)
+    print '(A)', sp(1:len_trim(sp))
     print *, cmplx(s(i), s(nv + 1 - i), 4)
   end do
   do i = 1, 8
     write (sp, '(A,I0)') '#I4:', iv(i)
-    print '(A)', trim(sp)
+    print '(A)', sp(1:len_trim(sp))
     print *, iv(i)
   end do
   do i = 1, 6
     write (sp, '(A,I0)') '#I8:', jv(i)
-    print '(A)', trim(sp)
+    print '(A)', sp(1:len_trim(sp))
     print *, jv(i)
   end do
   print '(A)', '#L:T'
@@ -63,19 +63,7 @@ program listout
   print *, 1_4, 2_4, 3_4, .true., .false.
   print '(A)', '#R4:3DCCCCCD;R4:3F800000;R8:3FB999999999999A'
   print *, 0.1e0, 1e0, 0.1d0
-  ! lines that do not fit in 80 columns
-  do j = 1, 4
-    write (sp, '(A,I0)') '#WRAP', j
-    print '(A)', trim(sp)
-    select case (j)
-    case (1)
-      print *, (v(i), i = 3, 12)
-    case (2)
-      print *, (iv(mod(i, 8) + 1), i = 1, 20)
-    case (3)
-      print *, (s(i), i = 3, 18)
-    case (4)
-      print *, (cmplx(v(i), v(i + 1), 8), i = 3, 8)
-    end select
-  end do
+  print '(A)', '#I4:7;C8:3FF0000000000000:4000000000000000;A:xy;C4:3F800000:40000000;L:F'
+  print *, 7_4, (1d0, 2d0), 'xy', (1e0, 2e0), .false.
+  ! Note: with RECL=80 gfortran does not wrap list-directed output: it stops with "End of record".
 end program listout
