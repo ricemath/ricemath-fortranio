@@ -1,0 +1,233 @@
+# One table for each public function. The form is in docs/bibliography/README.md.
+
+["trim"]
+kind = "definition"
+method = "docs/methods/lib.md#trim"
+
+["Error::new"]
+kind = "definition"
+method = "docs/methods/value.md#error-new"
+
+["ValueRef::to_value"]
+kind = "definition"
+method = "docs/methods/value.md#valueref-to_value"
+
+["Value::as_ref"]
+kind = "definition"
+method = "docs/methods/value.md#value-as_ref"
+
+["parse_real_free"]
+kind = "algorithm"
+method = "docs/methods/number.md#parse_real_free"
+refs = [
+  { work = "gfortran_numread", locator = "tests/data/numread.out, lines of kind FREE", read = "direct", role = "algorithm" },
+]
+
+["parse_real_free_f32"]
+kind = "same-as"
+of = "parse_real_free"
+
+["parse_real_field"]
+kind = "algorithm"
+method = "docs/methods/number.md#parse_real_field"
+refs = [
+  { work = "gfortran_numread", locator = "tests/data/numread.out, lines of kind FIELD", read = "direct", role = "algorithm" },
+]
+
+["parse_real_field_f32"]
+kind = "same-as"
+of = "parse_real_field"
+
+["parse_int_field"]
+kind = "algorithm"
+method = "docs/methods/number.md#parse_int_field"
+refs = [
+  { work = "gfortran_numread", locator = "tests/data/numread.out, lines of kind INT", read = "direct", role = "algorithm" },
+]
+
+["parse_radix_field"]
+kind = "algorithm"
+method = "docs/methods/number.md#parse_radix_field"
+refs = [
+  { work = "gfortran_numread", locator = "tests/data/numread.out, lines of kind RADIX", read = "direct", role = "algorithm" },
+]
+
+["parse_logical_field"]
+kind = "algorithm"
+method = "docs/methods/number.md#parse_logical_field"
+refs = [
+  { work = "gfortran_numread", locator = "tests/data/numread.out, lines of kind LOGICAL", read = "direct", role = "algorithm" },
+]
+
+["digits_fixed"]
+kind = "derived"
+method = "docs/methods/number.md#digits_fixed"
+note = "Derived here from the exact binary value; the oracle data only check the result."
+
+["digits_exp"]
+kind = "derived"
+method = "docs/methods/number.md#digits_exp"
+note = "Derived here from the exact binary value; the oracle data only check the result."
+
+["write_formatted"]
+kind = "algorithm"
+method = "docs/methods/format.md#write_formatted"
+refs = [
+  { work = "gfortran_fmtwrite", locator = "tests/data/fmtwrite.out", read = "direct", role = "algorithm" },
+]
+note = "The meaning of the descriptors was also taken from the text of the Fortran standard (read none, see PROVENANCE.md); only the oracle output was read."
+
+["write_formatted_to"]
+kind = "same-as"
+of = "write_formatted"
+
+["MarkerSize::bytes"]
+kind = "definition"
+method = "docs/methods/unformatted.md#markersize-bytes"
+
+["Layout::new"]
+kind = "definition"
+method = "docs/methods/unformatted.md#layout-new"
+
+["Records::*"]
+kind = "definition"
+method = "docs/methods/unformatted.md#records-accessors"
+
+["RecordWriter::*"]
+kind = "definition"
+method = "docs/methods/unformatted.md#recordwriter-accessors"
+
+["RecordWriter::with_max_subrecord"]
+kind = "definition"
+method = "docs/methods/unformatted.md#recordwriter-with_max_subrecord"
+note = "The option name -fmax-subrecord-length is from the gfortran manual, which was not read (read none); the clamp is this crate's rule."
+
+["RecordWriter::write_record"]
+kind = "algorithm"
+method = "docs/methods/unformatted.md#recordwriter-write_record"
+refs = [
+  { work = "gfortran_unfmt", locator = "tests/data/unfmt_m4le.out, m4be, m8le, m8be", read = "direct", role = "algorithm" },
+]
+
+["RecordWriter::flush_to"]
+kind = "definition"
+method = "docs/methods/unformatted.md#recordwriter-flush_to"
+
+["detect_layout"]
+kind = "algorithm"
+method = "docs/methods/unformatted.md#detect_layout"
+refs = [
+  { work = "gfortran_unfmt", locator = "tests/data/unfmt_m4le.out, m4be, m8le, m8be", read = "direct", role = "algorithm" },
+]
+note = "The test of a layout is this crate's rule; the oracle data give the four layouts."
+
+["DirectFile::*"]
+kind = "definition"
+method = "docs/methods/unformatted.md#directfile-accessors"
+
+["DirectFile::offset"]
+kind = "definition"
+method = "docs/methods/unformatted.md#directfile-offset"
+
+["DirectFile::record"]
+kind = "definition"
+method = "docs/methods/unformatted.md#directfile-record"
+
+["DirectFile::record_count"]
+kind = "definition"
+method = "docs/methods/unformatted.md#directfile-record_count"
+
+["DirectFile::write_record"]
+kind = "definition"
+method = "docs/methods/unformatted.md#directfile-write_record"
+
+["DirectFile::read_from"]
+kind = "same-as"
+of = "DirectFile::record"
+note = "Reads one record from a reader instead of a slice; the same offset rule."
+
+["FileRecords::*"]
+kind = "definition"
+method = "docs/methods/unformatted.md#filerecords-accessors"
+
+["RecordReader::*"]
+kind = "definition"
+method = "docs/methods/unformatted.md#recordreader-accessors"
+
+["RecordReader::seek"]
+kind = "definition"
+method = "docs/methods/unformatted.md#recordreader-seek"
+
+["RecordReader::bytes"]
+kind = "definition"
+method = "docs/methods/unformatted.md#recordreader-bytes"
+
+["RecordReader::get"]
+kind = "algorithm"
+method = "docs/methods/unformatted.md#recordreader-get"
+refs = [
+  { work = "gfortran_unfmt", locator = "tests/data/unfmt_m4le.out, m4be, m8le, m8be", read = "direct", role = "algorithm" },
+]
+
+["RecordReader::get_array"]
+kind = "same-as"
+of = "RecordReader::get"
+
+["RecordReader::complex"]
+kind = "same-as"
+of = "RecordReader::get"
+
+["RecordReader::logical"]
+kind = "definition"
+method = "docs/methods/unformatted.md#recordreader-logical"
+
+["RecordReader::text"]
+kind = "definition"
+method = "docs/methods/unformatted.md#recordreader-text"
+
+["RecordReader::finish"]
+kind = "definition"
+method = "docs/methods/unformatted.md#recordreader-finish"
+
+["RecordReader::read_fields"]
+kind = "definition"
+method = "docs/methods/unformatted.md#recordreader-read_fields"
+
+["RecordEncoder::*"]
+kind = "definition"
+method = "docs/methods/unformatted.md#recordencoder-accessors"
+
+["RecordEncoder::put"]
+kind = "algorithm"
+method = "docs/methods/unformatted.md#recordencoder-put"
+refs = [
+  { work = "gfortran_unfmt", locator = "tests/data/unfmt_m4le.out, m4be, m8le, m8be", read = "direct", role = "algorithm" },
+]
+
+["RecordEncoder::put_slice"]
+kind = "same-as"
+of = "RecordEncoder::put"
+
+["RecordEncoder::put_complex"]
+kind = "same-as"
+of = "RecordEncoder::put"
+
+["RecordEncoder::put_logical"]
+kind = "definition"
+method = "docs/methods/unformatted.md#recordencoder-put_logical"
+
+["RecordEncoder::put_text"]
+kind = "definition"
+method = "docs/methods/unformatted.md#recordencoder-put_text"
+
+["parse_layout"]
+kind = "definition"
+method = "docs/methods/unformatted.md#parse_layout"
+
+["Format::parse"]
+kind = "algorithm"
+method = "docs/methods/format.md#format-parse"
+refs = [
+  { work = "fortran_standard", locator = "missing", read = "none", role = "see-also" },
+]
+note = "Syntax rules come only from the text of the Fortran standard (read none, PROVENANCE.md); gfortran was not used for this parser. It stays a gap."
