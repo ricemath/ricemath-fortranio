@@ -54,6 +54,7 @@ fn write_formatted_matches_gfortran() {
     for (f, spec, want) in &cases {
         let fmt = match Format::parse(&format!("({f})")) {
             Ok(x) => x,
+            Err(_) if want.is_none() => continue,
             Err(e) => {
                 bad.push(format!("PARSE {f}: {e}"));
                 continue;

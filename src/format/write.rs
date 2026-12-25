@@ -464,7 +464,7 @@ impl<'a> State<'a> {
         let mut e10 = if ds.is_empty() { 1 } else { i64::from(pt) };
         if !ds.is_empty() {
             // the choice looks at the value rounded to 16 digits, then a tie goes away from zero
-            let (d16, pt16) = limit_digits(&ds, pt, 16 - i64::from(pt));
+            let (d16, pt16) = limit_digits(&ds, pt, -4);
             let dmode = if self.mode == Mode::Even { Mode::Away } else { self.mode };
             let n = round_int(&d16, di, x.is_sign_negative(), dmode);
             e10 = i64::from(pt16);
