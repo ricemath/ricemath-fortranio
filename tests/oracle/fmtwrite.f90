@@ -15,9 +15,12 @@ program fmtwrite
   character(len=64) :: f
   integer(4) :: za(8)
   real(8) :: zero, big, nan8, inf8
-  real(4) :: nan4, inf4
+  real(4) :: nan4, inf4, sub4
+  integer :: bw(8) = (/ 0, 4, 8, 12, 24, 33, 34, 66 /), lw(6) = (/ 0, 1, 2, 5, 8, 12 /)
+  character(len=1) :: bz(3) = (/ 'B', 'O', 'Z' /)
 
   zero = 0d0
+  sub4 = nearest(0e0, 1e0)
   inf8 = 1d0 / zero
   nan8 = zero / zero
   inf4 = real(inf8, 4)
@@ -42,7 +45,7 @@ program fmtwrite
           if (finite4(v(i))) call e4(trim(f), real(v(i), 4))
         end do
         call e4(trim(f), inf4); call e4(trim(f), -inf4); call e4(trim(f), nan4)
-        call e4(trim(f), 1e-45); call e4(trim(f), huge(1e0)); call e4(trim(f), 0.1e0)
+        call e4(trim(f), sub4); call e4(trim(f), huge(1e0)); call e4(trim(f), 0.1e0)
       end if
     end do
   end do
@@ -83,7 +86,7 @@ program fmtwrite
         do i = 1, nv
           if (finite4(v(i))) call e4(trim(f), real(v(i), 4))
         end do
-        call e4(trim(f), 1e-45); call e4(trim(f), huge(1e0)); call e4(trim(f), inf4); call e4(trim(f), nan4)
+        call e4(trim(f), sub4); call e4(trim(f), huge(1e0)); call e4(trim(f), inf4); call e4(trim(f), nan4)
       end if
       write (f, '(A,I0,A,I0)') 'D', ws(iw), '.', ds(id)
       if (ws(iw) >= 7) then
@@ -189,8 +192,8 @@ program fmtwrite
   do iw = 1, 8
     do id = 0, 3
       do m = 1, 3
-        k = (/ 0, 4, 8, 12, 24, 33, 34, 66 /)(iw)
-        write (f, '(A,I0)') (/ 'B', 'O', 'Z' /)(m), k
+        k = bw(iw)
+        write (f, '(A,I0)') bz(m), k
         if (id > 0) write (f, '(A,A,I0)') trim(f), '.', 4 * id - 3
         do i = 1, 10
           call ei4(trim(f), i4v(i)); call ei8(trim(f), i8v(i))
@@ -201,17 +204,17 @@ program fmtwrite
   end do
   ! L, A, G for other types
   do iw = 1, 6
-    write (f, '(A,I0)') 'L', (/ 0, 1, 2, 5, 8, 12 /)(iw)
+    write (f, '(A,I0)') 'L', lw(iw)
     if (iw > 1) then
       call el(trim(f), .true.); call el(trim(f), .false.)
     end if
-    write (f, '(A,I0)') 'G', (/ 0, 1, 2, 5, 8, 12 /)(iw)
+    write (f, '(A,I0)') 'G', lw(iw)
     call el(trim(f), .true.); call el(trim(f), .false.)
-    write (f, '(A,I0,A)') 'G', (/ 0, 1, 2, 5, 8, 12 /)(iw), '.3'
+    write (f, '(A,I0,A)') 'G', lw(iw), '.3'
     call el(trim(f), .true.); call ei4(trim(f), -42); call ei8(trim(f), 123456_8)
-    write (f, '(A,I0)') 'G', (/ 0, 1, 2, 5, 8, 12 /)(iw)
+    write (f, '(A,I0)') 'G', lw(iw)
     call ei4(trim(f), -42); call ei8(trim(f), 123456_8); call ea(trim(f), 'abcdef')
-    write (f, '(A,I0)') 'A', (/ 0, 1, 2, 5, 8, 12 /)(iw)
+    write (f, '(A,I0)') 'A', lw(iw)
     if (iw > 1) then
       call ea(trim(f), 'abcdef'); call ea(trim(f), 'x')
     end if
@@ -387,7 +390,8 @@ contains
     call begin()
     spec = ''
     do q = 1, n
-      write (spec(len_trim(spec) + 1:), '(A,I0)') merge(';', '', q > 1) // 'I4:', a(q)
+      if (q > 1) spec = trim(spec) // ';'
+      write (spec(len_trim(spec) + 1:), '(A,I0)') 'I4:', a(q)
     end do
     if (n == 0) spec = 'NONE'
     write (10, '(' // f // ')', iostat=ios) a(1:n)
