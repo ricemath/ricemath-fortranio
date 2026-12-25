@@ -322,7 +322,19 @@ pub fn read_list_with(
             ));
         }
         let start = rd.i;
-        let end = rd.token_end(kinds[slot])?;
+        // gfortran reads the value after a repeat count as if the decimal mark were a point
+        let dc_saved = rd.dc;
+        if star {
+            rd.dc = false;
+        }
+        let end = rd.token_end(kinds[slot]);
+        let end = match end {
+            Ok(e) => e,
+            Err(e) => {
+                rd.dc = dc_saved;
+                return Err(e);
+            }
+        };
         if !rd.dc && matches!(kinds[slot], Kind::Int4 | Kind::Int8) && rd.b.get(end) == Some(&b';')
         {
             return Err(Error::new(
@@ -340,7 +352,9 @@ pub fn read_list_with(
             slot += 1;
             n -= 1;
         }
-        rd.finish_value()?;
+        let fin = rd.finish_value();
+        rd.dc = dc_saved;
+        fin?;
     }
     Ok(set)
 }
