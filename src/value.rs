@@ -110,6 +110,29 @@ pub enum ErrorKind {
     NoData,
     /// The edit descriptor is read but not written by this library.
     Unsupported,
+    /// The input ends before all wanted values are read.
+    EndOfInput,
+}
+
+/// The type of a value that a reading function must produce.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    /// An integer of 4 bytes, read into [`Value::Int4`].
+    Int4,
+    /// An integer of 8 bytes, read into [`Value::Int`].
+    Int8,
+    /// A default real, read into [`Value::Real4`].
+    Real4,
+    /// A double precision real, read into [`Value::Real8`].
+    Real8,
+    /// A default complex, read into [`Value::Complex4`].
+    Complex4,
+    /// A double precision complex, read into [`Value::Complex8`].
+    Complex8,
+    /// A logical.
+    Logical,
+    /// Text of the given length in characters, padded with blanks or cut, read into [`Value::Text`].
+    Text(usize),
 }
 
 /// An error with a kind, the position (byte offset in the text) and a reason.

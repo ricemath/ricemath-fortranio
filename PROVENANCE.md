@@ -26,3 +26,12 @@ Write `missing` for a locator that was not read.
 |---|---|---|---|
 | Sequential record markers, subrecords, direct and stream files, byte orders | output of `tests/oracle/unfmt.f90` compiled with gfortran 15.2 for 4 layouts (data in tests/data/unfmt_*.out); the crate output is read back by `tests/oracle/rw/unfread.f90` | missing | direct (program output only; no library source) |
 | Default longest subrecord 2147483639; unit of the direct record length (bytes or words) | gfortran manual, option -fmax-subrecord-length; the standard text, rule name: RECL specifier | missing | none |
+
+## Sources of the task FORTRANIO-FORMATTED-READ-AND-LIST-DIRECTED-RS
+
+| Rule | Source | Locator | Read |
+|---|---|---|---|
+| Text written by `PRINT *`: widths, F and E choice, complex form, blanks between items | output of `tests/oracle/listout.f90` compiled with gfortran 15.2 (data in tests/data/listout.out) | missing | direct (program output only; no library source) |
+| List-directed input: separators, null values, repeat counts, `/`, complex, text, decimal comma | output of `tests/oracle/listin.f90` compiled with gfortran 15.2 (data in tests/data/listin.out) | missing | direct (program output only; no library source) |
+| Rules of formatted input: positions, PAD, BN, BZ, reversion, `:` | the Fortran standard text, rule names: input editing, position editing, format reversion | missing | none |
+| Card columns and tab expansion | the Fortran standard text, rule name: fixed source form columns (the tab stop of 8 is a convention) | missing | none |
