@@ -32,7 +32,7 @@ Seen with gfortran 15.2: ties to even (0.25 with F4.1 is 0.2), `-2.2500-101`, `-
 
 | Task | Work |
 |---|---|
-| `FORTRANIO-NUMBERS-AND-FORMAT-PARSER-RS` | numbers in Fortran text, and the parser for FORMAT (Rust) |
+| `FORTRANIO-NUMBERS-AND-FORMAT-PARSER-RS` | numbers in Fortran text, and the parser for FORMAT (Rust) — done |
 | `FORTRANIO-FORMATTED-WRITE-RS` | write a record with a FORMAT, as gfortran does (Rust) |
 | `FORTRANIO-FORMATTED-READ-AND-LIST-DIRECTED-RS` | read a record with a FORMAT, and list-directed read and write (Rust) |
 | `FORTRANIO-NAMELIST-READ-AND-WRITE-RS` | read and write NAMELIST groups (Rust) |

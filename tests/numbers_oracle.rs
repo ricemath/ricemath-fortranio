@@ -1,4 +1,5 @@
 //! Number reading and exact digits, checked against the output of tests/oracle/numread.f90 (gfortran).
+#![allow(clippy::pedantic)]
 
 use ricemath_fortranio::number::{
     Blanks, digits_exp, digits_fixed, parse_int_field, parse_logical_field, parse_radix_field,
