@@ -119,6 +119,7 @@ contains
     integer :: u
     logical :: used
     character(len=:), allocatable :: head
+    integer(int8) :: probe(4)
     if (unit >= 0) call rmc_close()
     every = 1
     maxcalls = huge(1_int32)
@@ -133,7 +134,8 @@ contains
     end do
     open(unit=u, file=file, access='stream', form='unformatted', status='replace', action='write')
     unit = u
-    if (transfer(1_int32, bytes_mold) == 1_int8) then
+    probe = transfer(1_int32, [0_int8, 0_int8, 0_int8, 0_int8])
+    if (probe(1) == 1_int8) then
       head = 'rmcase 1' // achar(10) // 'byte-order little' // achar(10) // 'writer rm_capture.f90' // &
              achar(10) // 'data' // achar(10)
     else
