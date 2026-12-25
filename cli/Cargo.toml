@@ -1,0 +1,15 @@
+[package]
+name = "fortranio-compare"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Compare two text outputs by their numbers, with tolerances."
+license = "MIT OR Apache-2.0"
+publish = false
+
+[[bin]]
+name = "fortranio-compare"
+path = "src/main.rs"
+
+[dependencies]
+ricemath-fortranio = { path = "..", features = ["std"] }

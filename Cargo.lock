@@ -3,5 +3,12 @@
 version = 4
 
 [[package]]
+name = "fortranio-compare"
+version = "0.1.0"
+dependencies = [
+ "ricemath-fortranio",
+]
+
+[[package]]
 name = "ricemath-fortranio"
 version = "0.1.0"

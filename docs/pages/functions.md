@@ -204,3 +204,35 @@ assert_eq!(fixed_columns("  12  3.5abc", &[4, 2, 3], false), ["  12", "  ", "3.5
 Cuts a card image into fields; `true` as third argument expands tabs to stops of 8. No errors; short lines give empty fields.
 Sources: `fixed_columns` is a source gap: no entry yet; the part of the register for this module is not written. <!-- bibliography -->
 
+## Comparing outputs (`ricemath_fortranio::compare`)
+
+### `compare_text`
+```rust
+use ricemath_fortranio::compare::{compare_text, Options};
+let r = compare_text("x = 0.1000E+01\n", "x = 1.00000\n", &Options::default());
+assert!(r.equal);
+```
+Cuts each line into numbers (`D` exponent, no exponent letter, `3*1.5`, `***`, `Inf`, `NaN`) and other text; the text must be
+equal after blanks are joined. Options: `abs_tol`, `rel_tol`, `printed_digits`, `nan_equal`, `exact_blanks`, `rules`.
+The report has the counts, the largest differences with line, column and number index, the first 20 differences, `to_text()`
+and `to_json()`. Errors: none. Limits: the line alignment has at most `work_limit` cells, then the lines are compared in order and the
+report has a note. Rules: see spec/compare.md. Command line: `fortranio-compare old.txt new.txt --abs 1e-12 --rel 1e-9 --rules file --json`
+(result 0 equal, 1 different, 2 error).
+Sources: `compare_text`: definition, docs/methods/compare.md#compare_text. <!-- bibliography -->
+
+### `compare_arrays`, `compare_arrays_f32`
+```rust
+use ricemath_fortranio::compare::{compare_arrays, Options};
+let r = compare_arrays(&[1.0, 2.0], &[1.0, 2.0], &[2], &Options::default()).unwrap();
+assert!(r.equal);
+```
+The same report for arrays; subscripts from 1, column-major; differences also in units in the last place. Errors: `Mismatch`
+(length and shape do not agree), `Limit` (shape too large).
+Sources: `compare_arrays`: definition, docs/methods/compare.md#compare_arrays; `compare_arrays_f32`: same-as. <!-- bibliography -->
+
+### `Rules::parse`
+```rust
+let rules = ricemath_fortranio::compare::Rules::parse("ignore line Date:*\n").unwrap();
+```
+Reads the rules file. Errors: `Mismatch`, `BadNumber`, with the position of the bad line.
+Sources: `Rules::parse`: definition, docs/methods/compare.md#rules-parse. <!-- bibliography -->
