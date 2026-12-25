@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Register of sources and methods for the public functions.
 
   python3 -I tools/bibliography.py --check   fail when the register and the code disagree
@@ -25,7 +24,6 @@ READ_WORDS = {
 BEGIN = "<!-- bibliography:begin -->"
 END = "<!-- bibliography:end -->"
 SRC_TAG = "<!-- bibliography -->"
-PAID = "only a paid standard; closed by the owner's decision of 2026-12-25"
 
 IMPL = re.compile(r"^impl(?:<.*?>)?\s+(?:(?P<tr>[\w:]+)(?:<.*?>)?\s+for\s+)?(?P<ty>\w+)")
 PUBFN = re.compile(r"^(?P<ind>\s*)pub (?:const )?fn (?P<name>\w+)")
@@ -39,31 +37,16 @@ def load_toml(path):
 
 
 def slug(heading):
-    text = re.sub(r"[^a-z0-9 _-]", "", heading.strip().lower())
-    return text.replace(" ", "-")
+    return re.sub(r"[^a-z0-9 _-]", "", heading.strip().lower()).replace(" ", "-")
 
 
 def public_functions(root):
     """Return {name: (relative path, line index)} for the public functions of src/."""
     found = {}
     for path in sorted((root / "src").rglob("*.rs")):
-        current = None
         rel = path.relative_to(root).as_posix()
-        for index, line in enumerate(path.read_text().split("\n")):
-            if line.startswith("}"):
-                current = None
-                continue
-            match = IMPL.match(line)
-            if match:
-                current = None if match.group("tr") else match.group("ty")
-                continue
-            match = PUBFN.match(line)
-            if not match:
-                continue
-            if match.group("ind") == "":
-                found[match.group("name")] = (rel, index)
-            elif current and match.group("ind") == "    ":
-                found[f"{current}::{match.group('name')}"] = (rel, index)
+        for index, name, _ in scan_functions(path.read_text().split("\n")):
+            found[name] = (rel, index)
     return found
 
 
@@ -95,11 +78,11 @@ class Register:
         path = self.root / file
         if not file.startswith("docs/methods/") or not path.is_file():
             return None
-        slugs = {slug(m.group(1)) for m in re.finditer(r"^#+\s+(.*)$", path.read_text(), re.M)}
+        slugs = {slug(m.group(1)) for m in re.finditer(r"^#+\s+(.*)$", path.read_text(), re.MULTILINE)}
         return anchor in slugs
 
     def complete(self, name, seen=()):
-        key, entry = self.entry_of(name)
+        entry = self.entry_of(name)[1]
         if entry is None or name in seen:
             return False
         kind = entry.get("kind")
@@ -142,49 +125,60 @@ class Register:
 
     def check_entries(self):
         for name, entry in self.entries.items():
-            if name.endswith("::*"):
-                if not any(f.startswith(name[:-1]) for f in self.functions):
-                    self.fail(name, "no public function of this type in src/; remove the entry")
-            elif name not in self.functions:
-                self.fail(name, "no public function of this name in src/; remove or rename the entry")
+            self.check_entry_name(name)
             kind = entry.get("kind")
             if kind not in KINDS:
                 self.fail(name, f"`kind` must be one of {sorted(KINDS)}")
-                continue
-            if kind == "same-as":
-                if entry.get("of") not in self.functions and entry.get("of") not in self.entries:
-                    self.fail(name, "same-as entry needs `of` = the plain function")
-                if entry.get("refs"):
-                    self.fail(name, "a same-as entry has no refs; delete them")
-                continue
-            method = entry.get("method")
-            if not method:
-                self.fail(name, 'write `method = "docs/methods/<module>.md#<heading>"`')
-            elif self.headings(method) is not True:
-                self.fail(name, f"heading missing: write a section for {method}")
-            for ref in entry.get("refs", []):
-                work, read = ref.get("work"), ref.get("read")
-                if work not in self.works:
-                    self.fail(name, f"ref names no work: add [{work}] to works.toml")
-                    continue
-                if read not in READS:
-                    self.fail(name, f"ref to {work}: `read` must be direct, via or none")
-                    continue
-                if ref.get("role") not in ROLES:
-                    self.fail(name, f"ref to {work}: `role` must be one of {sorted(ROLES)}")
-                if read == "via" and ref.get("via") not in self.works:
-                    self.fail(name, f"ref to {work}: `via` must name the work that was read")
-                if read in ("direct", "via") and ref.get("locator", "missing") in ("", "missing"):
-                    self.fail(name, f"ref to {work}: write the locator, or set read = \"none\"")
-                if read == "direct" and self.works[work].get("checked", "no") == "no":
-                    self.fail(name, f"ref to {work}: read is direct but the register says checked = \"no\"")
-            if kind in ("published", "textbook") and not entry.get("refs"):
-                self.fail(name, f"kind {kind} needs at least one ref")
+            elif kind == "same-as":
+                self.check_same_as(name, entry)
+            else:
+                self.check_full_entry(name, entry, kind)
+
+    def check_entry_name(self, name):
+        if name.endswith("::*"):
+            if not any(f.startswith(name[:-1]) for f in self.functions):
+                self.fail(name, "no public function of this type in src/; remove the entry")
+        elif name not in self.functions:
+            self.fail(name, "no public function of this name in src/; remove or rename the entry")
+
+    def check_same_as(self, name, entry):
+        if entry.get("of") not in self.functions and entry.get("of") not in self.entries:
+            self.fail(name, "same-as entry needs `of` = the plain function")
+        if entry.get("refs"):
+            self.fail(name, "a same-as entry has no refs; delete them")
+
+    def check_full_entry(self, name, entry, kind):
+        method = entry.get("method")
+        if not method:
+            self.fail(name, 'write `method = "docs/methods/<module>.md#<heading>"`')
+        elif self.headings(method) is not True:
+            self.fail(name, f"heading missing: write a section for {method}")
+        for ref in entry.get("refs", []):
+            self.check_ref(name, ref)
+        if kind in ("published", "textbook") and not entry.get("refs"):
+            self.fail(name, f"kind {kind} needs at least one ref")
+
+    def check_ref(self, name, ref):
+        work, read = ref.get("work"), ref.get("read")
+        if work not in self.works:
+            self.fail(name, f"ref names no work: add [{work}] to works.toml")
+            return
+        if read not in READS:
+            self.fail(name, f"ref to {work}: `read` must be direct, via or none")
+            return
+        if ref.get("role") not in ROLES:
+            self.fail(name, f"ref to {work}: `role` must be one of {sorted(ROLES)}")
+        if read == "via" and ref.get("via") not in self.works:
+            self.fail(name, f"ref to {work}: `via` must name the work that was read")
+        if read in ("direct", "via") and ref.get("locator", "missing") in ("", "missing"):
+            self.fail(name, f"ref to {work}: write the locator, or set read = \"none\"")
+        if read == "direct" and self.works[work].get("checked", "no") == "no":
+            self.fail(name, f"ref to {work}: read is direct but the register says checked = \"no\"")
 
     def check_gaps(self):
         gaps, first = self.gap_list(), self.first_gaps()
         for name in sorted(self.functions):
-            key, entry = self.entry_of(name)
+            entry = self.entry_of(name)[1]
             done = self.complete(name)
             if entry is None and name not in gaps:
                 self.fail(name, f"no entry: add it to functions.toml, or add `{name}<TAB>reason` to docs/missing-citations.txt")
@@ -235,7 +229,7 @@ class Register:
         return f"{who}{year}, {work['title']}"
 
     def lines_for(self, name):
-        key, entry = self.entry_of(name)
+        entry = self.entry_of(name)[1]
         gaps = self.gap_list()
         out = []
         if entry is None:
@@ -258,43 +252,24 @@ class Register:
 
     def rust_files(self):
         """New text of each src file with the `# References` blocks."""
-        by_file = {}
-        for name, (rel, _) in self.functions.items():
-            by_file.setdefault(rel, []).append(name)
         result = {}
-        for rel, names in by_file.items():
-            lines = (self.root / rel).read_text().split("\n")
-            lines = strip_blocks(lines)
-            current = None
-            order = []
-            for index, line in enumerate(lines):
-                if line.startswith("}"):
-                    current = None
-                    continue
-                match = IMPL.match(line)
-                if match:
-                    current = None if match.group("tr") else match.group("ty")
-                    continue
-                match = PUBFN.match(line)
-                if match:
-                    if match.group("ind") == "":
-                        order.append((index, match.group("name"), ""))
-                    elif current and match.group("ind") == "    ":
-                        order.append((index, f"{current}::{match.group('name')}", "    "))
-            for index, name, indent in reversed(order):
+        for rel in sorted({rel for rel, _ in self.functions.values()}):
+            lines = strip_blocks((self.root / rel).read_text().split("\n"))
+            for index, name, indent in reversed(scan_functions(lines)):
                 if self.entry_of(name)[1] is None:
                     continue
                 at = index
                 while at > 0 and lines[at - 1].strip().startswith("#["):
                     at -= 1
-                block = [f"{indent}///", f"{indent}/// # References", f"{indent}/// {BEGIN}"]
-                block.append(f"{indent}/// ```text")
-                block += [f"{indent}/// {l}" for l in self.lines_for(name)]
-                block.append(f"{indent}/// ```")
-                block.append(f"{indent}/// {END}")
-                lines[at:at] = block
+                lines[at:at] = self.reference_block(name, indent)
             result[rel] = "\n".join(lines)
         return result
+
+    def reference_block(self, name, indent):
+        block = [f"{indent}///", f"{indent}/// # References", f"{indent}/// {BEGIN}", f"{indent}/// ```text"]
+        block += [f"{indent}/// {text}" for text in self.lines_for(name)]
+        block += [f"{indent}/// ```", f"{indent}/// {END}"]
+        return block
 
     def bib(self):
         out = []
@@ -320,8 +295,8 @@ class Register:
             for ref in (entry or {}).get("refs", []):
                 users[ref["work"]].append((name, ref))
         out = ["# Bibliography", "",
-               f"{done} of {total} public functions have a complete source and method. The others are in "
-               "`docs/missing-citations.txt`.", ""]
+               (f"{done} of {total} public functions have a complete source and method. The others are in "
+                "`docs/missing-citations.txt`."), ""]
         for key in sorted(self.works):
             work = self.works[key]
             out += [f"## {key}", "", f"{self.work_label(key)} ({work['kind']}).", "",
@@ -358,32 +333,33 @@ class Register:
             lines[at:at] = block + [""]
         return "\n".join(lines)
 
+    def source_part(self, name):
+        entry = self.entry_of(name)[1]
+        gaps = self.gap_list()
+        if name in gaps:
+            return f"`{name}` is a source gap: {gaps[name]}"
+        if entry is None:
+            return f"`{name}` is a source gap"
+        return f"`{name}`: {entry['kind']}" + (f", {entry['method']}" if entry.get("method") else "")
+
     def functions_page(self):
         path = self.root / "docs/pages/functions.md"
         if not path.is_file():
             return None
-        lines = [l for l in path.read_text().split("\n") if not l.endswith(SRC_TAG)]
+        lines = [line for line in path.read_text().split("\n") if not line.endswith(SRC_TAG)]
         sections, current = [], None
         for index, line in enumerate(lines):
             if line.startswith("#"):
                 if current:
                     sections.append(current)
-                current = [index, line, index]
+                current = [line, index]
             elif current and line.strip():
-                current[2] = index
+                current[1] = index
         if current:
             sections.append(current)
-        for start, head, last in reversed(sections):
+        for head, last in reversed(sections):
             names = re.findall(r"`([^`]+)`", head) if head.startswith("###") else []
-            parts = []
-            for name in [n for n in names if n in self.functions]:
-                _, entry = self.entry_of(name)
-                if name in self.gap_list():
-                    parts.append(f"`{name}` is a source gap: {self.gap_list()[name]}")
-                elif entry is None:
-                    parts.append(f"`{name}` is a source gap")
-                else:
-                    parts.append(f"`{name}`: {entry['kind']}" + (f", {entry['method']}" if entry.get("method") else ""))
+            parts = [self.source_part(n) for n in names if n in self.functions]
             if parts:
                 lines.insert(last + 1, "Sources: " + "; ".join(parts) + f". {SRC_TAG}")
         return "\n".join(lines)
@@ -396,6 +372,27 @@ class Register:
             if text is not None:
                 out[rel] = text
         return out
+
+
+def scan_functions(lines):
+    """Return [(line index, name, indent)] for the public functions in the lines."""
+    current, order = None, []
+    for index, line in enumerate(lines):
+        if line.startswith("}"):
+            current = None
+            continue
+        match = IMPL.match(line)
+        if match:
+            current = None if match.group("tr") else match.group("ty")
+            continue
+        match = PUBFN.match(line)
+        if not match:
+            continue
+        if match.group("ind") == "":
+            order.append((index, match.group("name"), ""))
+        elif current and match.group("ind") == "    ":
+            order.append((index, f"{current}::{match.group('name')}", "    "))
+    return order
 
 
 def strip_blocks(lines):
@@ -415,6 +412,40 @@ def strip_blocks(lines):
     return out
 
 
+def report(reg):
+    for error in reg.errors:
+        print("bibliography FAIL: " + error)
+    return 1 if reg.errors else 0
+
+
+def do_write(reg):
+    reg.check_works()
+    reg.check_entries()
+    if reg.errors:
+        return report(reg)
+    for rel, text in reg.generated().items():
+        path = reg.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if not path.is_file() or path.read_text() != text:
+            path.write_text(text)
+    print("bibliography: written")
+    return 0
+
+
+def do_check(reg):
+    reg.check_works()
+    reg.check_entries()
+    reg.check_gaps()
+    reg.check_spec()
+    if not reg.errors:
+        reg.check_written()
+    if reg.errors:
+        return report(reg)
+    total, done = reg.counts()
+    print(f"bibliography ok: {done} of {total} public functions complete")
+    return 0
+
+
 def main(argv):
     root = Path(__file__).resolve().parent.parent
     if "--root" in argv:
@@ -426,33 +457,9 @@ def main(argv):
                 print(f"{name}\tno entry yet")
         return 0
     if "--write" in argv:
-        reg.check_works()
-        reg.check_entries()
-        if reg.errors:
-            for error in reg.errors:
-                print("bibliography FAIL: " + error)
-            return 1
-        for rel, text in reg.generated().items():
-            path = root / rel
-            path.parent.mkdir(parents=True, exist_ok=True)
-            if not path.is_file() or path.read_text() != text:
-                path.write_text(text)
-        print("bibliography: written")
-        return 0
+        return do_write(reg)
     if "--check" in argv:
-        reg.check_works()
-        reg.check_entries()
-        reg.check_gaps()
-        reg.check_spec()
-        if not reg.errors:
-            reg.check_written()
-        if reg.errors:
-            for error in reg.errors:
-                print("bibliography FAIL: " + error)
-            return 1
-        total, done = reg.counts()
-        print(f"bibliography ok: {done} of {total} public functions complete")
-        return 0
+        return do_check(reg)
     print(__doc__)
     return 2
 
