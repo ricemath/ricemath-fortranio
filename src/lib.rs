@@ -21,6 +21,14 @@ use alloc::string::String;
 /// ```
 /// assert_eq!(ricemath_fortranio::trim("AB  "), "AB");
 /// ```
+///
+/// # References
+/// <!-- bibliography:begin -->
+/// ```text
+/// Kind: definition.
+/// Method: docs/methods/lib.md#trim
+/// ```
+/// <!-- bibliography:end -->
 #[must_use]
 pub fn trim(text: &str) -> String {
     String::from(text.trim_end_matches(' '))

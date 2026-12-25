@@ -850,6 +850,16 @@ fn flatten<'a>(values: &[ValueRef<'a>]) -> Vec<Sc<'a>> {
 /// let r = write_formatted(&f, &[ValueRef::Int(5), ValueRef::Real8(0.5)]).unwrap();
 /// assert_eq!(r, ["  5   0.50"]);
 /// ```
+///
+/// # References
+/// <!-- bibliography:begin -->
+/// ```text
+/// Kind: algorithm.
+/// Method: docs/methods/format.md#write_formatted
+/// ricemath-fortranio repository (2026), Output of tests/oracle/fmtwrite.f90 compiled with gfortran 15.2 (tests/data/fmtwrite.out): records written with a FORMAT; tests/data/fmtwrite.out; read directly; role: algorithm.
+/// Note: The meaning of the descriptors was also taken from the text of the Fortran standard (read none, see PROVENANCE.md); only the oracle output was read.
+/// ```
+/// <!-- bibliography:end -->
 pub fn write_formatted(format: &Format, values: &[ValueRef<'_>]) -> Result<Vec<String>, Error> {
     let mut st = State {
         vals: flatten(values),
@@ -901,6 +911,14 @@ pub fn write_formatted(format: &Format, values: &[ValueRef<'_>]) -> Result<Vec<S
 /// write_formatted_to(&f, &[ValueRef::Int(1), ValueRef::Int(2)], &mut s).unwrap();
 /// assert_eq!(s, " 1\n 2\n");
 /// ```
+///
+/// # References
+/// <!-- bibliography:begin -->
+/// ```text
+/// Kind: same-as.
+/// Same method as `write_formatted`.
+/// ```
+/// <!-- bibliography:end -->
 pub fn write_formatted_to(
     format: &Format,
     values: &[ValueRef<'_>],

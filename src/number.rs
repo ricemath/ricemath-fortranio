@@ -255,6 +255,15 @@ fn scan_free(text: &str) -> Result<Scanned, Error> {
 /// assert_eq!(parse_real_free(" 1D3").unwrap(), 1000.0);
 /// assert!(parse_real_free("1.5x").is_err());
 /// ```
+///
+/// # References
+/// <!-- bibliography:begin -->
+/// ```text
+/// Kind: algorithm.
+/// Method: docs/methods/number.md#parse_real_free
+/// ricemath-fortranio repository (2026), Output of tests/oracle/numread.f90 compiled with gfortran 15.2 (tests/data/numread.out): number text read and digits written; tests/data/numread.out, lines of kind FREE; read directly; role: algorithm.
+/// ```
+/// <!-- bibliography:end -->
 pub fn parse_real_free(text: &str) -> Result<f64, Error> {
     scan_free(text).map(|s| to_f64(&s))
 }
@@ -268,6 +277,14 @@ pub fn parse_real_free(text: &str) -> Result<f64, Error> {
 /// ```
 /// assert_eq!(ricemath_fortranio::number::parse_real_free_f32("0.1").unwrap(), 0.1f32);
 /// ```
+///
+/// # References
+/// <!-- bibliography:begin -->
+/// ```text
+/// Kind: same-as.
+/// Same method as `parse_real_free`.
+/// ```
+/// <!-- bibliography:end -->
 pub fn parse_real_free_f32(text: &str) -> Result<f32, Error> {
     scan_free(text).map(|s| to_f32(&s))
 }
@@ -326,6 +343,15 @@ fn scan_field(
 /// assert_eq!(parse_real_field("  1234", 6, 2, 0, Blanks::Null).unwrap(), 12.34);
 /// assert_eq!(parse_real_field("1 5", 3, 0, 0, Blanks::Zero).unwrap(), 105.0);
 /// ```
+///
+/// # References
+/// <!-- bibliography:begin -->
+/// ```text
+/// Kind: algorithm.
+/// Method: docs/methods/number.md#parse_real_field
+/// ricemath-fortranio repository (2026), Output of tests/oracle/numread.f90 compiled with gfortran 15.2 (tests/data/numread.out): number text read and digits written; tests/data/numread.out, lines of kind FIELD; read directly; role: algorithm.
+/// ```
+/// <!-- bibliography:end -->
 pub fn parse_real_field(
     text: &str,
     w: usize,
@@ -346,6 +372,14 @@ pub fn parse_real_field(
 /// use ricemath_fortranio::number::{parse_real_field_f32, Blanks};
 /// assert_eq!(parse_real_field_f32("0.1", 3, 0, 0, Blanks::Null).unwrap(), 0.1f32);
 /// ```
+///
+/// # References
+/// <!-- bibliography:begin -->
+/// ```text
+/// Kind: same-as.
+/// Same method as `parse_real_field`.
+/// ```
+/// <!-- bibliography:end -->
 pub fn parse_real_field_f32(
     text: &str,
     w: usize,
@@ -416,6 +450,15 @@ fn parse_digits_field(
 /// assert_eq!(parse_int_field(" -12", 4, Blanks::Null).unwrap(), -12);
 /// assert_eq!(parse_int_field("1 2", 3, Blanks::Zero).unwrap(), 102);
 /// ```
+///
+/// # References
+/// <!-- bibliography:begin -->
+/// ```text
+/// Kind: algorithm.
+/// Method: docs/methods/number.md#parse_int_field
+/// ricemath-fortranio repository (2026), Output of tests/oracle/numread.f90 compiled with gfortran 15.2 (tests/data/numread.out): number text read and digits written; tests/data/numread.out, lines of kind INT; read directly; role: algorithm.
+/// ```
+/// <!-- bibliography:end -->
 pub fn parse_int_field(text: &str, w: usize, blanks: Blanks) -> Result<i64, Error> {
     let (neg, v) = parse_digits_field(text, w, 10, true, blanks)?;
     let over = || Error::new(ErrorKind::Overflow, 0, "value too large for i64");
@@ -441,6 +484,15 @@ pub fn parse_int_field(text: &str, w: usize, blanks: Blanks) -> Result<i64, Erro
 /// use ricemath_fortranio::number::{parse_radix_field, Blanks};
 /// assert_eq!(parse_radix_field("ff", 2, 16, Blanks::Null).unwrap(), 255);
 /// ```
+///
+/// # References
+/// <!-- bibliography:begin -->
+/// ```text
+/// Kind: algorithm.
+/// Method: docs/methods/number.md#parse_radix_field
+/// ricemath-fortranio repository (2026), Output of tests/oracle/numread.f90 compiled with gfortran 15.2 (tests/data/numread.out): number text read and digits written; tests/data/numread.out, lines of kind RADIX; read directly; role: algorithm.
+/// ```
+/// <!-- bibliography:end -->
 pub fn parse_radix_field(text: &str, w: usize, radix: u32, blanks: Blanks) -> Result<u64, Error> {
     if !matches!(radix, 2 | 8 | 16) {
         return Err(Error::new(
@@ -465,6 +517,15 @@ pub fn parse_radix_field(text: &str, w: usize, radix: u32, blanks: Blanks) -> Re
 /// assert_eq!(parse_logical_field(".false.", 7), Ok(false));
 /// assert_eq!(parse_logical_field("T", 1), Ok(true));
 /// ```
+///
+/// # References
+/// <!-- bibliography:begin -->
+/// ```text
+/// Kind: algorithm.
+/// Method: docs/methods/number.md#parse_logical_field
+/// ricemath-fortranio repository (2026), Output of tests/oracle/numread.f90 compiled with gfortran 15.2 (tests/data/numread.out): number text read and digits written; tests/data/numread.out, lines of kind LOGICAL; read directly; role: algorithm.
+/// ```
+/// <!-- bibliography:end -->
 pub fn parse_logical_field(text: &str, w: usize) -> Result<bool, Error> {
     let bytes = &text.as_bytes()[..text.len().min(w)];
     let mut i = bytes.iter().position(|&c| c != b' ').unwrap_or(bytes.len());
@@ -689,6 +750,15 @@ fn scaled_round(m: u64, e: i32, p: i64) -> Big {
 /// assert_eq!(digits_fixed(-2.5, 0), "2");
 /// assert_eq!(digits_fixed(1234.5678, 2), "1234.57");
 /// ```
+///
+/// # References
+/// <!-- bibliography:begin -->
+/// ```text
+/// Kind: derived.
+/// Method: docs/methods/number.md#digits_fixed
+/// Note: Derived here from the exact binary value; the oracle data only check the result.
+/// ```
+/// <!-- bibliography:end -->
 #[must_use]
 pub fn digits_fixed(x: f64, d: usize) -> String {
     if !x.is_finite() {
@@ -720,6 +790,15 @@ pub fn digits_fixed(x: f64, d: usize) -> String {
 /// assert_eq!(digits_exp(9.99, 2), ("10".into(), 1));
 /// assert_eq!(digits_exp(0.125, 2), ("12".into(), -1));
 /// ```
+///
+/// # References
+/// <!-- bibliography:begin -->
+/// ```text
+/// Kind: derived.
+/// Method: docs/methods/number.md#digits_exp
+/// Note: Derived here from the exact binary value; the oracle data only check the result.
+/// ```
+/// <!-- bibliography:end -->
 #[must_use]
 pub fn digits_exp(x: f64, n: usize) -> (String, i32) {
     if !x.is_finite() || n == 0 {

@@ -7,3 +7,4 @@
 - Writing records with a FORMAT (`format::write`: `write_formatted`, `write_formatted_to`), checked against 20 000 lines of gfortran output.
 - Unformatted files (`unformatted`): sequential records with 4 or 8 byte markers and subrecords, layout detection, direct and stream access, record decode and encode, `parse_layout`, with a gfortran oracle.
 - Reading records with a FORMAT (`format::read`), list-directed input and output (`list`: `read_list`, `write_list`, as gfortran) and card columns (`fixed_columns`), with gfortran oracles.
+- Register of sources and methods (`docs/bibliography/`, `docs/methods/`, `tools/bibliography.py`): each public function shows its method and its source, or its gap.

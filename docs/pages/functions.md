@@ -8,6 +8,7 @@ let x = ricemath_fortranio::number::parse_real_free("1.5-3").unwrap(); // 0.0015
 ```
 Reads `1.5`, `.5`, `5.`, `1E3`, `1D3`, `1.5Q2`, `1.5+3`, `inf`, `nan`. Errors: kind `BadNumber`, position of the first bad
 byte. Limits: too large gives infinity; any length. `parse_real_free_f32` rounds to `f32`.
+Sources: `parse_real_free`: algorithm, docs/methods/number.md#parse_real_free. <!-- bibliography -->
 
 ### `parse_real_field`
 ```rust
@@ -16,6 +17,7 @@ let x = parse_real_field("  1234", 6, 2, 0, Blanks::Null).unwrap(); // 12.34
 ```
 Rules of F, E, D, G input: no point means the last `d` digits are the fraction; `BZ` (`Blanks::Zero`) reads blanks as zeros;
 the scale factor applies only without an exponent. Errors: `BadNumber`.
+Sources: `parse_real_field`: algorithm, docs/methods/number.md#parse_real_field. <!-- bibliography -->
 
 ### `parse_int_field`, `parse_radix_field`, `parse_logical_field`
 ```rust
@@ -25,6 +27,7 @@ assert_eq!(parse_radix_field("ff", 2, 16, Blanks::Null).unwrap(), 255);
 assert_eq!(parse_logical_field(".false.", 7), Ok(false));
 ```
 Errors: `BadNumber`, `Overflow` (integer above `i64`, radix above 64 bits), `BadLogical`.
+Sources: `parse_int_field`: algorithm, docs/methods/number.md#parse_int_field; `parse_radix_field`: algorithm, docs/methods/number.md#parse_radix_field; `parse_logical_field`: algorithm, docs/methods/number.md#parse_logical_field. <!-- bibliography -->
 
 ## Writing digits
 
@@ -35,6 +38,7 @@ assert_eq!(digits_fixed(0.25, 1), "0.2");           // a tie goes to the even di
 assert_eq!(digits_exp(12345.0, 3), ("123".into(), 4));
 ```
 Exact digits from the binary value. Not a number or infinity: empty result. Work grows with `d`, `n` and the size of `x`.
+Sources: `digits_fixed`: derived, docs/methods/number.md#digits_fixed; `digits_exp`: derived, docs/methods/number.md#digits_exp. <!-- bibliography -->
 
 ## FORMAT (`ricemath_fortranio::format`)
 
@@ -44,6 +48,7 @@ let f = ricemath_fortranio::format::Format::parse("(I5,2(F8.3,1X),A)").unwrap();
 assert_eq!(f.to_string(), "(I5,2(F8.3,1X),A)");
 ```
 Errors: `BadFormat` with position and the missing part; `Limit` for more than 8 nested groups or a number above 100000.
+Sources: `Format::parse` is a source gap: only a paid standard; closed by the owner's decision of 2026-12-25. <!-- bibliography -->
 
 ### `write_formatted`, `write_formatted_to`
 ```rust
@@ -77,6 +82,7 @@ this repository describes another compiler for these rules):
 | `2PF8.2` | 1.234 | `|  123.40|` |
 | `G12.4` | 1.5 | `|   1.500    |` |
 | `G12.4` | 1e10 | `|  0.1000E+11|` |
+Sources: `write_formatted`: algorithm, docs/methods/format.md#write_formatted; `write_formatted_to`: same-as. <!-- bibliography -->
 
 ## Unformatted files (`ricemath_fortranio::unformatted`)
 
@@ -100,6 +106,7 @@ byte position, record number from 1, reason): `MarkerTooLarge`, `MarkerMismatch`
 after an error. A record of 0 bytes is valid (gfortran writes it for `write(u)` with no items). The memory used
 is the size of the biggest record. `FileRecords` (feature `std`) reads from `Read + Seek` one record at a time and
 checks each marker against the file length before it allocates.
+Sources: `Records::new`: definition, docs/methods/unformatted.md#records-accessors. <!-- bibliography -->
 
 ### `detect_layout`
 ```rust
@@ -109,6 +116,7 @@ assert!(matches!(detect_layout(&data, 10), Detection::One(_)));
 ```
 Tries the 4 layouts on the first bytes; a layout fits when each marker fits in the file and each second marker
 agrees. Answers `One`, `Several` (for example a file of empty records) or `NoMatch`. Limit: only the bytes given are checked.
+Sources: `detect_layout`: algorithm, docs/methods/unformatted.md#detect_layout. <!-- bibliography -->
 
 ### `DirectFile`, `StreamCursor`
 ```rust
@@ -143,6 +151,7 @@ assert_eq!(specs.len(), 2);
 ```
 Items `i1 i2 i4 i8`, `r4 r8`, `c4 c8`, `l1 l2 l4 l8`, `aN`, with a repeat count. Errors: `BadLayout` (byte offset), `Limit`.
 The example `examples/unformatted_records.rs` prints the records of a file with such a layout.
+Sources: `parse_layout`: definition, docs/methods/unformatted.md#parse_layout. <!-- bibliography -->
 
 ## Reading with a FORMAT, and list-directed input and output
 
@@ -160,6 +169,7 @@ assert_eq!(out, [Value::Real8(12.34), Value::Real8(12000.0)]);
 and reversion work as for output. Errors name the record, the column and the descriptor (`position` is the column).
 Kinds: `BadNumber`, `BadLogical`, `Overflow`, `EndOfInput`, `Mismatch`, `NoData`, `Unsupported` (text in the format, `G0`,
 width 0), `Limit`. Limits: 5 million items per call; a field wider than 4096 must lie inside the record.
+Sources: `read_formatted` is a source gap: no entry yet; the part of the register for this module is not written. <!-- bibliography -->
 
 ### `read_list`
 ```rust
@@ -172,6 +182,7 @@ assert_eq!(set, [true, true, false]); // the third keeps its old value
 Blanks, commas, line ends, `r*c`, `r*` and `,,` (null values), `/`, complex `(1.0, 2.0)`, text with or without quotes (also over
 lines), logicals. `read_list_with` and `ListOptions { decimal_comma: true }` read `1,5; 2,5`. Errors: `BadNumber`,
 `Overflow`, `BadLogical`, `EndOfInput` (values read before stay), `Mismatch`. Repeat counts up to 1000000000.
+Sources: `read_list` is a source gap: no entry yet; the part of the register for this module is not written. <!-- bibliography -->
 
 ### `write_list`
 ```rust
@@ -183,6 +194,7 @@ assert_eq!(write_list(&[ValueRef::Real4(0.1)], 0), ["  0.100000001    "]);
 Writes the form of `PRINT *` of gfortran. List-directed output is the choice of each compiler: this function copies
 gfortran, and a comparison with the output of another compiler needs the number-aware compare tool. `line_length = 0`
 is the gfortran form (no new record); with 80 a new record starts before an item that does not fit. No errors.
+Sources: `write_list` is a source gap: no entry yet; the part of the register for this module is not written. <!-- bibliography -->
 
 ### `fixed_columns`
 ```rust
@@ -190,4 +202,5 @@ use ricemath_fortranio::fixed::fixed_columns;
 assert_eq!(fixed_columns("  12  3.5abc", &[4, 2, 3], false), ["  12", "  ", "3.5"]);
 ```
 Cuts a card image into fields; `true` as third argument expands tabs to stops of 8. No errors; short lines give empty fields.
+Sources: `fixed_columns` is a source gap: no entry yet; the part of the register for this module is not written. <!-- bibliography -->
 

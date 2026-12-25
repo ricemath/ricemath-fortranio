@@ -1,0 +1,37 @@
+# One table for each work. The form is in docs/bibliography/README.md.
+
+[gfortran_numread]
+kind = "dataset"
+authors = ["ricemath-fortranio repository"]
+title = "Output of tests/oracle/numread.f90 compiled with gfortran 15.2 (tests/data/numread.out): number text read and digits written"
+year = 2026
+url = "tests/data/numread.out"
+checked = "tests/numbers_oracle.rs compares the crate with this file in the gate, 2026-12-25"
+
+[gfortran_fmtwrite]
+kind = "dataset"
+authors = ["ricemath-fortranio repository"]
+title = "Output of tests/oracle/fmtwrite.f90 compiled with gfortran 15.2 (tests/data/fmtwrite.out): records written with a FORMAT"
+year = 2026
+url = "tests/data/fmtwrite.out"
+checked = "tests/format_write_oracle.rs compares the crate with this file in the gate, 2026-12-25"
+
+[gfortran_unfmt]
+kind = "dataset"
+authors = ["ricemath-fortranio repository"]
+title = "Output of tests/oracle/unfmt.f90 compiled with gfortran 15.2 for 4 layouts (tests/data/unfmt_*.out): unformatted record bytes"
+year = 2026
+url = "tests/data/unfmt_m4le.out"
+checked = "tests/unformatted_oracle.rs compares the crate with these files in the gate, 2026-12-25"
+
+[fortran_standard]
+kind = "standard"
+authors = []
+title = "The Fortran standard text (a paid standard; edition not recorded)"
+checked = "no"
+
+[gfortran_manual]
+kind = "web"
+authors = ["GNU Fortran developers"]
+title = "GNU Fortran manual, option -fmax-subrecord-length"
+checked = "no"
