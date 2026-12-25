@@ -44,3 +44,7 @@ pedantic = { level = "deny", priority = -1 }
 
 [profile.dev]
 opt-level = 2
+
+[[example]]
+name = "replay"
+path = "examples/replay/main.rs"
