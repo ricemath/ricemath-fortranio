@@ -123,6 +123,13 @@ fn shift(mut e: Error, base: usize) -> Error {
 
 fn real_token(tok: &str, dc: bool, base: usize, wide: bool) -> Result<Value, Error> {
     let t = if dc {
+        if let Some(p) = tok.find('.') {
+            return Err(Error::new(
+                ErrorKind::BadNumber,
+                base + p,
+                "a point is not a decimal mark with decimal comma",
+            ));
+        }
         tok.replace(',', ".")
     } else {
         String::from(tok)
@@ -274,7 +281,8 @@ pub fn read_list_with(
         if c == b'/' {
             break;
         }
-        if rd.is_sep(c) {
+        let lone_comma = rd.dc && c == b',' && rd.b.get(rd.i + 1).is_none_or(|&x| blank(x));
+        if rd.is_sep(c) || lone_comma {
             rd.i += 1;
             slot += 1;
             continue;
@@ -311,6 +319,16 @@ pub fn read_list_with(
         }
         let start = rd.i;
         let end = rd.token_end(kinds[slot])?;
+        if !rd.dc
+            && matches!(kinds[slot], Kind::Int4 | Kind::Int8)
+            && rd.b.get(end) == Some(&b';')
+        {
+            return Err(Error::new(
+                ErrorKind::BadNumber,
+                end,
+                "a semicolon is a separator only with decimal comma",
+            ));
+        }
         rd.i = end;
         let mut n = repeat;
         while n > 0 && slot < kinds.len() {
