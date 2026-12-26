@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Make go/spec_tables.go from the spec/*.md files.
 
 The table lists the headings of each spec file. Usage:
@@ -51,7 +50,7 @@ def main(argv):
             sys.stderr.write(f"{target} differs from the generator output; run tools/gen_go_tables.py --write\n")
             return 1
     else:
-        sys.stderr.write(__doc__)
+        sys.stderr.write(__doc__ or "")
         return 2
     return 0
 
