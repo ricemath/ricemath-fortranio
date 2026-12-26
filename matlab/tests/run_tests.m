@@ -4,13 +4,13 @@ function run_tests(mexdir, repo)
 addpath(mexdir);
 addpath(fullfile(repo, 'matlab'));
 count = 0;
-count = count + coverage(repo);
-count = count + replay_numbers(repo);
-count = count + replay_format_write(repo);
-count = count + errors_have_kind_and_argument();
-count = count + arrays_work_by_element();
-count = count + round_trips();
-count = count + readme_example(repo);
+tic; count = count + coverage(repo); printf("%s %.1fs\n", "coverage(repo)", toc);
+tic; count = count + replay_numbers(repo); printf("%s %.1fs\n", "replay_numbers(repo)", toc);
+tic; count = count + replay_format_write(repo); printf("%s %.1fs\n", "replay_format_write(repo)", toc);
+tic; count = count + errors_have_kind_and_argument(); printf("%s %.1fs\n", "errors_have_kind_and_argument()", toc);
+tic; count = count + arrays_work_by_element(); printf("%s %.1fs\n", "arrays_work_by_element()", toc);
+tic; count = count + round_trips(); printf("%s %.1fs\n", "round_trips()", toc);
+tic; count = count + readme_example(repo); printf("%s %.1fs\n", "readme_example(repo)", toc);
 printf('matlab tests: %d checks passed\n', count);
 end
 
