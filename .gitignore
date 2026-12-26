@@ -11,3 +11,13 @@ __pycache__/
 *.mod
 /fortran/build/
 excel/node_modules
+# compiled files are built, never tracked
+*.so
+*.dylib
+*.dll
+*.o
+*.a
+*.mex
+*.mexa64
+*.mexw64
+*.pyd
