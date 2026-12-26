@@ -1,5 +1,11 @@
 //! The DATCOM input deck: parse, write, resolve `SAVE` and check.
 
+#![allow(
+    clippy::many_single_char_names,
+    clippy::too_many_lines,
+    clippy::format_push_string
+)]
+
 use super::schema::GROUPS;
 use crate::namelist::{Dialect, Namelist, ParseOptions, Raw, Sub};
 use crate::value::{Error, ErrorKind};

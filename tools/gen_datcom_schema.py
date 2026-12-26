@@ -28,7 +28,7 @@ for line in text.splitlines():
         n = int(dim) if dim and dim != "-" else 1
         if name not in groups[cur] or n > groups[cur][name]:
             groups[cur][name] = n
-print("//! The names of the DATCOM namelists with their array limits. Made by tools/gen_datcom_schema.py from")
+print("//! The names of the DATCOM namelists with their array limits. Made by `tools/gen_datcom_schema.py` from")
 print("//! docs/sources/datcom/namelist.pdf; do not edit by hand.")
 print()
 print("/// The groups: name, then (variable, number of elements) pairs; 1 is a scalar.")

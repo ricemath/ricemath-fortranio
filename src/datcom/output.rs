@@ -3,6 +3,13 @@
 //! Column 1 of each line is the carriage control of the printer: `1` starts a page. A cell is placed in the column
 //! whose heading is nearest to the middle of the text of the cell. See `spec/datcom.md`.
 
+#![allow(
+    clippy::many_single_char_names,
+    clippy::too_many_lines,
+    clippy::format_push_string,
+    clippy::single_match_else
+)]
+
 use crate::value::{Error, ErrorKind};
 use alloc::format;
 use alloc::string::{String, ToString};
@@ -426,11 +433,7 @@ fn parse_page(first: usize, lines: &[&str]) -> Option<Page> {
                 let mut rows = Vec::new();
                 let mut last = k + 1;
                 while j < lines.len() && is_row(lines[j]) {
-                    if let Some(c) = place(&head, lines[j], 0) {
-                        rows.push(c);
-                    } else {
-                        return None;
-                    }
+                    rows.push(place(&head, lines[j], 0)?);
                     last = j + 1;
                     j += 1;
                 }

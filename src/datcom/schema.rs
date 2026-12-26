@@ -1,4 +1,4 @@
-//! The names of the DATCOM namelists with their array limits. Made by tools/gen_datcom_schema.py from
+//! The names of the DATCOM namelists with their array limits. Made by `tools/gen_datcom_schema.py` from
 //! docs/sources/datcom/namelist.pdf; do not edit by hand.
 
 /// The groups: name, then (variable, number of elements) pairs; 1 is a scalar.
