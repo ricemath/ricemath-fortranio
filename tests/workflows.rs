@@ -26,12 +26,16 @@ fn every_action_has_a_full_commit_id() {
     for name in OWN {
         for line in read(name).lines() {
             let t = line.trim_start().trim_start_matches("- ");
-            let Some(rest) = t.strip_prefix("uses:") else { continue };
-            let target = rest.trim().split_whitespace().next().unwrap();
+            let Some(rest) = t.strip_prefix("uses:") else {
+                continue;
+            };
+            let target = rest.split_whitespace().next().unwrap();
             if target.starts_with("./") {
                 continue;
             }
-            let (_, id) = target.split_once('@').unwrap_or_else(|| panic!("{name}: {target}"));
+            let (_, id) = target
+                .split_once('@')
+                .unwrap_or_else(|| panic!("{name}: {target}"));
             assert!(
                 id.len() == 40 && id.bytes().all(|b| b.is_ascii_hexdigit()),
                 "{name}: {target}"
@@ -73,7 +77,11 @@ fn callers_and_release_use_the_names_of_this_repository() {
 
     let ci = read("release-ci.yml");
     assert!(ci.contains("uses: ./.github/workflows/platform-tests.yml"));
-    for n in ["crate-name: ricemath-fortranio\n", "c-library-package: ricemath-fortranio-capi", "wasm-package: ricemath-fortranio-wasm"] {
+    for n in [
+        "crate-name: ricemath-fortranio\n",
+        "c-library-package: ricemath-fortranio-capi",
+        "wasm-package: ricemath-fortranio-wasm",
+    ] {
         assert!(ci.contains(n), "{n}");
     }
 
@@ -103,6 +111,14 @@ fn callers_and_release_use_the_names_of_this_repository() {
         let t = read(name);
         assert!(!t.contains("roots") && !t.contains("beams"), "{name}");
     }
-    assert!(cr.contains("if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v')"));
-    assert!(std::path::Path::new(&format!("{}/capi/include/ricemath_fortranio.h", env!("CARGO_MANIFEST_DIR"))).exists());
+    assert!(
+        cr.contains("if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v')")
+    );
+    assert!(
+        std::path::Path::new(&format!(
+            "{}/capi/include/ricemath_fortranio.h",
+            env!("CARGO_MANIFEST_DIR")
+        ))
+        .exists()
+    );
 }
