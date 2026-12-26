@@ -817,12 +817,12 @@ impl Namelist {
         let total = shape.iter().try_fold(1usize, |t, &n| t.checked_mul(n)).filter(|&t| t <= 1 << 24);
         let mut out = vec![default; total.ok_or_else(|| Error::new(ErrorKind::Limit, 0, "the array is too large"))?];
         for a in self.all().filter(|a| key(&a.parts) == want) {
-            let (last, front) = a.parts.split_last().unwrap_or_else(|| unreachable_part());
+            let Some((last, front)) = a.parts.split_last() else { continue };
             if front.iter().any(|p| !p.subs.is_empty()) {
                 continue;
             }
             let pos = targets(&last.subs, shape, lower).map_err(|r| Error::new(ErrorKind::Limit, a.offset, r))?;
-            let mut p = 0;
+            let mut p: usize = 0;
             for v in &a.values {
                 if p.saturating_add(v.repeat) > pos.len() {
                     return Err(Error::new(ErrorKind::Limit, v.offset, "too many values for the array"));
@@ -842,8 +842,354 @@ impl Namelist {
     }
 }
 
-fn unreachable_part() -> (&'static Part, &'static [Part]) {
-    static EMPTY: [Part; 0] = [];
-    static NONE: Part = Part { name: String::new(), subs: Vec::new() };
-    (&NONE, &EMPTY)
+// ---------------------------------------------------------------------------------------------------------------
+// Writing
+
+/// The form of the output of [`Namelist::write`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Form {
+    /// As gfortran writes a NAMELIST: `&G`, ` X=  1.5000000000000000     ,`, `3*1          ,`, upper case.
+    Gfortran,
+    /// For people: `&name`, `  x = 1.5, 2*3`, the values as they were read. It reads back to the same values.
+    #[default]
+    Plain,
+}
+
+/// Options of [`Namelist::write`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct WriteOptions {
+    /// The form of the values.
+    pub form: Form,
+    /// The dialect of the group start and end: `&name ... /` or ` $NAME ... $`.
+    pub dialect: Dialect,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+enum Item {
+    Null,
+    Int(i64),
+    Real(f64),
+    Logical(bool),
+    Text(String),
+    Complex(f64, f64),
+}
+
+fn real_text(x: f64) -> String {
+    use crate::list::write_list;
+    use crate::value::ValueRef;
+    write_list(&[ValueRef::Real8(x)], 0).first().map_or_else(String::new, |s| s.trim().to_string())
+}
+
+fn classify(raw: &Raw) -> Item {
+    match raw {
+        Raw::Null => Item::Null,
+        Raw::Text(t) => Item::Text(t.clone()),
+        Raw::Complex(a, b) => match (parse_real_free(a), parse_real_free(b)) {
+            (Ok(x), Ok(y)) => Item::Complex(x, y),
+            _ => Item::Text(format!("({a},{b})")),
+        },
+        Raw::Word(w) => {
+            if let Some(i) = parse_int(w) {
+                Item::Int(i)
+            } else if let Some(l) = parse_logical(w) {
+                Item::Logical(l)
+            } else if let Ok(x) = parse_real_free(w) {
+                Item::Real(x)
+            } else {
+                Item::Text(w.clone())
+            }
+        }
+    }
+}
+
+fn gfortran_item(it: &Item, count: usize) -> String {
+    let (body, wide) = match it {
+        Item::Null => (String::new(), 0),
+        Item::Int(i) => (i.to_string(), 11),
+        Item::Real(x) => (real_text(*x), 25),
+        Item::Logical(l) => (String::from(if *l { "T" } else { "F" }), 0),
+        Item::Text(t) => (format!("\"{}\"", t.replace('"', "\"\"")), 0),
+        Item::Complex(a, b) => (format!("({},{})", real_text(*a), real_text(*b)), 0),
+    };
+    if count > 1 {
+        return format!(" {count}*{body:<wide$}");
+    }
+    match it {
+        Item::Real(_) => {
+            let lead = if body.starts_with('-') { " " } else { "  " };
+            format!("{lead}{body:<w$}", w = 23)
+        }
+        _ => format!("{body:<wide$}"),
+    }
+}
+
+fn name_text(parts: &[Part], upper: bool) -> String {
+    let mut s = String::new();
+    for (k, p) in parts.iter().enumerate() {
+        if k > 0 {
+            s.push('%');
+        }
+        s.push_str(&p.name);
+        if !p.subs.is_empty() {
+            s.push('(');
+            for (j, sub) in p.subs.iter().enumerate() {
+                if j > 0 {
+                    s.push(',');
+                }
+                let num = |o: Option<i64>| o.map_or_else(String::new, |v| v.to_string());
+                match *sub {
+                    Sub::Index(i) => s.push_str(&i.to_string()),
+                    Sub::Range(a, b, None) => s.push_str(&format!("{}:{}", num(a), num(b))),
+                    Sub::Range(a, b, c) => s.push_str(&format!("{}:{}:{}", num(a), num(b), num(c))),
+                }
+            }
+            s.push(')');
+        }
+    }
+    if upper { s.to_ascii_uppercase() } else { s }
+}
+
+fn plain_value(v: &RawValue) -> String {
+    let body = match &v.raw {
+        Raw::Null => String::from(if v.repeat == 1 { "1*" } else { "*" }),
+        Raw::Word(w) => w.clone(),
+        Raw::Text(t) => format!("'{}'", t.replace('\'', "''")),
+        Raw::Complex(a, b) => format!("({a},{b})"),
+    };
+    match (&v.raw, v.repeat) {
+        (Raw::Null, 1) => body,
+        (Raw::Null, n) => format!("{n}*"),
+        (_, 1) => body,
+        (_, n) => format!("{n}*{body}"),
+    }
+}
+
+impl Namelist {
+    /// Writes the groups.
+    ///
+    /// In the gfortran form each assignment is one line (long arrays are not broken into lines), the names are
+    /// in upper case, equal values that follow each other are written as `n*value`, and the type of a value is taken
+    /// from its text: only digits is an integer, `T` or `.false.` is a logical, other numbers are reals of 8 bytes.
+    /// In the plain form the values stay as they were read, so reading the output gives the same values.
+    ///
+    /// # Errors
+    /// None.
+    ///
+    /// # Limits
+    /// The work is linear in the size of the groups; repeat counts are not expanded.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_fortranio::namelist::{Form, Namelist, WriteOptions};
+    /// let n = Namelist::parse("&g n=3 j=1,1,1 /").unwrap();
+    /// let o = WriteOptions { form: Form::Gfortran, ..WriteOptions::default() };
+    /// assert_eq!(n.write(&o), "&G\n N=3          ,\n J= 3*1          ,\n /\n");
+    /// assert_eq!(n.write(&WriteOptions::default()), "&g\n  n = 3\n  j = 1, 1, 1\n/\n");
+    /// ```
+    #[must_use]
+    pub fn write(&self, options: &WriteOptions) -> String {
+        let gf = options.form == Form::Gfortran;
+        let datcom = options.dialect == Dialect::Datcom;
+        let mut out = String::new();
+        for g in &self.groups {
+            let gname = if gf || datcom { g.name.to_ascii_uppercase() } else { g.name.clone() };
+            out.push_str(if datcom { " $" } else { "&" });
+            out.push_str(&gname);
+            out.push('\n');
+            for a in &g.assignments {
+                let name = name_text(&a.parts, gf || datcom);
+                if gf || datcom {
+                    out.push_str(&format!(" {name}="));
+                } else {
+                    out.push_str(&format!("  {name} = "));
+                }
+                if gf {
+                    let mut runs: Vec<(Item, usize)> = Vec::new();
+                    for v in &a.values {
+                        let it = classify(&v.raw);
+                        match runs.last_mut() {
+                            Some((last, n)) if *last == it => *n = n.saturating_add(v.repeat),
+                            _ => runs.push((it, v.repeat)),
+                        }
+                    }
+                    for (it, n) in &runs {
+                        out.push_str(&gfortran_item(it, *n));
+                        out.push(',');
+                    }
+                } else {
+                    let parts: Vec<String> = a.values.iter().map(plain_value).collect();
+                    out.push_str(&parts.join(", "));
+                    if datcom {
+                        out.push(',');
+                    }
+                }
+                out.push('\n');
+            }
+            out.push_str(if datcom { " $\n" } else if gf { " /\n" } else { "/\n" });
+        }
+        out
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Checking
+
+/// The type of a variable in a [`Schema`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Type {
+    /// A real.
+    Real,
+    /// An integer.
+    Int,
+    /// A logical.
+    Logical,
+    /// A text.
+    Text,
+    /// A complex value.
+    Complex,
+}
+
+/// One known variable.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Entry {
+    /// The name in lower case; a component is `s%x`. A subscript is not part of it.
+    pub name: String,
+    /// The type.
+    pub ty: Type,
+    /// The extent of each dimension; empty for a scalar.
+    pub shape: Vec<usize>,
+    /// The smallest allowed value.
+    pub min: Option<f64>,
+    /// The largest allowed value.
+    pub max: Option<f64>,
+    /// The unit, for the messages.
+    pub unit: String,
+}
+
+/// The list of known names.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Schema {
+    /// The entries.
+    pub entries: Vec<Entry>,
+}
+
+/// What a finding of [`Namelist::check`] says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FindingKind {
+    /// The name is not in the schema.
+    UnknownName,
+    /// A value has another type.
+    WrongType,
+    /// More values than the variable holds, or a bad subscript.
+    TooManyValues,
+    /// A value is outside of the limits.
+    OutOfRange,
+}
+
+/// One problem found by [`Namelist::check`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Finding {
+    /// The kind.
+    pub kind: FindingKind,
+    /// The line.
+    pub line: usize,
+    /// The column.
+    pub column: usize,
+    /// The byte offset.
+    pub offset: usize,
+    /// The message.
+    pub message: String,
+    /// For an unknown name: the nearest known name.
+    pub nearest: Option<String>,
+}
+
+fn distance(a: &str, b: &str) -> usize {
+    let a: Vec<char> = a.chars().collect();
+    let b: Vec<char> = b.chars().collect();
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, ca) in a.iter().enumerate() {
+        let mut prev = row[0];
+        row[0] = i + 1;
+        for (j, cb) in b.iter().enumerate() {
+            let cur = row[j + 1];
+            row[j + 1] = (prev + usize::from(ca != cb)).min(row[j] + 1).min(cur + 1);
+            prev = cur;
+        }
+    }
+    row[b.len()]
+}
+
+impl Namelist {
+    /// Checks the assignments against a schema and reports all problems in one list, in the order of the text:
+    /// unknown names (with the nearest known name), wrong types, too many values and values outside of the limits.
+    ///
+    /// # Errors
+    /// None: problems are the result.
+    ///
+    /// # Limits
+    /// The distance to the nearest name is the edit distance; a name is compared with every entry. At most
+    /// 2^24 elements for each entry.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_fortranio::namelist::{Entry, Namelist, Schema, Type};
+    /// let s = Schema { entries: vec![Entry { name: "mach".into(), ty: Type::Real, shape: vec![], min: None, max: None, unit: String::new() }] };
+    /// let f = Namelist::parse("&g\n  mahc = 1 /").unwrap().check(&s);
+    /// assert_eq!((f[0].line, f[0].column, f[0].nearest.as_deref()), (2, 3, Some("mach")));
+    /// ```
+    #[must_use]
+    pub fn check(&self, schema: &Schema) -> Vec<Finding> {
+        let mut out = Vec::new();
+        for a in self.all() {
+            let k = key(&a.parts);
+            let at = |kind, offset, line, column, message: String, nearest| Finding { kind, line, column, offset, message, nearest };
+            let Some(e) = schema.entries.iter().find(|e| e.name == k) else {
+                let near = schema.entries.iter().min_by_key(|e| distance(&e.name, &k)).map(|e| e.name.clone());
+                let msg = match &near {
+                    Some(n) => format!("unknown name `{k}`; nearest known name is `{n}`"),
+                    None => format!("unknown name `{k}`"),
+                };
+                out.push(at(FindingKind::UnknownName, a.offset, a.line, a.column, msg, near));
+                continue;
+            };
+            let subs = a.parts.last().map_or(&[][..], |p| &p.subs[..]);
+            let room = match targets(subs, &e.shape, &[]) {
+                Ok(p) => p.len(),
+                Err(r) => {
+                    out.push(at(FindingKind::TooManyValues, a.offset, a.line, a.column, format!("`{k}`: {r}"), None));
+                    continue;
+                }
+            };
+            let mut used = 0usize;
+            for v in &a.values {
+                used = used.saturating_add(v.repeat);
+                if used > room {
+                    let m = format!("too many values for `{k}`: it holds {room}");
+                    out.push(at(FindingKind::TooManyValues, v.offset, v.line, v.column, m, None));
+                    break;
+                }
+                if v.raw == Raw::Null {
+                    continue;
+                }
+                let (ok, number) = match e.ty {
+                    Type::Real => f64::from_raw(v).map_or((false, None), |x| (true, x.number())),
+                    Type::Int => i64::from_raw(v).map_or((false, None), |x| (true, x.number())),
+                    Type::Logical => (bool::from_raw(v).is_ok(), None),
+                    Type::Text => (String::from_raw(v).is_ok(), None),
+                    Type::Complex => (<(f64, f64)>::from_raw(v).is_ok(), None),
+                };
+                if !ok {
+                    let m = format!("wrong type for `{k}`: {:?} needed", e.ty);
+                    out.push(at(FindingKind::WrongType, v.offset, v.line, v.column, m, None));
+                } else if let Some(x) = number {
+                    if e.min.is_some_and(|m| x < m) || e.max.is_some_and(|m| x > m) {
+                        let m = format!("`{k}` = {x} is outside of the limits {:?} to {:?} {}", e.min, e.max, e.unit);
+                        out.push(at(FindingKind::OutOfRange, v.offset, v.line, v.column, m, None));
+                    }
+                }
+            }
+        }
+        out.sort_by_key(|f| f.offset);
+        out
+    }
 }
