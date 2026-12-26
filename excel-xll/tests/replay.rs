@@ -1,4 +1,5 @@
 //! Replays the fixtures of the root crate through the registered functions and compares them with the Rust results.
+#![allow(clippy::approx_constant, clippy::unnecessary_lazy_evaluations)]
 use ricemath_fortranio::format::{Format, write::write_formatted};
 use ricemath_fortranio::number::{self, Blanks};
 use ricemath_fortranio::value::ValueRef;
