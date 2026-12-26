@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The gate builds the crate for `thumbv7em-none-eabihf` with no default features, so a use of the standard library fails it; the gate fails when that target is not installed.
 - Compiled files (`r/src/wrap.o`) are no longer tracked by git; their kinds are in `.gitignore`, the R package build makes them, and the gate fails when git tracks one.
 - Ada port (`ada/`): a test fails when a public function of the Rust crate has no Ada function and no reason on `ada/README.md`; the gate builds and runs the example of the page and compares its output; the user page is complete.
 - The GitHub gate runs for pushes to `main`, `dev-*`, `release/**` and tags, and for pull requests, not for each task branch; runs of one ref cancel each other, except tags and release branches.
