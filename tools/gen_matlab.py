@@ -166,7 +166,7 @@ def gen_list_files():
     out[PKG / "+internal" / "records_text.m"] = RECORDS_TEXT
     out[PKG / "+internal" / "read_values.m"] = READ_VALUES
     out[PKG / "+internal" / "write_values.m"] = WRITE_VALUES
-    out[ROOT / "matlab" / "README.md"] = readme()
+    out[ROOT / "matlab" / "README.md"] = _pages().fix_page(readme())
     return out
 
 
@@ -350,6 +350,15 @@ records = strsplit(s, "\n", 'CollapseDelimiters', false);
 records = records(1:end-1);
 end
 """
+
+
+def _pages():
+    """Load tools/gen_pages.py by path: the language line and the footer come from there."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("gen_pages", ROOT / "tools" / "gen_pages.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def readme():

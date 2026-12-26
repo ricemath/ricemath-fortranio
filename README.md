@@ -1,26 +1,43 @@
 # ricemath-fortranio
 
+**Languages:** [Rust](https://github.com/ricemath/ricemath-fortranio/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-fortranio/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-fortranio/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-fortranio/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-fortranio/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-fortranio/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-fortranio/blob/main/perl/README.md) | [Java](https://github.com/ricemath/ricemath-fortranio/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-fortranio/blob/main/ada/README.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-fortranio/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-fortranio/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-fortranio/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-fortranio/blob/main/matlab/README.md) | [C# and .NET](https://github.com/ricemath/ricemath-fortranio/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-fortranio/blob/main/excel/README.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-fortranio/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-fortranio/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-fortranio/blob/main/docs/pages/under-construction.md#vb)
+
 Read and write the files of Fortran programs from another language: numbers in Fortran form, records with a FORMAT,
 NAMELIST groups and unformatted binary files. Compare two outputs by their numbers, and replay recorded calls of an old
 routine on the new one.
 
-## Example
+## Install
+
+```text
+cargo add ricemath-fortranio
+```
+
+There is no release yet: the crate is not on crates.io. Until it is, use the source of this repository as a path or git dependency.
+
+The crate has no dependency and works without `std`. Add the feature `std` to read and write files.
+
+## Quick start
 
 ```rust
 use ricemath_fortranio::number::parse_real_free;
 
 fn main() {
     let x = parse_real_free("1.5-3").unwrap();
-    println!("{x}"); // 0.0015
+    println!("{x}");
 }
+```
+
+Output:
+
+```text
+0.0015
 ```
 
 The function reads the number as a Fortran program reads it. A bad number gives an error with its position.
 
-## Use
+## Functions
 
-The crate has no dependency and works without `std`. Add the feature `std` to read and write files. The pages in
-`docs/pages/` list each function with its limits and errors, and show worked examples.
+[docs/pages/functions.md](docs/pages/functions.md) lists each function with its limits and errors. The other pages in `docs/pages/` show worked examples.
 
 <!-- bibliography:begin -->
 Sources: 98 of 106 public functions show a complete source and method; the others are listed as gaps. See [the bibliography](docs/pages/bibliography.md).
@@ -60,3 +77,14 @@ A Java package (`com.ricemath.fortranio`, Java 22 or later, Foreign Function and
 
 An Ada package (`ricemath_fortranio`, Ada 2022, native Ada, no C code) is in `ada/`. See `ada/README.md` for each function and an example.
 A Fortran package (fpm, `iso_c_binding`) is in `fortran/`. It binds compare and replay of the C library and includes the capture module `rm_capture`. See `fortran/README.md`.
+
+## Release notes
+
+- 0.1.0: first release, not yet published. It reads and writes Fortran numbers, FORMAT text, list-directed text, NAMELIST groups and unformatted files, compares two outputs by their numbers, and replays recorded calls. The C interface and the ports for Go, Python, JavaScript, R, Perl, Java, Ada, Fortran, COBOL, MATLAB and Octave, C# and Excel are in this repository.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-fortranio/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-fortranio/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

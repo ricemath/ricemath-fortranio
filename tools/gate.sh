@@ -264,4 +264,7 @@ cmp "$ada_work/example.got" "$ada_work/example.want" || { echo "ada/README.md: e
 echo "== Go port"
 sh tools/gate_go.sh
 sh tools/test_gate_go.sh
+echo "== user pages"
+python3 -I tools/gen_pages.py --check
+python3 -I tools/check_pages.py
 printf '\nGATE GREEN\n'
