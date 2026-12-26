@@ -1,5 +1,6 @@
 //! DATCOM input and output: the 11 samples of the report AFFDL-TR-79-3032 (docs/sources/datcom/).
 #![cfg(all(feature = "datcom", feature = "std"))]
+#![allow(clippy::cast_possible_truncation)]
 
 use ricemath_fortranio::datcom::{Cell, DatcomDeck, DatcomOutput, Page, Table};
 
@@ -345,12 +346,7 @@ fn check_of_the_samples_and_of_bad_decks() {
             );
         }
     }
-    assert!(
-        DatcomDeck::parse(&read("ex2.inp"))
-            .unwrap()
-            .check()
-            .is_empty()
-    );
+    assert_eq!(DatcomDeck::parse(&read("ex2.inp")).unwrap().check(), vec![]);
     let text = " $FLTCON NMACH=2.0, MACH(1)=0.6, NALPHA=3, ALSCHD(1)=1.,2.,3.,\n   FOO=1.0$\n $OPTINS SREF=1., SREF2=2.$\n $BODY NX=2.0, X(1)=1.,2.,3.$\n $XYZ A=1.$\n";
     let f = DatcomDeck::parse(text).unwrap().check();
     let m: Vec<&str> = f.iter().map(|f| f.message.as_str()).collect();
