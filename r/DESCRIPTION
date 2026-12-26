@@ -1,0 +1,13 @@
+Package: rmricefortranio
+Type: Package
+Title: Read and Write Numbers and Records as a Fortran Program Does
+Version: 0.1.0
+Authors@R: person("Kevin J.", "Rice", role = c("aut", "cre"), email = "noreply@example.invalid")
+Description: Reads and writes Fortran text numbers, FORMAT records, list-directed
+    text and unformatted sequential records. It calls the C library of the
+    ricemath-fortranio project.
+License: MIT + file LICENSE
+Encoding: UTF-8
+SystemRequirements: the C library ricemath_fortranio_capi (set RICEMATH_FORTRANIO_LIBDIR)
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3

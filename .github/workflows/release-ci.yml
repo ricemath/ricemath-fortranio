@@ -1,0 +1,18 @@
+# Platform tests of the Rust crate and the C library, on a version tag or by hand.
+name: release-ci
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  platform-tests:
+    uses: ./.github/workflows/platform-tests.yml
+    with:
+      crate-name: ricemath-fortranio
+      c-library-package: ricemath-fortranio-capi
+      wasm-package: ricemath-fortranio-wasm

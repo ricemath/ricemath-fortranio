@@ -1,0 +1,7 @@
+useDynLib(rmricefortranio, .registration = TRUE, .fixes = "C_")
+export(parse_real_free, parse_real_field, parse_int_field, parse_radix_field, parse_logical_field)
+export(digits_fixed, digits_exp, expand_tabs, trim)
+export(write_formatted, read_formatted, write_list, read_list)
+export(read_records, write_records)
+export(compare_text, compare_arrays, replay_report)
+S3method(print, fortranio_compare)

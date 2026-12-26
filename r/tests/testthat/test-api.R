@@ -1,0 +1,50 @@
+test_that("a bad input is an R error and the process goes on", {
+  expect_error(parse_real_free("not a number"), "fortranio error")
+  expect_error(parse_int_field("12x", 3), "fortranio error")
+  expect_error(write_formatted("(I5", list(1), "i4"), "fortranio error")
+  expect_error(read_records(as.raw(c(1, 2, 3)), 4L, "little"), "fortranio error")
+  expect_error(parse_real_free(c("1", "2")), "single string")
+  expect_error(parse_real_free(NA_character_), "single string")
+  expect_error(write_formatted("(I5)", list(1), "zz"), "unknown kind")
+  expect_equal(parse_real_free("2.5"), 2.5)
+})
+
+test_that("empty and large inputs work", {
+  expect_identical(read_records(raw(0)), list())
+  expect_identical(write_records(list()), raw(0))
+  big <- paste(rep("x", 20000), collapse = "")
+  expect_identical(trim(paste0(big, "   ")), big)
+  expect_identical(expand_tabs("a\tb"), "a       b")
+})
+
+test_that("a long record round-trips as raw", {
+  rec <- as.raw(rep(1:255, length.out = 5000))
+  out <- read_records(write_records(list(rec, raw(0), rec)))
+  expect_length(out, 3)
+  expect_identical(out[[1]], rec)
+  expect_identical(out[[2]], raw(0))
+})
+
+test_that("compare returns a list with a print method", {
+  r <- compare_text("1.0 2.0", "1.0 2.0")
+  expect_true(is.list(r))
+  expect_s3_class(r, "fortranio_compare")
+  expect_true(r$equal)
+  expect_output(print(r))
+  d <- compare_text("1.0", "1.5")
+  expect_false(d$equal)
+  expect_true(compare_text("1.0", "1.05", list(abs_tol = 0.1))$equal)
+  a <- compare_arrays(c(1, 2, 3, 4), c(1, 2, 3, 4.5), shape = c(2, 2))
+  expect_false(a$equal)
+  expect_true(compare_arrays(c(1, 2), c(1, 2), single = TRUE)$equal)
+  expect_error(compare_arrays(1:3 + 0, 1:2 + 0), "same length")
+})
+
+test_that("format and list round trips", {
+  expect_identical(write_formatted("(I5,F8.3)", list(42, 3.14159), c("i4", "r8")), "   42   3.142")
+  got <- read_formatted("(I5,F8.3)", "   42   3.142", c("i4", "r8"))
+  expect_equal(got[[1]], 42)
+  expect_equal(got[[2]], 3.142)
+  expect_equal(read_list("1 2.5 T", c("i4", "r8", "l"))[[3]], TRUE)
+  expect_error(replay_report(as.raw(1:3)), "fortranio error")
+})
