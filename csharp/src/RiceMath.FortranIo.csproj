@@ -12,8 +12,6 @@
     <Description>Read and write the text and binary files of Fortran programs.</Description>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)../../target/csharp/obj/src/</BaseIntermediateOutputPath>
-    <BaseOutputPath>$(MSBuildThisFileDirectory)../../target/csharp/bin/src/</BaseOutputPath>
   </PropertyGroup>
   <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="/" />
