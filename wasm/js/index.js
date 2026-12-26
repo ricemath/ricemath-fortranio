@@ -240,7 +240,7 @@ export function formatRead(format, records, types) {
   const r = encoder.encode(records.map(esc).join('\n'));
   const out = run([f, k, r], () => wasm.format_read(f.length, k.length, records.length, r.length));
   const text = decoder.decode(out);
-  return text === '' ? [] : text.split('\n').map(decodeValue);
+  return text.split('\n').slice(0, -1).map(decodeValue);
 }
 
 /**
@@ -255,5 +255,5 @@ export function formatWrite(format, values, types) {
   const v = encoder.encode(values.map((x, i) => encodeValue(types[i], x)).join('\n'));
   const out = run([f, v], () => wasm.format_write(f.length, values.length, v.length));
   const text = decoder.decode(out);
-  return text === '' ? [] : text.split('\n').map(unesc);
+  return text.split('\n').slice(0, -1).map(unesc);
 }

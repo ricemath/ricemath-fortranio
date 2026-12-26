@@ -98,7 +98,7 @@ assert.equal(f.heldBytes(), 0);
 
 // Reading with FORMAT.
 assert.deepEqual(f.formatRead('(F6.2/F5.0)', ['1234', '12+3'], ['r8', 'r8']), [12.34, 12000]);
-assert.deepEqual(f.formatRead('(I4,A3,L2)', [' 12abc T'], ['i8', 'a3', 'l']), [12n, 'abc', true]);
+assert.deepEqual(f.formatRead('(I3,A3,L2)', [' 12abc T'], ['i8', 'a3', 'l']), [12n, 'abc', true]);
 
 // Errors name the argument and the reason, and memory is given back.
 for (const [call, kind, arg] of [

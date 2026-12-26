@@ -363,7 +363,7 @@ fn encode_value(v: &Value) -> String {
 }
 
 /// Input: format text (`flen` bytes), kinds `i4,r8,a5` (`klen` bytes), `nrec` records
-/// (escaped, joined by a new line; `rlen` bytes). Result: one line per value, fields split by a tab.
+/// (escaped, joined by a new line; `rlen` bytes). Result: one line per value (each ends with a new line), fields split by a tab.
 #[unsafe(no_mangle)]
 pub extern "C" fn format_read(flen: i32, klen: i32, nrec: i32, rlen: i32) -> i32 {
     finish((|| {
@@ -381,12 +381,12 @@ pub extern "C" fn format_read(flen: i32, klen: i32, nrec: i32, rlen: i32) -> i32
         let mut out = Vec::new();
         read_formatted(&fmt, &refs, &kinds, &mut out).map_err(|x| from_err("records", &x))?;
         let lines: Vec<String> = out.iter().map(encode_value).collect();
-        Ok(lines.join("\n").into_bytes())
+        Ok(lines.iter().flat_map(|l| [l.as_str(), "\n"]).collect::<String>().into_bytes())
     })())
 }
 
 /// Input: format text (`flen` bytes), then `nvals` values, one per line (`vlen` bytes).
-/// Result: the records, joined by a new line (text is escaped).
+/// Result: the records, each ends with a new line (text is escaped).
 #[unsafe(no_mangle)]
 pub extern "C" fn format_write(flen: i32, nvals: i32, vlen: i32) -> i32 {
     finish((|| {
@@ -401,6 +401,6 @@ pub extern "C" fn format_write(flen: i32, nvals: i32, vlen: i32) -> i32 {
         let refs: Vec<_> = vals.iter().map(Value::as_ref).collect();
         let recs = write_formatted(&fmt, &refs).map_err(|x| from_err("values", &x))?;
         let recs: Vec<String> = recs.iter().map(|r| escape(r)).collect();
-        Ok(recs.join("\n").into_bytes())
+        Ok(recs.iter().flat_map(|l| [l.as_str(), "\n"]).collect::<String>().into_bytes())
     })())
 }
