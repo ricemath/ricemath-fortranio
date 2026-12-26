@@ -13,4 +13,17 @@ package body Ricemath_Fortranio.Errors is
         & " (position" & Pos & ")";
    end Fail;
 
+   procedure Fail_Unformatted
+     (Kind      : Tables.Unformatted_Error_Kind;
+      Argument  : String;
+      Reason    : String;
+      Position  : Interfaces.Unsigned_64;
+      Record_No : Natural)
+   is
+   begin
+      raise Fortranio_Error with
+        Tables.Unformatted_Error_Kind'Image (Kind) & ": argument " & Argument & ": " & Reason
+        & " (position" & Interfaces.Unsigned_64'Image (Position) & ", record" & Natural'Image (Record_No) & ")";
+   end Fail_Unformatted;
+
 end Ricemath_Fortranio.Errors;
