@@ -136,4 +136,17 @@ done
 perlcritic --profile perl/.perlcriticrc perl/lib
 RICEMATH_FORTRANIO_LIB="$target_dir/debug/libricemath_fortranio_capi.so" prove -Iperl/lib perl/t
 RUSTDOCFLAGS="-D warnings" nice -n 10 cargo doc --offline --locked -j 2 --no-deps --all-features
+echo "== Ada port"
+command -v gprbuild >/dev/null 2>&1 || { echo "ERROR: required tool gprbuild is not installed"; exit 1; }
+python3 -I tools/gen_ada_tables.py --check
+(
+    cd ada
+    gprbuild -q -p -P tests/ricemath_fortranio_tests.gpr
+    ./bin/replay_numbers_and_format ../tests/data
+    ./bin/errors_numbers_and_format
+    if gprbuild -q -p -P tests/negative.gpr >/dev/null 2>&1; then
+        echo "ada: a source with a warning must fail to build"
+        exit 1
+    fi
+)
 printf '\nGATE GREEN\n'
