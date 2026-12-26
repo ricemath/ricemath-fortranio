@@ -284,13 +284,21 @@ fn parse_delta_table(lines: &[&str], k: usize, first: usize) -> Option<(Table, u
         }
         let mut row = Vec::new();
         let mut at = 0;
+        let mut ok = true;
         while at < l.len() {
             let end = (at + 9).min(l.len());
             let f = l[at..end].trim();
-            row.push(if f.is_empty() { Cell::Blank } else { cell_of(f)? });
+            if f.is_empty() {
+                row.push(Cell::Blank);
+            } else if let Some(c) = cell_of(f) {
+                row.push(c);
+            } else {
+                ok = false;
+                break;
+            }
             at = end;
         }
-        if row.len() != names.len() {
+        if !ok || row.len() != names.len() {
             break;
         }
         rows.push(row);
