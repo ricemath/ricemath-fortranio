@@ -1,0 +1,4 @@
+Plan: new workspace member excel-xll/ (cdylib+rlib) with own XLOPER12 ABI structs, registers RM.FORTRANIO.* via MdCallBack12.
+Functions call the capi exports (and root crate for fixed_columns); errors -> #VALUE!/#NUM!, catch_unwind, LAST_ERROR text function.
+Tests: native harness replays tests/data fixtures through the exported functions; registration table test; coverage test vs README.
+Gate: add xll build/test + x86_64-pc-windows-gnu build; README.md user page.
