@@ -7,10 +7,10 @@ package Ricemath_Fortranio.Unformatted is
    --  Unformatted sequential, direct and stream records, as the Rust module `unformatted` (rules in
    --  spec/unformatted.md). Bytes are in a Byte_Vector, indexed from 0.
 
+   use type Interfaces.Unsigned_8;
    package Byte_Vectors is new Ada.Containers.Vectors (Natural, Interfaces.Unsigned_8);
    subtype Byte_Vector is Byte_Vectors.Vector;
    use type Byte_Vectors.Vector;
-   use type Interfaces.Unsigned_8;
 
    type Endian is (Little, Big);
    type Marker_Size is (Four, Eight);

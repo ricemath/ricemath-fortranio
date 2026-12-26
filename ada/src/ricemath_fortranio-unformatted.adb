@@ -1,3 +1,4 @@
+with Ada.Characters.Handling;
 with Ada.Streams.Stream_IO;
 with Ada.Strings.Unbounded;
 with Ada.Unchecked_Conversion;
@@ -649,7 +650,7 @@ package body Ricemath_Fortranio.Unformatted is
          if Low > High or else not Number (Low + 1, High, Size) then
             Bad ("the item needs a letter and a size, for example i4");
          end if;
-         case Character'Val (Character'Pos (Text (Low)) or 16#20#) is   --  lower case of a letter
+         case Ada.Characters.Handling.To_Lower (Text (Low)) is
             when 'i' => Field := Int_Field;
             when 'r' => Field := Real_Field;
             when 'c' => Field := Complex_Field;
@@ -664,7 +665,7 @@ package body Ricemath_Fortranio.Unformatted is
          then
             Bad ("unknown item or size");
          end if;
-         Result.Append ((Repeat => Natural (Repeat), Field => Field, Size => Natural (Size)));
+         Result.Append (Field_Spec'(Repeat => Natural (Repeat), Field => Field, Size => Natural (Size)));
       end Item;
    begin
       for I in Text'Range loop
