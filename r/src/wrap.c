@@ -377,7 +377,9 @@ SEXP C_read_records(SEXP data, SEXP marker, SEXP endian) {
     memset(&d, 0, sizeof d);
     int32_t st = rm_fortranio_records_new(RAW(data), (size_t)XLENGTH(data), int1(marker), int1(endian), &h, &d);
     if (st != RM_FORTRANIO_OK) FAIL(st, d);
-    SEXP list = PROTECT(Rf_allocVector(VECSXP, 0));
+    PROTECT_INDEX ix;
+    SEXP list = R_NilValue;
+    PROTECT_WITH_INDEX(list, &ix);
     R_xlen_t count = 0, room = 0;
     size_t cap = 1024;
     uint8_t *buf = (uint8_t *)R_alloc(cap, 1);
@@ -392,16 +394,14 @@ SEXP C_read_records(SEXP data, SEXP marker, SEXP endian) {
             continue;
         }
         if (st != RM_FORTRANIO_OK || !has) break;
-        size_t len = needed;
-        SEXP rec = PROTECT(Rf_allocVector(RAWSXP, (R_xlen_t)len));
-        if (len) memcpy(RAW(rec), buf, len);
+        SEXP rec = PROTECT(Rf_allocVector(RAWSXP, (R_xlen_t)needed));
+        if (needed) memcpy(RAW(rec), buf, needed);
         if (count == room) {
             room = room ? room * 2 : 16;
-            SEXP bigger = PROTECT(Rf_allocVector(VECSXP, room));
+            SEXP bigger = Rf_allocVector(VECSXP, room);
+            REPROTECT(bigger, ix);
             for (R_xlen_t k = 0; k < count; k++) SET_VECTOR_ELT(bigger, k, VECTOR_ELT(list, k));
-            UNPROTECT(2);
-            list = PROTECT(bigger);
-            PROTECT(rec);
+            list = bigger;
         }
         SET_VECTOR_ELT(list, count++, rec);
         UNPROTECT(1);
@@ -433,8 +433,9 @@ SEXP C_write_records(SEXP recs, SEXP marker, SEXP endian) {
     size_t needed = 0;
     if (st == RM_FORTRANIO_OK) {
         memset(&d, 0, sizeof d);
-        st = rm_fortranio_writer_bytes(h, NULL, 0, &needed, &d);
-        if (st == RM_FORTRANIO_LENGTH || st == RM_FORTRANIO_NULL_POINTER) st = RM_FORTRANIO_OK;
+        uint8_t one[1];
+        st = rm_fortranio_writer_bytes(h, one, 0, &needed, &d);
+        if (st == RM_FORTRANIO_LENGTH) st = RM_FORTRANIO_OK;
     }
     SEXP out = R_NilValue;
     if (st == RM_FORTRANIO_OK) {
