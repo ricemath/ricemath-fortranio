@@ -14,17 +14,20 @@ A native Ada 2022 port of the number and FORMAT parts of ricemath-fortranio. No 
 - `Ricemath_Fortranio.List` (part 2): `Read_List` (repeat counts, null values, `/`, quoted text, complex values, decimal
   comma) and `Write_List` (`PRINT *` as gfortran 15 writes it). Replayed against `listin.out` and `listout.out`.
 
-## Left out
-The whole port has at most 3000 added lines, so the modules are finished in this order and the rest is named here.
-Numbers, FORMAT and list-directed are complete. Not ported, because of the 3000-line limit (the port is already about
-2900 lines, and each Rust module below is larger than the room left):
-- reading with a FORMAT (`format::read`);
-- namelist (`namelist.rs`, 1493 lines), the next module in the order;
-- unformatted records (`unformatted.rs`, 1832 lines);
-- compare (`compare.rs`, 1325 lines).
+- `Ricemath_Fortranio.Namelist` (part 2): `Parse` (standard and DATCOM dialects, subscripts, components, repeat counts,
+  null values, quoted text, complex values), `Select_Group`, `Get_Real`, `Get_Int`, `Get_Logical`, `Get_Text`,
+  `Get_Complex`, the array getters (`Get_Real_Array` and the like, column-major, lower bounds), `Write` (gfortran form
+  and plain form) and `Check` (findings against a `Schema`). Replayed against `namelist.out` and `namelist_write.out`.
 
-Each follows in a later task, in that order. No earlier module in the order is left incomplete. The fixtures
-`namelist*.out`, `unfmt_*.out` and `compare*` of `tests/data/` are not replayed until their module exists.
+## Complete and not yet ported
+Numbers, FORMAT, list-directed and namelist are complete. Each function of `src/list.rs` and `src/namelist.rs` has an
+Ada function. Not yet ported, with the reason: the whole port has at most 3000 added lines for each child task and 50
+hand-written functions, and the modules are finished one at a time in this order:
+- reading with a FORMAT (`format::read`);
+- unformatted records (`unformatted.rs`, 1832 lines): not yet ported, it is the next module and needs its own task;
+- compare (`compare.rs`, 1325 lines): not yet ported, it follows unformatted.
+
+The fixtures `unfmt_*.out` and `compare*` of `tests/data/` are not replayed until their module exists.
 
 ## Build and test
 ```sh

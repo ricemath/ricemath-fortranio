@@ -1,2 +1,3 @@
 Plan: ada namelist port (ada/src/ricemath_fortranio-namelist.ad[sb]), replay_namelist test, gate step, README, bdd feature/step. Reusing list work from 122382c via git checkout.
 - 2026-12-26T03:31:22Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: ada/README.md, ada/src/ricemath_fortranio-list.adb, ada/src/ricemath_fortranio-list.ads, ada/src/ricemath_fortranio-namelist.ads, ada/tests/ricemath_fortranio_tests.gpr, ada/tests/src/errors_io_modules.adb, ada/tests/src/replay_io_modules.adb, ada/tests/src/replay_list.adb, ada/tests/src/replay_list.ads, docs/worker-notes/demand-1bf9495bf7e240ea9a0bccf68dc182a6.md.
+namelist ada port done, replay+errors pass, gate step added; next: rust test for README/API, run gate
