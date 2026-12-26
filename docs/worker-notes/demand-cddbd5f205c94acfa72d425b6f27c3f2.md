@@ -5,3 +5,4 @@ Using Ada.Numerics.Big_Numbers for exact digits. FORMAT read deferred if line bu
 - wrote generator, gprs; next number.adb, format.adb, tests
 - 2026-12-26T00:40:09Z launcher: no commit for 60 s; 212 s elapsed. Files changed so far: ada/.gitignore, ada/alire.toml, ada/ricemath_fortranio.gpr, ada/src/ricemath_fortranio-errors.adb, ada/src/ricemath_fortranio-errors.ads, ada/src/ricemath_fortranio-number.ads, ada/src/ricemath_fortranio-tables.ads, ada/src/ricemath_fortranio.ads, ada/switches.gpr, ada/tests/negative.gpr, ada/tests/negative/unused_variable.adb, ada/tests/ricemath_fortranio_tests.gpr.
 - number.adb compiles; writing format.adb (parse, image, write)
+- all Ada units compile; errors test passes; debugging replay mismatches

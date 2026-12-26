@@ -474,8 +474,6 @@ package body Ricemath_Fortranio.Format is
    function Right (S : String; W : Natural) return String is
      (if S'Length >= W then S else [1 .. W - S'Length => ' '] & S);
 
-   function Digits_Str (D : String) return String is (D);
-
    function Format_U (V : Unsigned_64; Radix : Positive) return String is
       Chars : constant String := "0123456789ABCDEF";
       T     : Unsigned_64 := V;
@@ -772,7 +770,6 @@ package body Ricemath_Fortranio.Format is
                declare
                   Sci : constant Long_Long_Integer := E10 - 1;
                begin
-                  Intd := Sci - (Sci - (Sci mod 3)) + 0;
                   Intd := Sci mod 3 + 1;
                   N := To_Unbounded_String (String'[1 .. Natural (Di + Intd) => '0']);
                   Replace_Element (N, 1, '1');
