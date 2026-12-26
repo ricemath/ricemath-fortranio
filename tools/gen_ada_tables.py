@@ -2,6 +2,7 @@
 
 Usage: python3 -I tools/gen_ada_tables.py [--check]
 """
+
 import os
 import re
 import sys
@@ -36,7 +37,9 @@ def build():
         f"   Max_Depth  : constant := {depth.group(1)};",
         f"   Max_Number : constant := {number.group(1)};",
         "",
-        "   Rounding_Modes : constant String := \"" + "".join(n[1] for n in names) + "\";",
+        '   Rounding_Modes : constant String := "'
+        + "".join(n[1] for n in names)
+        + '";',
         "",
         "end Ricemath_Fortranio.Tables;",
         "",
@@ -47,9 +50,13 @@ def build():
 def main():
     text = build()
     if "--check" in sys.argv:
-        have = read("ada/src/ricemath_fortranio-tables.ads") if Path(OUT).exists() else ""
+        have = (
+            read("ada/src/ricemath_fortranio-tables.ads") if Path(OUT).exists() else ""
+        )
         if have != text:
-            sys.exit("ada tables differ from the spec: run python3 -I tools/gen_ada_tables.py")
+            sys.exit(
+                "ada tables differ from the spec: run python3 -I tools/gen_ada_tables.py"
+            )
         print("ada tables match the spec")
         return
     with open(OUT, "w", encoding="utf-8") as handle:
