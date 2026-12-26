@@ -312,9 +312,13 @@ impl DatcomDeck {
             for item in &case.items {
                 match item {
                     Item::Control(c) => {
-                        out.push_str(&c.keyword);
-                        if !c.arg.is_empty() {
+                        if c.keyword != "NACA" {
+                            out.push_str(&c.keyword);
+                        }
+                        if !c.arg.is_empty() && c.keyword != "NACA" {
                             out.push(' ');
+                        }
+                        if !c.arg.is_empty() {
                             out.push_str(&c.arg);
                         }
                         out.push('\n');
