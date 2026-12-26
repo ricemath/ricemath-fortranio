@@ -23,7 +23,7 @@ The crate has no dependency and works without `std`. Add the feature `std` to re
 `docs/pages/` list each function with its limits and errors, and show worked examples.
 
 <!-- bibliography:begin -->
-Sources: 78 of 86 public functions show a complete source and method; the others are listed as gaps. See [the bibliography](docs/pages/bibliography.md).
+Sources: 90 of 98 public functions show a complete source and method; the others are listed as gaps. See [the bibliography](docs/pages/bibliography.md).
 <!-- bibliography:end -->
 
 Licensed under MIT OR Apache-2.0, at your option; see LICENSE-MIT and LICENSE-APACHE.

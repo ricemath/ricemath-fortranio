@@ -58,3 +58,6 @@ Rows above with the Fortran standard text and `read: none` stay `none`: a paid s
 | Stream access writes the bytes of values with no record marker | output of `tests/oracle/capture.f90` compiled with gfortran 15.2 | missing | direct (program output only; no library source) |
 | Rules of the Fortran 2003 module (generic interfaces, `transfer`, assumed-shape arrays, SAVE) | the Fortran standard text, rule names: generic interface, intrinsic TRANSFER, assumed-shape array | missing | none |
 | Replay and reduce: comparing values and choosing calls | rules of this repository (spec/rmcase.md, docs/methods/capture.md) | missing | none |
+| Groups, names with subscripts and components, values, repeat counts, null values, `get_array` order and errors | output of `tests/oracle/namelist.f90` compiled with gfortran 15.2 (data in tests/data/namelist.out) | missing | direct (program output only; no library source) |
+| NAMELIST output: widths, repeat counts, quotes | output of `tests/oracle/namelist_write.f90` compiled with gfortran 15.2 (data in tests/data/namelist_write.out) | missing | direct (program output only; no library source) |
+| Group end forms `$end`, `&end`; DATCOM `$NAME ... $` cards; schema check and edit distance | rules of this repository (spec/namelist.md), the Fortran standard text rule name: namelist group | missing | none |
