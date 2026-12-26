@@ -24,19 +24,56 @@ from ._lib import (
     CValue,
     FortranioError,
     FortranioOverflowError,
-    call_bytes_buffer,
     call_text_buffer,
     get_lib,
     raise_for_status,
 )
 
 FortranValue = int | float | complex | bool | str
-_HandleT = TypeVar("_HandleT")
+_HandleT = TypeVar("_HandleT", bound="_CHandle")
 
 _MAX_LAYOUT_ITEMS = 1024
 _MAX_REPEAT = 1_000_000
 _RMCASE_TAG = b"CALL"
 _MAX_NAME = 256
+_BLANKS_MAP: dict[str, int] = {"null": 0, "BN": 0, "bn": 0, "zero": 1, "BZ": 1, "bz": 1}
+_ENDIAN_MAP: dict[str, int] = {"little": 0, "<": 0, "big": 1, ">": 1}
+_INT_BOUNDS: dict[int, tuple[int, int]] = {
+    RM_FORTRANIO_KIND_INT4: (-2147483648, 2147483647),
+    RM_FORTRANIO_KIND_INT8: (-9223372036854775808, 9223372036854775807),
+}
+
+
+class _CHandle:
+    """Base class for C-backed handles with deterministic close and context manager support."""
+
+    _free_fn_name: str = ""
+    _handle_arg: str = "handle"
+    _handle: ctypes.c_void_p | None = None
+
+    def close(self) -> None:
+        """Free the underlying C handle."""
+        if self._handle is not None:
+            getattr(get_lib(), self._free_fn_name)(self._handle)
+            self._handle = None
+
+    def __enter__(self: _HandleT) -> _HandleT:  # noqa: PYI019
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        self.close()
+
+    def __del__(self) -> None:
+        if getattr(self, "_handle", None) is not None:
+            with contextlib.suppress(Exception):
+                self.close()
+
+    def _ptr(self) -> ctypes.c_void_p:
+        if self._handle is None:
+            raise FortranioError(
+                "invalid_input", self._handle_arg, f"{type(self).__name__} handle is closed"
+            )
+        return self._handle
 
 
 @dataclass(frozen=True)
@@ -77,63 +114,40 @@ def _check_nonneg_int(val: int, name: str) -> int:
     return val
 
 
-def _blanks_flag(blanks: str) -> int:
-    if blanks in ("null", "BN", "bn"):
-        return 0
-    if blanks in ("zero", "BZ", "bz"):
-        return 1
-    raise FortranioError("invalid_input", "blanks", "blanks must be 'null' or 'zero'")
-
-
-def _endian_flag(endian: str) -> int:
-    if endian in ("little", "<"):
-        return 0
-    if endian in ("big", ">"):
-        return 1
-    raise FortranioError("invalid_input", "endian", "endian must be 'little' or 'big'")
-
-
-def _parse_kind(spec: str, index: int) -> tuple[int, int]:
-    """Parse a kind specifier such as ``'i4'``, ``'r8'``, ``'c8'``, ``'l'``, ``'a'``, ``'a8'``."""
-    if not isinstance(spec, str) or not spec:
-        raise FortranioError("invalid_input", "kinds", f"invalid kind at index {index}")
-    low = spec.lower()
-    mapping = {
-        "i4": RM_FORTRANIO_KIND_INT4,
-        "i8": RM_FORTRANIO_KIND_INT8,
-        "r4": RM_FORTRANIO_KIND_REAL4,
-        "r8": RM_FORTRANIO_KIND_REAL8,
-        "c4": RM_FORTRANIO_KIND_COMPLEX4,
-        "c8": RM_FORTRANIO_KIND_COMPLEX8,
-        "l": RM_FORTRANIO_KIND_LOGICAL,
-    }
-    if low in mapping:
-        return mapping[low], 0
-    if low == "a":
-        return RM_FORTRANIO_KIND_TEXT, 0
-    if low.startswith("a") and low[1:].isdigit():
-        return RM_FORTRANIO_KIND_TEXT, int(low[1:])
-    raise FortranioError("invalid_input", "kinds", f"unknown kind {spec!r} at index {index}")
-
-
-def _infer_kind(val: Any, index: int) -> str:
-    if isinstance(val, bool):
-        return "l"
-    if isinstance(val, int):
-        if -2147483648 <= val <= 2147483647:
-            return "i4"
-        return "i8"
-    if isinstance(val, float):
-        return "r8"
-    if isinstance(val, complex):
-        return "c8"
-    if isinstance(val, str):
-        return "a"
-    raise FortranioError(
-        "invalid_input",
-        "values",
-        f"unsupported value type {type(val).__name__} at index {index}",
-    )
+def _pack_one(cv: CValue, val: Any, code: int, idx: int, keepalive: list[Any]) -> None:
+    cv.kind = code
+    if code in _INT_BOUNDS:
+        if isinstance(val, bool) or not isinstance(val, int):
+            raise FortranioError("invalid_input", "values", f"expected int at index {idx}")
+        lo, hi = _INT_BOUNDS[code]
+        if not (lo <= val <= hi):
+            raise FortranioOverflowError("overflow", "values", f"integer out of range at {idx}")
+        cv.i = val
+        return
+    if code in (RM_FORTRANIO_KIND_REAL4, RM_FORTRANIO_KIND_REAL8):
+        if isinstance(val, bool) or not isinstance(val, (int, float)):
+            raise FortranioError("invalid_input", "values", f"expected float at index {idx}")
+        cv.re = float(val)
+        return
+    if code in (RM_FORTRANIO_KIND_COMPLEX4, RM_FORTRANIO_KIND_COMPLEX8):
+        z = complex(*val) if isinstance(val, (tuple, list)) and len(val) == 2 else val
+        if not isinstance(z, complex):
+            raise FortranioError("invalid_input", "values", f"expected complex at index {idx}")
+        cv.re, cv.im = z.real, z.imag
+        return
+    if code == RM_FORTRANIO_KIND_LOGICAL:
+        if not isinstance(val, bool):
+            raise FortranioError("invalid_input", "values", f"expected bool at index {idx}")
+        cv.i = 1 if val else 0
+        return
+    if not isinstance(val, str):
+        raise FortranioError("invalid_input", "values", f"expected str at index {idx}")
+    raw = val.encode("utf-8")
+    buf = ctypes.create_string_buffer(raw, len(raw)) if raw else None
+    if buf is not None:
+        keepalive.append(buf)
+    cv.text = ctypes.addressof(buf) if buf is not None else None
+    cv.text_len = len(raw)
 
 
 def _pack_values(
@@ -145,48 +159,30 @@ def _pack_values(
         raise FortranioError("length", "kinds", "kinds and values must have the same length")
     arr = (CValue * n)()
     keepalive: list[Any] = []
+    type_codes: dict[type, int] = {
+        bool: RM_FORTRANIO_KIND_LOGICAL,
+        float: RM_FORTRANIO_KIND_REAL8,
+        complex: RM_FORTRANIO_KIND_COMPLEX8,
+        str: RM_FORTRANIO_KIND_TEXT,
+    }
     for idx, val in enumerate(values):
-        kspec = kinds[idx] if kinds is not None else _infer_kind(val, idx)
-        code, _ = _parse_kind(kspec, idx)
-        cv = arr[idx]
-        cv.kind = code
-        if code in (RM_FORTRANIO_KIND_INT4, RM_FORTRANIO_KIND_INT8):
-            if isinstance(val, bool) or not isinstance(val, int):
-                raise FortranioError("invalid_input", "values", f"expected int at index {idx}")
-            if code == RM_FORTRANIO_KIND_INT4 and not (-2147483648 <= val <= 2147483647):
-                raise FortranioOverflowError("overflow", "values", f"int4 out of range at {idx}")
-            if not (-9223372036854775808 <= val <= 9223372036854775807):
-                raise FortranioOverflowError("overflow", "values", f"int8 out of range at {idx}")
-            cv.i = val
-        elif code in (RM_FORTRANIO_KIND_REAL4, RM_FORTRANIO_KIND_REAL8):
-            if isinstance(val, bool) or not isinstance(val, (int, float)):
-                raise FortranioError("invalid_input", "values", f"expected float at index {idx}")
-            cv.re = float(val)
-        elif code in (RM_FORTRANIO_KIND_COMPLEX4, RM_FORTRANIO_KIND_COMPLEX8):
-            if isinstance(val, complex):
-                cv.re = val.real
-                cv.im = val.imag
-            elif isinstance(val, (tuple, list)) and len(val) == 2:
-                cv.re = float(val[0])
-                cv.im = float(val[1])
-            else:
-                raise FortranioError("invalid_input", "values", f"expected complex at index {idx}")
-        elif code == RM_FORTRANIO_KIND_LOGICAL:
-            if not isinstance(val, bool):
-                raise FortranioError("invalid_input", "values", f"expected bool at index {idx}")
-            cv.i = 1 if val else 0
+        if kinds is not None:
+            code, _ = _parse_kind(kinds[idx], idx)
+        elif isinstance(val, int) and not isinstance(val, bool):
+            code = (
+                RM_FORTRANIO_KIND_INT4
+                if -2147483648 <= val <= 2147483647
+                else RM_FORTRANIO_KIND_INT8
+            )
+        elif type(val) in type_codes:
+            code = type_codes[type(val)]
         else:
-            if not isinstance(val, str):
-                raise FortranioError("invalid_input", "values", f"expected str at index {idx}")
-            raw = val.encode("utf-8")
-            if raw:
-                buf = ctypes.create_string_buffer(raw, len(raw))
-                keepalive.append(buf)
-                cv.text = ctypes.addressof(buf)
-                cv.text_len = len(raw)
-            else:
-                cv.text = None
-                cv.text_len = 0
+            raise FortranioError(
+                "invalid_input",
+                "values",
+                f"unsupported value type {type(val).__name__} at index {idx}",
+            )
+        _pack_one(arr[idx], val, code, idx, keepalive)
     return arr, keepalive
 
 
@@ -304,6 +300,33 @@ def fixed_columns(line: str, widths: Sequence[int], tabs: bool = False) -> list[
 # ---- number readers and digit formatters ----
 
 
+def _parse_real(
+    text: str,
+    f32: bool,
+    field: tuple[int, int, int, str] | None = None,
+) -> float:
+    raw = _encode_text(text, "text")
+    lib = get_lib()
+    out: ctypes.c_float | ctypes.c_double = ctypes.c_float(0.0) if f32 else ctypes.c_double(0.0)
+    detail = CDetail()
+    if field is None:
+        fn = lib.rm_fortranio_parse_real_free_f32 if f32 else lib.rm_fortranio_parse_real_free
+        status = fn(raw, len(raw), ctypes.byref(out), ctypes.byref(detail))
+    else:
+        w, d, scale, blanks = field
+        w_i = _check_nonneg_int(w, "w")
+        d_i = _check_nonneg_int(d, "d")
+        b_flag = _BLANKS_MAP.get(blanks)
+        if b_flag is None:
+            raise FortranioError("invalid_input", "blanks", "blanks must be 'null' or 'zero'")
+        fn = lib.rm_fortranio_parse_real_field_f32 if f32 else lib.rm_fortranio_parse_real_field
+        status = fn(
+            raw, len(raw), w_i, d_i, scale, b_flag, ctypes.byref(out), ctypes.byref(detail)
+        )
+    raise_for_status(status, detail, "text")
+    return float(out.value)
+
+
 def parse_real_free(text: str) -> float:
     """Read a real number in Fortran list-directed form (IEEE 754 binary64).
 
@@ -313,15 +336,7 @@ def parse_real_free(text: str) -> float:
         >>> parse_real_free("1.5D-3")
         0.0015
     """
-    raw = _encode_text(text, "text")
-    lib = get_lib()
-    out = ctypes.c_double(0.0)
-    detail = CDetail()
-    status = lib.rm_fortranio_parse_real_free(
-        raw, len(raw), ctypes.byref(out), ctypes.byref(detail)
-    )
-    raise_for_status(status, detail, "text")
-    return float(out.value)
+    return _parse_real(text, f32=False)
 
 
 def parse_real_free_f32(text: str) -> float:
@@ -333,15 +348,7 @@ def parse_real_free_f32(text: str) -> float:
         >>> parse_real_free_f32("1.5e2")
         150.0
     """
-    raw = _encode_text(text, "text")
-    lib = get_lib()
-    out = ctypes.c_float(0.0)
-    detail = CDetail()
-    status = lib.rm_fortranio_parse_real_free_f32(
-        raw, len(raw), ctypes.byref(out), ctypes.byref(detail)
-    )
-    raise_for_status(status, detail, "text")
-    return float(out.value)
+    return _parse_real(text, f32=True)
 
 
 def parse_real_field(
@@ -360,18 +367,7 @@ def parse_real_field(
         >>> parse_real_field("1234", 4, 2)
         12.34
     """
-    raw = _encode_text(text, "text")
-    w_i = _check_nonneg_int(w, "w")
-    d_i = _check_nonneg_int(d, "d")
-    b_flag = _blanks_flag(blanks)
-    lib = get_lib()
-    out = ctypes.c_double(0.0)
-    detail = CDetail()
-    status = lib.rm_fortranio_parse_real_field(
-        raw, len(raw), w_i, d_i, int(scale), b_flag, ctypes.byref(out), ctypes.byref(detail)
-    )
-    raise_for_status(status, detail, "text")
-    return float(out.value)
+    return _parse_real(text, f32=False, field=(w, d, scale, blanks))
 
 
 def parse_real_field_f32(
@@ -390,18 +386,7 @@ def parse_real_field_f32(
         >>> parse_real_field_f32("12.5", 4, 0)
         12.5
     """
-    raw = _encode_text(text, "text")
-    w_i = _check_nonneg_int(w, "w")
-    d_i = _check_nonneg_int(d, "d")
-    b_flag = _blanks_flag(blanks)
-    lib = get_lib()
-    out = ctypes.c_float(0.0)
-    detail = CDetail()
-    status = lib.rm_fortranio_parse_real_field_f32(
-        raw, len(raw), w_i, d_i, int(scale), b_flag, ctypes.byref(out), ctypes.byref(detail)
-    )
-    raise_for_status(status, detail, "text")
-    return float(out.value)
+    return _parse_real(text, f32=True, field=(w, d, scale, blanks))
 
 
 def parse_int_field(text: str, w: int, blanks: str = "null") -> int:
@@ -415,7 +400,9 @@ def parse_int_field(text: str, w: int, blanks: str = "null") -> int:
     """
     raw = _encode_text(text, "text")
     w_i = _check_nonneg_int(w, "w")
-    b_flag = _blanks_flag(blanks)
+    b_flag = _BLANKS_MAP.get(blanks)
+    if b_flag is None:
+        raise FortranioError("invalid_input", "blanks", "blanks must be 'null' or 'zero'")
     lib = get_lib()
     out = ctypes.c_int64(0)
     detail = CDetail()
@@ -438,7 +425,9 @@ def parse_radix_field(text: str, w: int, radix: int, blanks: str = "null") -> in
     raw = _encode_text(text, "text")
     w_i = _check_nonneg_int(w, "w")
     r_i = _check_nonneg_int(radix, "radix")
-    b_flag = _blanks_flag(blanks)
+    b_flag = _BLANKS_MAP.get(blanks)
+    if b_flag is None:
+        raise FortranioError("invalid_input", "blanks", "blanks must be 'null' or 'zero'")
     lib = get_lib()
     out = ctypes.c_uint64(0)
     detail = CDetail()
@@ -483,7 +472,7 @@ def digits_fixed(x: float, d: int) -> str:
     lib = get_lib()
     return call_text_buffer(
         lambda out, cap, needed, detail: lib.rm_fortranio_digits_fixed(
-            float(x), d_i, out, cap, ctypes.byref(needed), ctypes.byref(detail)
+            x, d_i, out, cap, ctypes.byref(needed), ctypes.byref(detail)
         ),
         initial_cap=max(64, d_i + 40),
         default_name="x",
@@ -504,7 +493,7 @@ def digits_exp(x: float, n: int) -> tuple[str, int]:
     exp = ctypes.c_int32(0)
     digits = call_text_buffer(
         lambda out, cap, needed, detail: lib.rm_fortranio_digits_exp(
-            float(x), n_i, out, cap, ctypes.byref(needed), ctypes.byref(exp), ctypes.byref(detail)
+            x, n_i, out, cap, ctypes.byref(needed), ctypes.byref(exp), ctypes.byref(detail)
         ),
         initial_cap=max(64, n_i + 16),
         default_name="x",
@@ -515,11 +504,14 @@ def digits_exp(x: float, n: int) -> tuple[str, int]:
 # ---- FORMAT ----
 
 
-class Format:
+class Format(_CHandle):
     """Compiled Fortran FORMAT handle backed by ``rm_fortranio_format``.
 
     Can be used as a context manager to release the C handle deterministically.
     """
+
+    _free_fn_name = "rm_fortranio_format_free"
+    _handle_arg = "format"
 
     def __init__(self, text: str) -> None:
         raw = _encode_text(text, "text")
@@ -530,30 +522,7 @@ class Format:
             raw, len(raw), ctypes.byref(handle), ctypes.byref(detail)
         )
         raise_for_status(status, detail, "format")
-        self._handle: ctypes.c_void_p | None = handle
-        self._text = text
-
-    def close(self) -> None:
-        """Free the underlying C handle."""
-        if self._handle is not None:
-            get_lib().rm_fortranio_format_free(self._handle)
-            self._handle = None
-
-    def __enter__(self: _HandleT) -> _HandleT:  # noqa: PYI019
-        return self
-
-    def __exit__(self, *_exc: object) -> None:
-        self.close()
-
-    def __del__(self) -> None:
-        if getattr(self, "_handle", None) is not None:
-            with contextlib.suppress(Exception):
-                self.close()
-
-    def _ptr(self) -> ctypes.c_void_p:
-        if self._handle is None:
-            raise FortranioError("invalid_input", "format", "Format handle is closed")
-        return self._handle
+        self._handle = handle
 
     def read(self, records: Sequence[str], kinds: Sequence[str]) -> list[FortranValue]:
         """Read typed values from ``records`` using this FORMAT."""
@@ -587,12 +556,6 @@ class Format:
         return text[:-1].split("\n")
 
 
-def _as_format(format: str | Format) -> tuple[Format, bool]:
-    if isinstance(format, Format):
-        return format, False
-    return Format(format), True
-
-
 def read_formatted(
     format: str | Format,
     records: Sequence[str],
@@ -606,12 +569,10 @@ def read_formatted(
         >>> read_formatted("(F6.2/F5.0)", ["1234", "12+3"], ["r8", "r8"])
         [12.34, 12000.0]
     """
-    fmt, owned = _as_format(format)
-    try:
+    if isinstance(format, Format):
+        return format.read(records, kinds)
+    with Format(format) as fmt:
         return fmt.read(records, kinds)
-    finally:
-        if owned:
-            fmt.close()
 
 
 def read_formatted_with(
@@ -650,12 +611,10 @@ def write_formatted(
         >>> write_formatted("(I5,F8.3)", [42, 3.14159], ["i4", "r8"])
         ['   42   3.142']
     """
-    fmt, owned = _as_format(format)
-    try:
+    if isinstance(format, Format):
+        return format.write(values, kinds)
+    with Format(format) as fmt:
         return fmt.write(values, kinds)
-    finally:
-        if owned:
-            fmt.close()
 
 
 def write_formatted_to(
@@ -786,48 +745,34 @@ def write_list(
 # ---- unformatted records ----
 
 
-class Records:
+class Records(_CHandle):
     """Sequential Fortran unformatted record reader backed by ``rm_fortranio_records``.
 
     Handles 4-byte and 8-byte record markers, little- and big-endian byte orders, and gfortran
     subrecords transparently.
     """
 
+    _free_fn_name = "rm_fortranio_records_free"
+
     def __init__(self, data: bytes, marker: int = 4, endian: str = "little") -> None:
         if not isinstance(data, (bytes, bytearray, memoryview)):
             raise FortranioError("invalid_input", "data", "data must be bytes-like")
-        raw = bytes(data)
-        e_flag = _endian_flag(endian)
+        raw = data if isinstance(data, bytes) else bytes(data)
+        e_flag = _ENDIAN_MAP.get(endian)
+        if e_flag is None:
+            raise FortranioError("invalid_input", "endian", "endian must be 'little' or 'big'")
         buf = (ctypes.c_uint8 * len(raw)).from_buffer_copy(raw) if raw else None
         handle = ctypes.c_void_p(0)
         detail = CDetail()
         status = get_lib().rm_fortranio_records_new(
-            buf, len(raw), int(marker), e_flag, ctypes.byref(handle), ctypes.byref(detail)
+            buf, len(raw), marker, e_flag, ctypes.byref(handle), ctypes.byref(detail)
         )
         raise_for_status(status, detail, "data")
-        self._handle: ctypes.c_void_p | None = handle
-
-    def close(self) -> None:
-        """Free the underlying C reader handle."""
-        if self._handle is not None:
-            get_lib().rm_fortranio_records_free(self._handle)
-            self._handle = None
-
-    def __enter__(self: _HandleT) -> _HandleT:  # noqa: PYI019
-        return self
-
-    def __exit__(self, *_exc: object) -> None:
-        self.close()
-
-    def __del__(self) -> None:
-        if getattr(self, "_handle", None) is not None:
-            with contextlib.suppress(Exception):
-                self.close()
+        self._handle = handle
 
     def next_record(self) -> bytes | None:
         """Read and return the next record as ``bytes``, or ``None`` at end of data."""
-        if self._handle is None:
-            raise FortranioError("invalid_input", "handle", "Records reader is closed")
+        ptr = self._ptr()
         lib = get_lib()
         cap = 256
         buf = (ctypes.c_uint8 * cap)()
@@ -835,7 +780,7 @@ class Records:
         has_rec = ctypes.c_int32(0)
         detail = CDetail()
         status = lib.rm_fortranio_records_next(
-            self._handle,
+            ptr,
             buf,
             cap,
             ctypes.byref(needed),
@@ -847,7 +792,7 @@ class Records:
             buf = (ctypes.c_uint8 * cap)()
             detail = CDetail()
             status = lib.rm_fortranio_records_next(
-                self._handle,
+                ptr,
                 buf,
                 cap,
                 ctypes.byref(needed),
@@ -881,67 +826,55 @@ def iter_records(data: bytes, marker: int = 4, endian: str = "little") -> Iterat
         [b'hi', b'1234']
     """
     with Records(data, marker=marker, endian=endian) as reader:
-        while True:
-            rec = reader.next_record()
-            if rec is None:
-                break
-            yield rec
+        yield from reader
 
 
-class RecordWriter:
+class RecordWriter(_CHandle):
     """Sequential Fortran unformatted record writer backed by ``rm_fortranio_writer``."""
 
+    _free_fn_name = "rm_fortranio_writer_free"
+
     def __init__(self, marker: int = 4, endian: str = "little") -> None:
-        e_flag = _endian_flag(endian)
+        e_flag = _ENDIAN_MAP.get(endian)
+        if e_flag is None:
+            raise FortranioError("invalid_input", "endian", "endian must be 'little' or 'big'")
         handle = ctypes.c_void_p(0)
         detail = CDetail()
         status = get_lib().rm_fortranio_writer_new(
-            int(marker), e_flag, ctypes.byref(handle), ctypes.byref(detail)
+            marker, e_flag, ctypes.byref(handle), ctypes.byref(detail)
         )
         raise_for_status(status, detail, "marker")
-        self._handle: ctypes.c_void_p | None = handle
-
-    def close(self) -> None:
-        """Free the underlying C writer handle."""
-        if self._handle is not None:
-            get_lib().rm_fortranio_writer_free(self._handle)
-            self._handle = None
-
-    def __enter__(self: _HandleT) -> _HandleT:  # noqa: PYI019
-        return self
-
-    def __exit__(self, *_exc: object) -> None:
-        self.close()
-
-    def __del__(self) -> None:
-        if getattr(self, "_handle", None) is not None:
-            with contextlib.suppress(Exception):
-                self.close()
+        self._handle = handle
 
     def write_record(self, data: bytes) -> None:
         """Append one logical record of ``bytes``."""
-        if self._handle is None:
-            raise FortranioError("invalid_input", "handle", "RecordWriter is closed")
-        raw = bytes(data)
+        ptr = self._ptr()
+        raw = data if isinstance(data, bytes) else bytes(data)
         buf = (ctypes.c_uint8 * len(raw)).from_buffer_copy(raw) if raw else None
         detail = CDetail()
-        status = get_lib().rm_fortranio_writer_write(
-            self._handle, buf, len(raw), ctypes.byref(detail)
-        )
+        status = get_lib().rm_fortranio_writer_write(ptr, buf, len(raw), ctypes.byref(detail))
         raise_for_status(status, detail, "data")
 
     def to_bytes(self) -> bytes:
         """Return all sequential unformatted file bytes written so far."""
-        if self._handle is None:
-            raise FortranioError("invalid_input", "handle", "RecordWriter is closed")
+        ptr = self._ptr()
         lib = get_lib()
-        return call_bytes_buffer(
-            lambda out, cap, needed, detail: lib.rm_fortranio_writer_bytes(
-                self._handle, out, cap, ctypes.byref(needed), ctypes.byref(detail)
-            ),
-            initial_cap=256,
-            default_name="handle",
+        cap = 256
+        buf = (ctypes.c_uint8 * cap)()
+        needed = ctypes.c_size_t(0)
+        detail = CDetail()
+        status = lib.rm_fortranio_writer_bytes(
+            ptr, buf, cap, ctypes.byref(needed), ctypes.byref(detail)
         )
+        if status == RM_FORTRANIO_LENGTH and needed.value > cap:
+            cap = needed.value
+            buf = (ctypes.c_uint8 * cap)()
+            detail = CDetail()
+            status = lib.rm_fortranio_writer_bytes(
+                ptr, buf, cap, ctypes.byref(needed), ctypes.byref(detail)
+            )
+        raise_for_status(status, detail, "handle")
+        return bytes(buf[: needed.value])
 
 
 def write_records(
@@ -1010,7 +943,7 @@ def detect_layout(first: bytes, file_len: int | None = None) -> list[tuple[int, 
     """
     if not isinstance(first, (bytes, bytearray, memoryview)):
         raise FortranioError("invalid_input", "first", "first must be bytes-like")
-    raw = bytes(first)
+    raw = first if isinstance(first, bytes) else bytes(first)
     total = len(raw) if file_len is None else _check_nonneg_int(file_len, "file_len")
     candidates = ((4, "little"), (8, "little"), (4, "big"), (8, "big"))
     return [
@@ -1097,8 +1030,8 @@ def _make_compare_options(
         n_eq = bool(opts.get("nan_equal", n_eq))
         e_blk = bool(opts.get("exact_blanks", e_blk))
     return CCompareOptions(
-        abs_tol=float(a_tol),
-        rel_tol=float(r_tol),
+        abs_tol=a_tol,
+        rel_tol=r_tol,
         printed_digits=1 if p_dig else 0,
         nan_equal=1 if n_eq else 0,
         exact_blanks=1 if e_blk else 0,
@@ -1148,6 +1081,49 @@ def compare_text(
     return CompareReport(ok=bool(equal.value), text=text)
 
 
+def _compare_arrays(
+    a: Sequence[float],
+    b: Sequence[float],
+    shape: Sequence[int],
+    opts: dict[str, Any] | None,
+    abs_tol: float,
+    rel_tol: float,
+    printed_digits: bool,
+    nan_equal: bool,
+    f32: bool,
+) -> CompareReport:
+    if len(a) != len(b):
+        raise FortranioError("length", "b", "arrays a and b must have the same length")
+    n = len(a)
+    ndim = len(shape)
+    ctype = ctypes.c_float if f32 else ctypes.c_double
+    ca = (ctype * n)(*a) if n > 0 else None
+    cb = (ctype * n)(*b) if n > 0 else None
+    cshape = (ctypes.c_size_t * ndim)(*(_check_nonneg_int(s, "shape") for s in shape)) if ndim > 0 else None
+    c_opts = _make_compare_options(opts, abs_tol, rel_tol, printed_digits, nan_equal, False)
+    equal = ctypes.c_int32(0)
+    lib = get_lib()
+    fn = lib.rm_fortranio_compare_arrays_f32 if f32 else lib.rm_fortranio_compare_arrays
+    text = call_text_buffer(
+        lambda out, cap, needed, detail: fn(
+            ca,
+            cb,
+            n,
+            cshape,
+            ndim,
+            ctypes.byref(c_opts),
+            out,
+            cap,
+            ctypes.byref(needed),
+            ctypes.byref(equal),
+            ctypes.byref(detail),
+        ),
+        initial_cap=256,
+        default_name="shape",
+    )
+    return CompareReport(ok=bool(equal.value), text=text)
+
+
 def compare_arrays(
     a: Sequence[float],
     b: Sequence[float],
@@ -1167,34 +1143,7 @@ def compare_arrays(
         >>> compare_arrays([1.0, 2.0], [1.0, 2.0001], [2], abs_tol=1e-3).ok
         True
     """
-    if len(a) != len(b):
-        raise FortranioError("length", "b", "arrays a and b must have the same length")
-    n = len(a)
-    ndim = len(shape)
-    ca = (ctypes.c_double * n)(*(float(x) for x in a)) if n > 0 else None
-    cb = (ctypes.c_double * n)(*(float(x) for x in b)) if n > 0 else None
-    cshape = (ctypes.c_size_t * ndim)(*(_check_nonneg_int(s, "shape") for s in shape)) if ndim > 0 else None
-    c_opts = _make_compare_options(opts, abs_tol, rel_tol, printed_digits, nan_equal, False)
-    equal = ctypes.c_int32(0)
-    lib = get_lib()
-    text = call_text_buffer(
-        lambda out, cap, needed, detail: lib.rm_fortranio_compare_arrays(
-            ca,
-            cb,
-            n,
-            cshape,
-            ndim,
-            ctypes.byref(c_opts),
-            out,
-            cap,
-            ctypes.byref(needed),
-            ctypes.byref(equal),
-            ctypes.byref(detail),
-        ),
-        initial_cap=256,
-        default_name="shape",
-    )
-    return CompareReport(ok=bool(equal.value), text=text)
+    return _compare_arrays(a, b, shape, opts, abs_tol, rel_tol, printed_digits, nan_equal, f32=False)
 
 
 def compare_arrays_f32(
@@ -1216,34 +1165,7 @@ def compare_arrays_f32(
         >>> compare_arrays_f32([1.0, 2.0], [1.0, 2.0], [2]).ok
         True
     """
-    if len(a) != len(b):
-        raise FortranioError("length", "b", "arrays a and b must have the same length")
-    n = len(a)
-    ndim = len(shape)
-    ca = (ctypes.c_float * n)(*(float(x) for x in a)) if n > 0 else None
-    cb = (ctypes.c_float * n)(*(float(x) for x in b)) if n > 0 else None
-    cshape = (ctypes.c_size_t * ndim)(*(_check_nonneg_int(s, "shape") for s in shape)) if ndim > 0 else None
-    c_opts = _make_compare_options(opts, abs_tol, rel_tol, printed_digits, nan_equal, False)
-    equal = ctypes.c_int32(0)
-    lib = get_lib()
-    text = call_text_buffer(
-        lambda out, cap, needed, detail: lib.rm_fortranio_compare_arrays_f32(
-            ca,
-            cb,
-            n,
-            cshape,
-            ndim,
-            ctypes.byref(c_opts),
-            out,
-            cap,
-            ctypes.byref(needed),
-            ctypes.byref(equal),
-            ctypes.byref(detail),
-        ),
-        initial_cap=256,
-        default_name="shape",
-    )
-    return CompareReport(ok=bool(equal.value), text=text)
+    return _compare_arrays(a, b, shape, opts, abs_tol, rel_tol, printed_digits, nan_equal, f32=True)
 
 
 # ---- capture and replay ----
@@ -1260,7 +1182,7 @@ def replay(cases: bytes, abs_tol: float = 0.0, rel_tol: float = 0.0) -> CompareR
     """
     if not isinstance(cases, (bytes, bytearray, memoryview)):
         raise FortranioError("invalid_input", "cases", "cases must be bytes-like")
-    raw = bytes(cases)
+    raw = cases if isinstance(cases, bytes) else bytes(cases)
     buf = (ctypes.c_uint8 * len(raw)).from_buffer_copy(raw) if raw else None
     equal = ctypes.c_int32(0)
     lib = get_lib()
@@ -1268,8 +1190,8 @@ def replay(cases: bytes, abs_tol: float = 0.0, rel_tol: float = 0.0) -> CompareR
         lambda out, cap, needed, detail: lib.rm_fortranio_replay_report(
             buf,
             len(raw),
-            float(abs_tol),
-            float(rel_tol),
+            abs_tol,
+            rel_tol,
             out,
             cap,
             ctypes.byref(needed),
@@ -1306,19 +1228,17 @@ def encode_call(c: dict[str, Any]) -> bytes:
     if not isinstance(c, dict):
         raise FortranioError("invalid_input", "c", "c must be a dict")
     out = bytearray(_RMCASE_TAG)
-
-    def put_name(s: str) -> None:
-        b = s.encode("utf-8")[:_MAX_NAME]
-        out.extend(struct.pack("<I", len(b)))
-        out.extend(b)
-
-    put_name(str(c.get("name", "")))
+    name_b = str(c.get("name", "")).encode("utf-8")[:_MAX_NAME]
+    out.extend(struct.pack("<I", len(name_b)))
+    out.extend(name_b)
     number = _check_nonneg_int(int(c.get("number", 0)), "number")
     args = c.get("args", [])
     out.extend(struct.pack("<II", number, len(args)))
     dir_map = {"in": 1, "out": 2, "inout": 3}
     for a in args:
-        put_name(str(a["name"]))
+        aname_b = str(a["name"]).encode("utf-8")[:_MAX_NAME]
+        out.extend(struct.pack("<I", len(aname_b)))
+        out.extend(aname_b)
         kind_code = _check_nonneg_int(int(a["kind"]), "kind")
         d_val = a["dir"]
         d_code = dir_map[d_val.lower()] if isinstance(d_val, str) else int(d_val)
@@ -1348,27 +1268,21 @@ def reduce(report: dict[str, Any], n: int) -> list[int]:
     summaries = list(report.get("summaries", []))
     ordered = sorted(summaries, key=lambda s: (-float(s.get("max_abs", 0.0)), int(s["number"])))
     keep: set[int] = {int(s["number"]) for s in ordered[:n_i]}
-    names: list[str] = []
+    bounds: dict[str, tuple[tuple[float, int], tuple[float, int]]] = {}
     for s in summaries:
-        for nm, _, _ in s.get("ranges", []):
-            if nm not in names:
-                names.append(nm)
-    for nm in names:
-        lo: tuple[float, int] | None = None
-        hi: tuple[float, int] | None = None
-        for s in summaries:
-            num = int(s["number"])
-            for n2, a, b in s.get("ranges", []):
-                if n2 != nm:
-                    continue
-                if lo is None or a < lo[0]:
-                    lo = (float(a), num)
-                if hi is None or b > hi[0]:
-                    hi = (float(b), num)
-        if lo is not None:
-            keep.add(lo[1])
-        if hi is not None:
-            keep.add(hi[1])
+        num = int(s["number"])
+        for nm, a, b in s.get("ranges", []):
+            lo_v, hi_v = float(a), float(b)
+            if nm not in bounds:
+                bounds[nm] = ((lo_v, num), (hi_v, num))
+            else:
+                lo, hi = bounds[nm]
+                bounds[nm] = (
+                    min(lo, (lo_v, num), key=lambda t: t[0]),
+                    max(hi, (hi_v, num), key=lambda t: t[0]),
+                )
+    for lo, hi in bounds.values():
+        keep.update((lo[1], hi[1]))
     return sorted(keep)
 
 
@@ -1384,42 +1298,34 @@ def extract(cases: bytes, keep: Sequence[int]) -> bytes:
     """
     if not isinstance(cases, (bytes, bytearray, memoryview)):
         raise FortranioError("invalid_input", "cases", "cases must be bytes-like")
-    raw = bytes(cases)
+    raw = cases if isinstance(cases, bytes) else bytes(cases)
     marker = b"\ndata\n"
     idx = raw.find(marker)
     if idx < 0:
         raise FortranioError("invalid_input", "cases", "missing rmcase header terminator")
     pos = idx + len(marker)
-    keep_set = {int(k) for k in keep}
+    keep_set = set(keep)
     out = bytearray(encode_header())
     n = len(raw)
     while pos < n:
         start = pos
         if raw[pos : pos + 4] != _RMCASE_TAG:
             raise FortranioError("invalid_input", "cases", "expected CALL tag", pos)
-        pos += 4
-        if pos + 4 > n:
-            raise FortranioError("invalid_input", "cases", "truncated call name length", pos)
-        (name_len,) = struct.unpack_from("<I", raw, pos)
-        pos += 4 + name_len
-        if pos + 8 > n:
-            raise FortranioError("invalid_input", "cases", "truncated call header", pos)
-        number, arg_count = struct.unpack_from("<II", raw, pos)
-        pos += 8
-        for _ in range(arg_count):
-            if pos + 4 > n:
-                raise FortranioError("invalid_input", "cases", "truncated arg name", pos)
-            (aname_len,) = struct.unpack_from("<I", raw, pos)
-            pos += 4 + aname_len
-            if pos + 16 > n:
-                raise FortranioError("invalid_input", "cases", "truncated arg metadata", pos)
-            _, _, _, rank = struct.unpack_from("<IIII", raw, pos)
-            pos += 16 + rank * 8
-            for _ in range(2):
-                if pos + 4 > n:
-                    raise FortranioError("invalid_input", "cases", "truncated arg payload", pos)
-                (plen,) = struct.unpack_from("<I", raw, pos)
-                pos += 4 + plen
+        try:
+            (name_len,) = struct.unpack_from("<I", raw, pos + 4)
+            pos += 8 + name_len
+            number, arg_count = struct.unpack_from("<II", raw, pos)
+            pos += 8
+            for _ in range(arg_count):
+                (aname_len,) = struct.unpack_from("<I", raw, pos)
+                pos += 4 + aname_len
+                _, _, _, rank = struct.unpack_from("<IIII", raw, pos)
+                pos += 16 + rank * 8
+                for _ in range(2):
+                    (plen,) = struct.unpack_from("<I", raw, pos)
+                    pos += 4 + plen
+        except struct.error as exc:
+            raise FortranioError("invalid_input", "cases", "truncated call record", start) from exc
         if pos > n:
             raise FortranioError("invalid_input", "cases", "truncated call record", start)
         if number in keep_set:
