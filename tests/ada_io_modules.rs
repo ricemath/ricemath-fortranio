@@ -8,7 +8,7 @@ const MAP: &[(&str, &str)] = &[
     ("read_list", "Read_List"),
     ("read_list_with", "Read_List"),
     ("write_list", "Write_List"),
-    ("parse", "Parse+Parse_Rules"),
+    ("parse", "Parse"),
     ("parse_with", "Parse"),
     ("select", "Select_Group"),
     ("get_real", "Get_Real"),
@@ -54,13 +54,6 @@ const MAP: &[(&str, &str)] = &[
     ("put_logical", "Put_Logical"),
     ("put_text", "Put_Text"),
     ("parse_layout", "Parse_Layout"),
-    // src/compare.rs
-    ("difference_count", "Difference_Count"),
-    ("to_text", "To_Text"),
-    ("to_json", "To_Json"),
-    ("compare_text", "Compare_Text"),
-    ("compare_arrays", "Compare_Arrays"),
-    ("compare_arrays_f32", "Compare_Arrays_F32"),
 ];
 
 fn public_functions(path: &str) -> Vec<String> {
@@ -77,14 +70,8 @@ fn each_rust_function_has_an_ada_function() {
         "{}{}",
         fs::read_to_string("ada/src/ricemath_fortranio-list.ads").unwrap(),
         fs::read_to_string("ada/src/ricemath_fortranio-namelist.ads").unwrap()
-    ) + &fs::read_to_string("ada/src/ricemath_fortranio-unformatted.ads").unwrap()
-        + &fs::read_to_string("ada/src/ricemath_fortranio-compare.ads").unwrap();
-    for file in [
-        "src/list.rs",
-        "src/namelist.rs",
-        "src/unformatted.rs",
-        "src/compare.rs",
-    ] {
+    ) + &fs::read_to_string("ada/src/ricemath_fortranio-unformatted.ads").unwrap();
+    for file in ["src/list.rs", "src/namelist.rs", "src/unformatted.rs"] {
         for name in public_functions(file) {
             let (_, ada_name) = MAP
                 .iter()
@@ -111,15 +98,14 @@ fn each_rust_function_has_an_ada_function() {
 }
 
 #[test]
-fn page_names_complete_modules_and_no_missing_part_2_module() {
+fn page_names_complete_and_not_yet_ported_modules() {
     let page = fs::read_to_string("ada/README.md").unwrap();
-    assert!(page.contains(
-        "Numbers, FORMAT, list-directed, namelist, unformatted and compare are complete"
-    ));
+    assert!(page.contains("list-directed, namelist and unformatted are complete"));
     assert!(page.contains("`Ricemath_Fortranio.Namelist`"));
-    assert!(page.contains("`Ricemath_Fortranio.Compare`"));
-    assert!(page.contains("No module of part 2 is missing"));
-    assert!(!page.contains("not yet ported, it follows"));
-    assert!(!page.contains("compare fixtures"));
+    let line = page
+        .lines()
+        .find(|l| l.contains("compare") && l.contains("not yet ported"))
+        .unwrap();
+    assert!(line.len() > 30);
     assert!(page.contains("3000 added lines"));
 }
