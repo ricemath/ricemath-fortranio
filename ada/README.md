@@ -32,7 +32,7 @@ cd ada
 gprbuild -p -P tests/ricemath_fortranio_tests.gpr
 ./bin/replay_numbers_and_format ../tests/data
 ./bin/errors_numbers_and_format
-./bin/replay_io_modules ../tests/data
+./bin/replay_list_and_namelist ../tests/data
 ./bin/errors_io_modules
 ```
 The replay program (`tests/src/replay_engine.ads`) runs each fixture file of `tests/data/`; a later module adds one
