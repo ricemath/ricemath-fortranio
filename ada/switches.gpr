@@ -1,4 +1,4 @@
 abstract project Switches is
    Compiler_Switches :=
-     ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnato", "-gnatVa", "-O1");
+     ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnato", "-gnatVn", "-O1");
 end Switches;
