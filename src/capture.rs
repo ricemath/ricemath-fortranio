@@ -795,6 +795,10 @@ fn numbers(d: &Data) -> Option<Vec<f64>> {
     })
 }
 
+#[expect(
+    clippy::cognitive_complexity,
+    reason = "one loop over the calls with the report of each argument"
+)]
 /// Replays the recorded calls on a port. For each call the closure gets the call (read the values before the call
 /// with [`Arg::before_data`]) and returns its outputs as `(name, values)`; each `Out` and `InOut` argument is
 /// compared with the recorded value after the call, element by element, with the tolerance of its name.
@@ -824,10 +828,6 @@ fn numbers(d: &Data) -> Option<Vec<f64>> {
 /// Method: docs/methods/capture.md#replay
 /// ```
 /// <!-- bibliography:end -->
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "one loop over the calls with the report of each argument"
-)]
 pub fn replay<S: ByteSource, F: FnMut(&Call) -> Vec<(String, Data)>>(
     cases: &mut CaseReader<S>,
     tol: &Tolerances,
