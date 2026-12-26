@@ -356,6 +356,8 @@ def _pages():
     """Load tools/gen_pages.py by path: the language line and the footer come from there."""
     import importlib.util
     spec = importlib.util.spec_from_file_location("gen_pages", ROOT / "tools" / "gen_pages.py")
+    if spec is None or spec.loader is None:
+        raise ImportError("cannot load tools/gen_pages.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
