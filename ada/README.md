@@ -19,15 +19,20 @@ A native Ada 2022 port of the number and FORMAT parts of ricemath-fortranio. No 
   `Get_Complex`, the array getters (`Get_Real_Array` and the like, column-major, lower bounds), `Write` (gfortran form
   and plain form) and `Check` (findings against a `Schema`). Replayed against `namelist.out` and `namelist_write.out`.
 
-## Complete and not yet ported
-Numbers and FORMAT are complete; list-directed and namelist are complete. Each function of `src/list.rs` and `src/namelist.rs` has an
-Ada function. Not yet ported, with the reason: the whole port has at most 3000 added lines for each child task and 50
-hand-written functions, and the modules are finished one at a time in this order:
-- reading with a FORMAT (`format::read`);
-- unformatted records (`unformatted.rs`, 1832 lines): not yet ported, it is the next module and needs its own task;
-- compare (`compare.rs`, 1325 lines): not yet ported, it follows unformatted.
+- `Ricemath_Fortranio.Unformatted` (part 2b): `Records` and `Next` (sequential files, subrecords joined), `Record_Writer`
+  (`Write_Record`, `With_Max_Subrecord`), `Detect_Layout`, `Direct_File` (`Record_At`, `Write_Record`, `Read_From`),
+  `Record_Reader` (`Get_Int`, `Get_Real`, the array getters, `Get_Complex`, `Get_Logical`, `Get_Text`, `Finish`,
+  `Read_Fields`), `Record_Encoder` and `Parse_Layout`. Bytes are a `Byte_Vector`. Replayed against `unfmt_*.out`.
 
-The fixtures `unfmt_*.out` and `compare*` of `tests/data/` are not replayed until their module exists.
+## Complete and not yet ported
+Numbers and FORMAT are complete; list-directed, namelist and unformatted are complete. Each function of `src/list.rs`,
+`src/namelist.rs` and `src/unformatted.rs` has an Ada function. Not yet ported, with the reason: the whole port has at
+most 3000 added lines for each child task and 50 hand-written functions, and the modules are finished one at a time in
+this order:
+- reading with a FORMAT (`format::read`);
+- compare (`compare.rs`, 1325 lines): not yet ported, it follows unformatted and needs its own task.
+
+The fixtures `compare*` of `tests/data/` are not replayed until their module exists.
 
 ## Build and test
 ```sh
@@ -37,6 +42,7 @@ gprbuild -p -P tests/ricemath_fortranio_tests.gpr
 ./bin/errors_numbers_and_format
 ./bin/replay_list_and_namelist ../tests/data
 ./bin/errors_io_modules
+./bin/replay_unformatted_and_compare ../tests/data
 ```
 The replay program (`tests/src/replay_engine.ads`) runs each fixture file of `tests/data/`; a later module adds one
 `Replay_Engine.Run` call. Every build uses `-gnatwa -gnatwe`: a warning fails the build (`tests/negative.gpr` proves it).
