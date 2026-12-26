@@ -124,11 +124,13 @@ node wasm/js/test/readme.mjs
 echo "== Excel add-in (Office.js)"
 node tools/gen_excel.mjs --check
 tsc -p excel/tsconfig.json
-command -v eslint >/dev/null 2>&1 || { echo "ERROR: required tool eslint is not installed"; exit 1; }
-eslint_major=$(eslint --version | sed 's/^v//; s/\..*//')
-[ "${eslint_major:-0}" -ge 9 ] 2>/dev/null || { echo "ERROR: eslint 9 or newer (flat config) is required, found: $(eslint --version)"; exit 1; }
+eslint_bin=eslint
+[ -x excel/node_modules/.bin/eslint ] && eslint_bin="$PWD/excel/node_modules/.bin/eslint"
+command -v "$eslint_bin" >/dev/null 2>&1 || { echo "ERROR: required tool eslint is not installed"; exit 1; }
+eslint_major=$("$eslint_bin" --version | sed 's/^v//; s/\..*//')
+[ "${eslint_major:-0}" -ge 9 ] 2>/dev/null || { echo "ERROR: eslint 9 or newer (flat config) is required, found: $("$eslint_bin" --version)"; exit 1; }
 (cd excel && node --input-type=module -e "await import('typescript-eslint')" 2>/dev/null) || { echo "ERROR: required node package typescript-eslint is not installed"; exit 1; }
-ESLINT_USE_FLAT_CONFIG=true eslint -c excel/eslint.config.mjs excel/src excel/test
+ESLINT_USE_FLAT_CONFIG=true "$eslint_bin" -c excel/eslint.config.mjs excel/src excel/test
 node excel/test/coverage.mjs
 node excel/test/replay.mjs
 node excel/test/readme.mjs
