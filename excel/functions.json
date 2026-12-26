@@ -1,0 +1,417 @@
+{
+  "allowCustomDataForDataTypeAny": true,
+  "functions": [
+    {
+      "id": "READREAL",
+      "name": "READREAL",
+      "description": "Reads a Fortran real number from text (1.5, 1D3, 1.5+3, inf).",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "The text of the number.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "dimensionality": "scalar"
+      },
+      "options": {
+        "stream": false,
+        "cancelable": false
+      }
+    },
+    {
+      "id": "READREAL32",
+      "name": "READREAL32",
+      "description": "Like READREAL, rounded once to single precision.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "The text of the number.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "dimensionality": "scalar"
+      },
+      "options": {
+        "stream": false,
+        "cancelable": false
+      }
+    },
+    {
+      "id": "READREALFIELD",
+      "name": "READREALFIELD",
+      "description": "Reads a real number from a field of width w with d decimals (Fw.d).",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "The text of the field.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "w",
+          "description": "Width of the field.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "d",
+          "description": "Number of decimals when the text has no point.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "scale",
+          "description": "Scale factor (nP), default 0.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "blanks",
+          "description": "How blanks inside the field are read: \"null\" (BN, default) or \"zero\" (BZ).",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "dimensionality": "scalar"
+      },
+      "options": {
+        "stream": false,
+        "cancelable": false
+      }
+    },
+    {
+      "id": "READREALFIELD32",
+      "name": "READREALFIELD32",
+      "description": "Like READREALFIELD, rounded once to single precision.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "The text of the field.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "w",
+          "description": "Width of the field.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "d",
+          "description": "Number of decimals when the text has no point.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "scale",
+          "description": "Scale factor (nP), default 0.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "blanks",
+          "description": "How blanks inside the field are read: \"null\" (BN, default) or \"zero\" (BZ).",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "dimensionality": "scalar"
+      },
+      "options": {
+        "stream": false,
+        "cancelable": false
+      }
+    },
+    {
+      "id": "READINT",
+      "name": "READINT",
+      "description": "Reads an integer from a field of width w (Iw).",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "The text of the field.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "w",
+          "description": "Width of the field.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "blanks",
+          "description": "How blanks inside the field are read: \"null\" (BN, default) or \"zero\" (BZ).",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "dimensionality": "scalar"
+      },
+      "options": {
+        "stream": false,
+        "cancelable": false
+      }
+    },
+    {
+      "id": "READRADIX",
+      "name": "READRADIX",
+      "description": "Reads an unsigned integer in radix 2, 8 or 16 from a field of width w (Bw, Ow, Zw).",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "The text of the field.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "w",
+          "description": "Width of the field.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "radix",
+          "description": "Radix: 2, 8 or 16.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "blanks",
+          "description": "How blanks inside the field are read: \"null\" (BN, default) or \"zero\" (BZ).",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "dimensionality": "scalar"
+      },
+      "options": {
+        "stream": false,
+        "cancelable": false
+      }
+    },
+    {
+      "id": "READLOGICAL",
+      "name": "READLOGICAL",
+      "description": "Reads a logical value from a field of width w (Lw).",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "The text of the field.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "w",
+          "description": "Width of the field.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "dimensionality": "scalar"
+      },
+      "options": {
+        "stream": false,
+        "cancelable": false
+      }
+    },
+    {
+      "id": "DIGITSFIXED",
+      "name": "DIGITSFIXED",
+      "description": "Gives the exact digits of x with d decimals, as text (a tie goes to the even digit).",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "d",
+          "description": "Number of decimals.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "dimensionality": "scalar"
+      },
+      "options": {
+        "stream": false,
+        "cancelable": false
+      }
+    },
+    {
+      "id": "DIGITSEXP",
+      "name": "DIGITSEXP",
+      "description": "Gives n significant digits of x and the decimal exponent, as one row: digits, exponent.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "The number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "n",
+          "description": "Number of significant digits.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      },
+      "options": {
+        "stream": false,
+        "cancelable": false
+      }
+    },
+    {
+      "id": "EXPANDTABS",
+      "name": "EXPANDTABS",
+      "description": "Replaces each tab of a source line by blanks up to the next multiple of 8 columns.",
+      "parameters": [
+        {
+          "name": "line",
+          "description": "The line of source text.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "dimensionality": "scalar"
+      },
+      "options": {
+        "stream": false,
+        "cancelable": false
+      }
+    },
+    {
+      "id": "TRIMTEXT",
+      "name": "TRIMTEXT",
+      "description": "Removes the blanks at the end of the text.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "The text.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "dimensionality": "scalar"
+      },
+      "options": {
+        "stream": false,
+        "cancelable": false
+      }
+    },
+    {
+      "id": "FORMATWRITE",
+      "name": "FORMATWRITE",
+      "description": "Writes values with a Fortran FORMAT. Gives one row for each record, in one column.",
+      "parameters": [
+        {
+          "name": "format",
+          "description": "The FORMAT, for example \"(I5,F8.2)\".",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "values",
+          "description": "The values, in one row or one column.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "types",
+          "description": "The type of each value: i4, i8, r4, r8, l or aN (for example a5).",
+          "type": "string",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      },
+      "options": {
+        "stream": false,
+        "cancelable": false
+      }
+    },
+    {
+      "id": "FORMATREAD",
+      "name": "FORMATREAD",
+      "description": "Reads one record with a Fortran FORMAT. Gives one row with one cell for each value.",
+      "parameters": [
+        {
+          "name": "format",
+          "description": "The FORMAT, for example \"(I3,A3,L2)\".",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "record",
+          "description": "The text of the record.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "types",
+          "description": "The type of each value: i4, i8, r4, r8, l or aN, in one row or one column.",
+          "type": "string",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      },
+      "options": {
+        "stream": false,
+        "cancelable": false
+      }
+    },
+    {
+      "id": "FIXEDCOLUMNS",
+      "name": "FIXEDCOLUMNS",
+      "description": "Cuts one record into fixed columns of the given widths. Gives one row of text.",
+      "parameters": [
+        {
+          "name": "record",
+          "description": "The text of the record.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "widths",
+          "description": "The width of each column, in one row or one column.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      },
+      "options": {
+        "stream": false,
+        "cancelable": false
+      }
+    }
+  ]
+}

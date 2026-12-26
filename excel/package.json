@@ -1,0 +1,14 @@
+{
+  "name": "@ricemath/fortranio-excel",
+  "version": "0.1.0",
+  "description": "Excel functions (Office.js custom functions) to read and write the text of Fortran programs.",
+  "type": "module",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "dependencies": { "@ricemath/fortranio": "0.1.0" },
+  "devDependencies": { "typescript": "^5.6.0", "eslint": "^9.0.0", "typescript-eslint": "^8.0.0" },
+  "scripts": {
+    "check": "tsc -p tsconfig.json && eslint -c eslint.config.mjs src test",
+    "test": "node test/coverage.mjs && node test/replay.mjs && node test/readme.mjs"
+  }
+}
