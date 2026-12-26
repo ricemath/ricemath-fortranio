@@ -911,9 +911,11 @@ fn gfortran_item(it: &Item, count: usize) -> String {
         return format!(" {count}*{body:<wide$}");
     }
     match it {
-        Item::Real(_) => {
-            let lead = if body.starts_with('-') { " " } else { "  " };
-            format!("{lead}{body:<w$}", w = 23)
+        Item::Real(x) => {
+            use crate::list::write_list;
+            use crate::value::ValueRef;
+            let line = write_list(&[ValueRef::Real8(*x)], 0).into_iter().next().unwrap_or_default();
+            line.get(1..).unwrap_or("").to_string()
         }
         _ => format!("{body:<wide$}"),
     }
