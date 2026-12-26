@@ -46,3 +46,5 @@ An npm package for web pages and Node (`@ricemath/fortranio`, WebAssembly) is in
 A Python package (`pyrmathfortranio`, Python 3.10+, no runtime dependencies) is in `python/`. It calls the C shared library (`libricemath_fortranio_capi`) through `ctypes`, adds `read_unformatted` (with gfortran subrecords, 8-byte markers, layout detection, and optional NumPy arrays), `Namelist`, `compare_files`, and `python -m pyrmathfortranio compare`. See `python/README.md` for installation, examples, and the full API.
 
 A Perl package (`Math::RiceMath::FortranIo`, FFI::Platypus over the C library) is in `perl/`. Build the C library as above, set `RICEMATH_FORTRANIO_LIB` to the path of the shared library, and see `perl/README.md` for each function and an example.
+
+A Fortran package (fpm, `iso_c_binding`) is in `fortran/`. It binds compare and replay of the C library and includes the capture module `rm_capture`. See `fortran/README.md`.
