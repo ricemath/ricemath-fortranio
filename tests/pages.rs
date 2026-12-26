@@ -19,11 +19,23 @@ fn output(n: usize) -> String {
 #[test]
 fn functions_page_names_each_public_function() {
     let mut missing = Vec::new();
-    for file in ["lib", "capture", "compare", "fixed", "list", "number", "unformatted", "value"] {
+    for file in [
+        "lib",
+        "capture",
+        "compare",
+        "fixed",
+        "list",
+        "number",
+        "unformatted",
+        "value",
+    ] {
         let text = std::fs::read_to_string(format!("src/{file}.rs")).unwrap();
         for line in text.lines() {
             if let Some(rest) = line.trim_start().strip_prefix("pub fn ") {
-                let name: String = rest.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+                let name: String = rest
+                    .chars()
+                    .take_while(|c| c.is_alphanumeric() || *c == '_')
+                    .collect();
                 if !FUNCTIONS.contains(&name) {
                     missing.push(format!("{file}::{name}"));
                 }
@@ -34,7 +46,10 @@ fn functions_page_names_each_public_function() {
         let text = std::fs::read_to_string(file.unwrap().path()).unwrap();
         for line in text.lines() {
             if let Some(rest) = line.trim_start().strip_prefix("pub fn ") {
-                let name: String = rest.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+                let name: String = rest
+                    .chars()
+                    .take_while(|c| c.is_alphanumeric() || *c == '_')
+                    .collect();
                 if !FUNCTIONS.contains(&name) {
                     missing.push(format!("format::{name}"));
                 }
@@ -68,4 +83,11 @@ fn example_3_unformatted() {
         out.push_str(&format!("{v:?}\n"));
     }
     assert_eq!(out, output(2));
+}
+
+#[test]
+fn readme_example_is_example_1() {
+    let readme = include_str!("../README.md");
+    assert!(readme.contains("parse_real_free(\"1.5-3\")"));
+    assert!(EXAMPLES.contains("parse_real_free(\"1.5-3\")"));
 }
