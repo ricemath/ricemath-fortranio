@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import ctypes
+import operator
 import struct
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
@@ -112,6 +113,29 @@ def _check_nonneg_int(val: int, name: str) -> int:
     if isinstance(val, bool) or not isinstance(val, int) or val < 0:
         raise FortranioError("invalid_input", name, f"{name} must be a non-negative integer")
     return val
+
+
+def _parse_kind(spec: str, index: int) -> tuple[int, int]:
+    """Parse a kind specifier such as ``'i4'``, ``'r8'``, ``'c8'``, ``'l'``, ``'a'``, ``'a8'``."""
+    if not isinstance(spec, str) or not spec:
+        raise FortranioError("invalid_input", "kinds", f"invalid kind at index {index}")
+    low = spec.lower()
+    mapping = {
+        "i4": RM_FORTRANIO_KIND_INT4,
+        "i8": RM_FORTRANIO_KIND_INT8,
+        "r4": RM_FORTRANIO_KIND_REAL4,
+        "r8": RM_FORTRANIO_KIND_REAL8,
+        "c4": RM_FORTRANIO_KIND_COMPLEX4,
+        "c8": RM_FORTRANIO_KIND_COMPLEX8,
+        "l": RM_FORTRANIO_KIND_LOGICAL,
+    }
+    if low in mapping:
+        return mapping[low], 0
+    if low == "a":
+        return RM_FORTRANIO_KIND_TEXT, 0
+    if low.startswith("a") and low[1:].isdigit():
+        return RM_FORTRANIO_KIND_TEXT, int(low[1:])
+    raise FortranioError("invalid_input", "kinds", f"unknown kind {spec!r} at index {index}")
 
 
 def _pack_one(cv: CValue, val: Any, code: int, idx: int, keepalive: list[Any]) -> None:
@@ -754,10 +778,12 @@ class Records(_CHandle):
 
     _free_fn_name = "rm_fortranio_records_free"
 
-    def __init__(self, data: bytes, marker: int = 4, endian: str = "little") -> None:
+    def __init__(
+        self, data: bytes | bytearray | memoryview, marker: int = 4, endian: str = "little"
+    ) -> None:
         if not isinstance(data, (bytes, bytearray, memoryview)):
             raise FortranioError("invalid_input", "data", "data must be bytes-like")
-        raw = data if isinstance(data, bytes) else bytes(data)
+        raw = bytes(data)
         e_flag = _ENDIAN_MAP.get(endian)
         if e_flag is None:
             raise FortranioError("invalid_input", "endian", "endian must be 'little' or 'big'")
@@ -846,10 +872,10 @@ class RecordWriter(_CHandle):
         raise_for_status(status, detail, "marker")
         self._handle = handle
 
-    def write_record(self, data: bytes) -> None:
+    def write_record(self, data: bytes | bytearray | memoryview) -> None:
         """Append one logical record of ``bytes``."""
         ptr = self._ptr()
-        raw = data if isinstance(data, bytes) else bytes(data)
+        raw = bytes(data)
         buf = (ctypes.c_uint8 * len(raw)).from_buffer_copy(raw) if raw else None
         detail = CDetail()
         status = get_lib().rm_fortranio_writer_write(ptr, buf, len(raw), ctypes.byref(detail))
@@ -929,7 +955,9 @@ def _fits_layout(first: bytes, file_len: int, marker: int, endian: str) -> bool:
     return checked > 0
 
 
-def detect_layout(first: bytes, file_len: int | None = None) -> list[tuple[int, str]]:
+def detect_layout(
+    first: bytes | bytearray | memoryview, file_len: int | None = None
+) -> list[tuple[int, str]]:
     """Detect candidate ``(marker_bytes, endian)`` layouts for a sequential unformatted file.
 
     Returns a list of matching ``(marker, endian)`` pairs: empty if none match, length 1 for a
@@ -943,7 +971,7 @@ def detect_layout(first: bytes, file_len: int | None = None) -> list[tuple[int, 
     """
     if not isinstance(first, (bytes, bytearray, memoryview)):
         raise FortranioError("invalid_input", "first", "first must be bytes-like")
-    raw = first if isinstance(first, bytes) else bytes(first)
+    raw = bytes(first)
     total = len(raw) if file_len is None else _check_nonneg_int(file_len, "file_len")
     candidates = ((4, "little"), (8, "little"), (4, "big"), (8, "big"))
     return [
@@ -1171,7 +1199,9 @@ def compare_arrays_f32(
 # ---- capture and replay ----
 
 
-def replay(cases: bytes, abs_tol: float = 0.0, rel_tol: float = 0.0) -> CompareReport:
+def replay(
+    cases: bytes | bytearray | memoryview, abs_tol: float = 0.0, rel_tol: float = 0.0
+) -> CompareReport:
     """Replay recorded ``rmcase 1`` calls against their recorded outputs and return a report.
 
     Units: ``abs_tol`` in the units of the recorded values; ``rel_tol`` dimensionless ratio.
@@ -1182,7 +1212,7 @@ def replay(cases: bytes, abs_tol: float = 0.0, rel_tol: float = 0.0) -> CompareR
     """
     if not isinstance(cases, (bytes, bytearray, memoryview)):
         raise FortranioError("invalid_input", "cases", "cases must be bytes-like")
-    raw = cases if isinstance(cases, bytes) else bytes(cases)
+    raw = bytes(cases)
     buf = (ctypes.c_uint8 * len(raw)).from_buffer_copy(raw) if raw else None
     equal = ctypes.c_int32(0)
     lib = get_lib()
@@ -1278,15 +1308,15 @@ def reduce(report: dict[str, Any], n: int) -> list[int]:
             else:
                 lo, hi = bounds[nm]
                 bounds[nm] = (
-                    min(lo, (lo_v, num), key=lambda t: t[0]),
-                    max(hi, (hi_v, num), key=lambda t: t[0]),
+                    min(lo, (lo_v, num), key=operator.itemgetter(0)),
+                    max(hi, (hi_v, num), key=operator.itemgetter(0)),
                 )
     for lo, hi in bounds.values():
         keep.update((lo[1], hi[1]))
     return sorted(keep)
 
 
-def extract(cases: bytes, keep: Sequence[int]) -> bytes:
+def extract(cases: bytes | bytearray | memoryview, keep: Sequence[int]) -> bytes:
     """Extract calls whose 1-based numbers are in ``keep`` into a new ``rmcase 1`` byte stream.
 
     Units: ``keep`` is a sequence of 1-based call numbers; returns ``bytes``.
@@ -1298,7 +1328,7 @@ def extract(cases: bytes, keep: Sequence[int]) -> bytes:
     """
     if not isinstance(cases, (bytes, bytearray, memoryview)):
         raise FortranioError("invalid_input", "cases", "cases must be bytes-like")
-    raw = cases if isinstance(cases, bytes) else bytes(cases)
+    raw = bytes(cases)
     marker = b"\ndata\n"
     idx = raw.find(marker)
     if idx < 0:

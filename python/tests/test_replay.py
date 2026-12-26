@@ -77,25 +77,32 @@ def blanks_mode(m: str) -> str:
 
 
 class TestFixtureReplay(unittest.TestCase):
-    def _assert_real_line(self, fn: Callable[[], float], last: str, big: bool, line: str) -> None:
+    def _assert_real_line(
+        self, fn: Callable[..., float], args: tuple[object, ...], last: str, big: bool, line: str
+    ) -> None:
         if last == "ERR":
             with self.assertRaises(fio.FortranioError, msg=line):
-                fn()
+                fn(*args)
             return
-        v = fn()
+        v = fn(*args)
         if last == "NAN":
             self.assertTrue(math.isnan(v), line)
         else:
             self.assertEqual(bits64(v) if big else bits32(v), last, line)
 
     def _assert_scalar_line(
-        self, fn: Callable[[], object], want: object, last: str, line: str
+        self,
+        fn: Callable[..., object],
+        args: tuple[object, ...],
+        want: object,
+        last: str,
+        line: str,
     ) -> None:
         if last == "ERR":
             with self.assertRaises(fio.FortranioError, msg=line):
-                fn()
+                fn(*args)
         else:
-            self.assertEqual(fn(), want, line)
+            self.assertEqual(fn(*args), want, line)
 
     def test_numread_fixture(self) -> None:
         lines = [
@@ -108,37 +115,43 @@ class TestFixtureReplay(unittest.TestCase):
             if kind in ("FREE", "FREE4"):
                 big = kind == "FREE"
                 fn = fio.parse_real_free if big else fio.parse_real_free_f32
-                self._assert_real_line(lambda f=fn, s=p[1]: f(s), last, big, line)
+                self._assert_real_line(fn, (p[1],), last, big, line)
             elif kind == "FIELD":
                 self._assert_real_line(
-                    lambda: fio.parse_real_field(p[5], int(p[3]), int(p[4]), int(p[2]), blanks_mode(p[1])),
+                    fio.parse_real_field,
+                    (p[5], int(p[3]), int(p[4]), int(p[2]), blanks_mode(p[1])),
                     last,
                     True,
                     line,
                 )
             elif kind == "INT":
                 self._assert_scalar_line(
-                    lambda: fio.parse_int_field(p[3], int(p[2]), blanks_mode(p[1])),
+                    fio.parse_int_field,
+                    (p[3], int(p[2]), blanks_mode(p[1])),
                     None if last == "ERR" else int(last),
                     last,
                     line,
                 )
             elif kind == "RADIX":
                 self._assert_scalar_line(
-                    lambda: fio.parse_radix_field(p[3], int(p[2]), int(p[1])),
+                    fio.parse_radix_field,
+                    (p[3], int(p[2]), int(p[1])),
                     None if last == "ERR" else int(last, 16),
                     last,
                     line,
                 )
             elif kind == "LOGICAL":
                 self._assert_scalar_line(
-                    lambda: fio.parse_logical_field(p[2], int(p[1])),
+                    fio.parse_logical_field,
+                    (p[2], int(p[1])),
                     last == "T",
                     last,
                     line,
                 )
             elif kind == "FIXED":
-                self.assertEqual(fio.digits_fixed(from_bits64(p[1]), int(p[2])), p[3].removesuffix("."), line)
+                self.assertEqual(
+                    fio.digits_fixed(from_bits64(p[1]), int(p[2])), p[3].removesuffix("."), line
+                )
             elif kind == "EXP":
                 mant, want_exp = p[3].split("E")
                 self.assertEqual(
