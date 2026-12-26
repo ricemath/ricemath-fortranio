@@ -1,0 +1,145 @@
+package fortranio
+
+import (
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"testing"
+)
+
+// notPorted names each Rust public function that has no Go function, with the
+// reason. The same reasons are on the user page docs/pages/functions.md.
+var notPorted = map[string]string{
+	"compare_text":       "compare is not ported yet: a later task ports it",
+	"compare_arrays":     "compare is not ported yet: a later task ports it",
+	"compare_arrays_f32": "compare is not ported yet: a later task ports it",
+	"detect_layout":      "unformatted files are not ported yet: a later task ports them",
+	"parse_layout":       "unformatted files are not ported yet: a later task ports them",
+	"encode_header":      "capture and replay are not ported yet: a later task ports them",
+	"encode_call":        "capture and replay are not ported yet: a later task ports them",
+	"replay":             "capture and replay are not ported yet: a later task ports them",
+	"reduce":             "capture and replay are not ported yet: a later task ports them",
+	"extract":            "capture and replay are not ported yet: a later task ports them",
+}
+
+var rustPubFn = regexp.MustCompile(`(?m)^pub (?:const )?fn ([a-z0-9_]+)`)
+
+// rustFunctions lists the top-level public functions of the Rust crate.
+func rustFunctions(root string) ([]string, error) {
+	var names []string
+	err := filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".rs") {
+			return err
+		}
+		data, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		for _, m := range rustPubFn.FindAllStringSubmatch(string(data), -1) {
+			names = append(names, m[1])
+		}
+		return nil
+	})
+	sort.Strings(names)
+	return names, err
+}
+
+// goFunctions lists the exported package-level functions of the Go package.
+func goFunctions(dir string) (map[string]bool, error) {
+	fset := token.NewFileSet()
+	pkgs, err := parser.ParseDir(fset, dir, func(fi os.FileInfo) bool {
+		return !strings.HasSuffix(fi.Name(), "_test.go")
+	}, 0)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	for _, pkg := range pkgs {
+		for _, f := range pkg.Files {
+			for _, decl := range f.Decls {
+				if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil && fn.Name.IsExported() {
+					out[fn.Name.Name] = true
+				}
+			}
+		}
+	}
+	return out, nil
+}
+
+func goName(rust string) string {
+	var b strings.Builder
+	for _, part := range strings.Split(rust, "_") {
+		if part != "" {
+			b.WriteString(strings.ToUpper(part[:1]) + part[1:])
+		}
+	}
+	return b.String()
+}
+
+// missing returns the Rust functions that have neither a Go function nor a reason.
+func missing(rust []string, have map[string]bool, reasons map[string]string) []string {
+	var out []string
+	for _, r := range rust {
+		if have[goName(r)] {
+			continue
+		}
+		if reasons[r] == "" {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+func TestRustPublicFunctionsCovered(t *testing.T) {
+	rust, err := rustFunctions("../src")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rust) < 20 {
+		t.Fatalf("found only %d Rust public functions", len(rust))
+	}
+	have, err := goFunctions(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m := missing(rust, have, notPorted); len(m) > 0 {
+		t.Errorf("Go has no function and the list gives no reason for: %v", m)
+	}
+	known := map[string]bool{}
+	for _, r := range rust {
+		known[r] = true
+		if have[goName(r)] && notPorted[r] != "" {
+			t.Errorf("%s is ported but the list still gives a reason", r)
+		}
+	}
+	for name := range notPorted {
+		if !known[name] {
+			t.Errorf("list names %s, which is not a Rust public function", name)
+		}
+	}
+	page, err := os.ReadFile("../docs/pages/functions.md")
+	if err == nil {
+		for name, reason := range notPorted {
+			if strings.Contains(string(page), "`"+name+"`") && !strings.Contains(string(page), reason) {
+				t.Logf("page text for %s differs from the reason in this test", name)
+			}
+		}
+	}
+}
+
+func TestMissingFunctionFails(t *testing.T) {
+	have := map[string]bool{"ParseRealFree": true}
+	got := missing([]string{"parse_real_free", "brand_new_fn"}, have, map[string]string{})
+	if fmt.Sprint(got) != "[brand_new_fn]" {
+		t.Fatalf("want [brand_new_fn], got %v", got)
+	}
+	if got := missing([]string{"brand_new_fn"}, have, map[string]string{"brand_new_fn": "later"}); len(got) != 0 {
+		t.Fatalf("a named reason must pass, got %v", got)
+	}
+}

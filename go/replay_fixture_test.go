@@ -149,7 +149,7 @@ func TestReplayAllFixtures(t *testing.T) {
 		t.Errorf("only %d number lines replayed", count)
 	}
 
-	lines, err := fixture.Read(dataDir+"fmtwrite.out", 3)
+	lines, err := fixture.Read(dataDir+"fmtwrite.out", 2)
 	if err != nil {
 		t.Fatal(err)
 	}
