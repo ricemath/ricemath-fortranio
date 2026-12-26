@@ -16,9 +16,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         prog="python -m pyrmathfortranio",
         description="Fortran I/O utilities backed by ricemath-fortranio.",
     )
-    sub = parser.add_subparsers(dest="command", required=True)
-
-    cmp_p = sub.add_parser("compare", help="Compare two text files by their numbers.")
+    cmp_p = parser.add_subparsers(dest="command", required=True).add_parser(
+        "compare", help="Compare two text files by their numbers."
+    )
     cmp_p.add_argument("old", help="Reference (old) output file.")
     cmp_p.add_argument("new", help="Candidate (new) output file.")
     cmp_p.add_argument("--abs", dest="abs_tol", type=float, default=0.0, help="Absolute tolerance.")

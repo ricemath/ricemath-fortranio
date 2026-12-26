@@ -37,8 +37,8 @@ class TestCoverage(unittest.TestCase):
                 )
                 fn = getattr(fio, name)
                 self.assertTrue(callable(fn), f"{name!r} is not callable")
-                doc = inspect.getdoc(fn)
-                self.assertTrue(doc and len(doc) >= 20, f"{name!r} is missing a docstring")
+                doc = inspect.getdoc(fn) or ""
+                self.assertGreaterEqual(len(doc), 20, f"{name!r} is missing a docstring")
                 self.assertIn("Example:", doc, f"{name!r} docstring has no Example section")
                 sig = inspect.signature(fn)
                 hints = get_type_hints(fn)
