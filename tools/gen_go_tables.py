@@ -50,7 +50,7 @@ def main(argv):
             sys.stderr.write(f"{target} differs from the generator output; run tools/gen_go_tables.py --write\n")
             return 1
     else:
-        sys.stderr.write(__doc__ or "")
+        sys.stderr.write(__doc__)
         return 2
     return 0
 
