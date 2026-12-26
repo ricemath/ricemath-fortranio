@@ -332,3 +332,24 @@ assert_eq!(f[0].nearest.as_deref(), Some("mach"));
 Reports unknown names (with the nearest known name), wrong types, too many values and values outside of the limits in one list, with
 line and column. Errors: none. Limits: edit distance against each entry.
 Sources: `Namelist::check`: definition, docs/methods/namelist.md#namelist-functions. <!-- bibliography -->
+
+## Small helpers
+
+These functions are short. Each has an example in its documentation comment that the tests run. None of them can panic.
+
+| Function | What it does | Limits and errors |
+|---|---|---|
+| `trim(text)` | Removes the blanks at the end of the text, as Fortran `TRIM`. | None. |
+| `fixed::expand_tabs(line)` | Replaces each tab by blanks up to the next tab stop (columns 9, 17, 25, ...). | None. |
+| `number::parse_real_field_f32(text, w, d, k, blanks)` | Same as `parse_real_field`, rounded to `f32`. | Error `BadNumber`. |
+| `Value::as_ref()`, `ValueRef::to_value()` | Change between an owned value and a borrowed value. | None. |
+| `compare::Report::difference_count()` | Number of differences of all kinds in a report. | None. |
+| `unformatted::DirectFile::record_bytes()` | Bytes in one record (`record_length` times `unit_bytes`). | `None` when the product does not fit in `usize`. |
+| `unformatted::DirectFile::record_count(file_len)` | Whole records in a file of `file_len` bytes. | `0` when the record length is zero. |
+| `unformatted::DirectFile::read_from(reader, n)` | Reads record `n` from a reader that can seek (feature `std`). | Same errors as `DirectFile::record`. |
+| `unformatted::RecordWriter::flush_to(writer)` | Writes the finished records to a `std::io::Write` (feature `std`). | The error of the writer. |
+| `unformatted::RecordReader::remaining()`, `for_record(n)` | Bytes not yet read; set the record number that errors report. | None. |
+| `unformatted::RecordReader::read_fields(specs, max)` | Reads the values of a layout, at most `max` values. | Errors with the record number and byte position. |
+| `unformatted::RecordEncoder::put_complex(re, im)` | Writes a complex number as two reals. | None. |
+| `unformatted::RecordEncoder::put_logical(kind, v)` | Writes a logical of kind 1, 2, 4 or 8. | Error for another kind. |
+| `unformatted::RecordEncoder::put_text(text, width)` | Writes text cut or padded with blanks to `width` bytes. | None. |

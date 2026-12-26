@@ -4,7 +4,23 @@ Read and write the files of Fortran programs from another language: numbers in F
 NAMELIST groups and unformatted binary files. Compare two outputs by their numbers, and replay recorded calls of an old
 routine on the new one.
 
-Status: not released. The functions are being written.
+## Example
+
+```rust
+use ricemath_fortranio::number::parse_real_free;
+
+fn main() {
+    let x = parse_real_free("1.5-3").unwrap();
+    println!("{x}"); // 0.0015
+}
+```
+
+The function reads the number as a Fortran program reads it. A bad number gives an error with its position.
+
+## Use
+
+The crate has no dependency and works without `std`. Add the feature `std` to read and write files. The pages in
+`docs/pages/` list each function with its limits and errors, and show worked examples.
 
 <!-- bibliography:begin -->
 Sources: 90 of 98 public functions show a complete source and method; the others are listed as gaps. See [the bibliography](docs/pages/bibliography.md).
