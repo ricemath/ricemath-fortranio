@@ -39,3 +39,5 @@ Do not read, run or copy the source of libgfortran, f2c or another Fortran runti
 A fetched document goes to docs/sources/ and is never in the package.
 Each language is a folder of this repository. A language task may change its folder, tools/ and the files that it names.
 README.md is for users of the library: plain words, examples that run, nothing about the development work.
+
+The Perl package in `perl/` uses only FFI::Platypus (installed, never copied) to call capi/. No Rust or C code lives in perl/.

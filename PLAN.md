@@ -43,3 +43,5 @@ Seen with gfortran 15.2: ties to even (0.25 with F4.1 is 0.2), `-2.2500-101`, `-
 
 After these: the C library, the Excel add-in (`excel-xll/`), the npm package and the Python package, then the other languages, each in its own folder of
 this repository, the user pages and the release files.
+
+Perl (`perl/`): the package `Math-RiceMath-FortranIo` over the C library — done. The gate runs `perl -c`, perlcritic with `perl/.perlcriticrc`, `podchecker` and `prove`; it stops when FFI::Platypus is missing.

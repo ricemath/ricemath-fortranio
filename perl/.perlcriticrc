@@ -1,0 +1,6 @@
+severity = 4
+verbose = %f:%l:%c %m [%p]\n
+
+[-Subroutines::RequireArgUnpacking]
+[-Subroutines::ProhibitBuiltinHomonyms]
+[-Modules::ProhibitMultiplePackages]
