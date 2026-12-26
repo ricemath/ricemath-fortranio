@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 export RUSTUP_AUTO_INSTALL=0
 export PATH="$HOME/.cargo/bin:$HOME/.local/rlang/bin:$PATH"
+export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+export PATH="$HOME/perl5/bin:$PATH"
 command -v gfortran >/dev/null 2>&1 || { echo "ERROR: required tool gfortran is not installed"; exit 1; }
 command -v octave >/dev/null 2>&1 || { echo "ERROR: required tool octave is not installed"; exit 1; }
 command -v mkoctfile >/dev/null 2>&1 || { echo "ERROR: required tool mkoctfile is not installed"; exit 1; }
@@ -100,6 +102,15 @@ python3 -I tools/gen_matlab.py --check
 CFLAGS="-fno-lto" LDFLAGS="-fno-lto" mkoctfile --mex -Wall -Icapi/include matlab/src/ricemath_fortranio_mex.c "$target_dir/debug/libricemath_fortranio_capi.a" \
     -lpthread -ldl -lm -o "$capi_work/ricemath_fortranio_mex.mex"
 octave --no-gui --norc --eval "addpath('matlab/tests'); run_tests('$capi_work', pwd)"
+echo "== Excel add-in"
+nice -n 10 cargo fmt --all --check
+nice -n 10 cargo clippy --offline --locked -j 2 -p ricemath-fortranio-xll --all-targets -- -D warnings
+nice -n 10 cargo test --offline --locked -j 2 -p ricemath-fortranio-xll
+if ! rustup target list --installed 2>/dev/null | grep -qx x86_64-pc-windows-gnu; then
+    echo "ERROR: required rust target x86_64-pc-windows-gnu is not installed"; exit 1
+fi
+command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1 || { echo "ERROR: required tool x86_64-w64-mingw32-gcc is not installed"; exit 1; }
+nice -n 10 cargo build --offline --locked -j 2 -p ricemath-fortranio-xll --target x86_64-pc-windows-gnu
 echo "== npm package (WebAssembly)"
 nice -n 10 cargo clippy --offline --locked -j 2 -p ricemath-fortranio-wasm --all-targets -- -D warnings
 nice -n 10 cargo test --offline --locked -j 2 -p ricemath-fortranio-wasm
@@ -109,5 +120,29 @@ command -v tsc >/dev/null 2>&1 || { echo "ERROR: required tool tsc is not instal
 tsc -p wasm/js/tsconfig.json
 node wasm/js/test/replay.mjs
 node wasm/js/test/readme.mjs
+echo "== Perl package (FFI::Platypus over the C library)"
+for tool in perl perlcritic podchecker prove; do
+    command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool $tool is not installed"; exit 1; }
+done
+perl -MFFI::Platypus -e1 2>/dev/null || { echo "ERROR: required Perl module FFI::Platypus is not installed"; exit 1; }
+for file in perl/lib/Math/RiceMath/FortranIo.pm perl/lib/Math/RiceMath/FortranIo/Error.pm; do
+    perl -Iperl/lib -c "$file"
+    podchecker "$file"
+done
+perlcritic --profile perl/.perlcriticrc perl/lib
+RICEMATH_FORTRANIO_LIB="$target_dir/debug/libricemath_fortranio_capi.so" prove -Iperl/lib perl/t
 RUSTDOCFLAGS="-D warnings" nice -n 10 cargo doc --offline --locked -j 2 --no-deps --all-features
+echo "== Ada port"
+command -v gprbuild >/dev/null 2>&1 || { echo "ERROR: required tool gprbuild is not installed"; exit 1; }
+python3 -I tools/gen_ada_tables.py --check
+(
+    cd ada
+    gprbuild -q -p -P tests/ricemath_fortranio_tests.gpr
+    ./bin/replay_numbers_and_format ../tests/data
+    ./bin/errors_numbers_and_format
+    if gprbuild -q -p -P tests/negative.gpr >/dev/null 2>&1; then
+        echo "ada: a source with a warning must fail to build"
+        exit 1
+    fi
+)
 printf '\nGATE GREEN\n'

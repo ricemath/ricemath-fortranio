@@ -11,6 +11,7 @@ pub mod compare;
 pub mod fixed;
 pub mod format;
 pub mod list;
+pub mod namelist;
 pub mod number;
 pub mod unformatted;
 pub mod value;
