@@ -176,7 +176,6 @@ compare_arrays <- function(a, b, shape = length(a), options = NULL, single = FAL
 #' @return x, invisibly
 #' @export
 print.fortranio_compare <- function(x, ...) {
-  cat(if (x$equal) "equal\n" else "different\n")
   if (nzchar(x$report)) cat(x$report, if (!grepl("\n$", x$report)) "\n", sep = "")
   invisible(x)
 }
