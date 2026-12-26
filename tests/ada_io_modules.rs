@@ -102,12 +102,10 @@ fn page_names_complete_and_not_yet_ported_modules() {
     let page = fs::read_to_string("ada/README.md").unwrap();
     assert!(page.contains("list-directed, namelist and unformatted are complete"));
     assert!(page.contains("`Ricemath_Fortranio.Namelist`"));
-    for module in ["compare"] {
-        let line = page
-            .lines()
-            .find(|l| l.contains(module) && l.contains("not yet ported"))
-            .unwrap();
-        assert!(line.len() > 30, "{module}");
-    }
+    let line = page
+        .lines()
+        .find(|l| l.contains("compare") && l.contains("not yet ported"))
+        .unwrap();
+    assert!(line.len() > 30);
     assert!(page.contains("3000 added lines"));
 }
