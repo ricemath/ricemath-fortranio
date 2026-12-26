@@ -626,10 +626,6 @@ fn targets(subs: &[Sub], shape: &[usize], lower: &[i64]) -> Result<Vec<usize>, &
     }
 }
 
-fn count_values(a: &Assignment) -> usize {
-    a.values.iter().fold(0usize, |n, v| n.saturating_add(v.repeat))
-}
-
 impl Namelist {
     /// Reads the groups of a text in the standard dialect.
     ///
