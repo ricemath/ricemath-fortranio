@@ -117,24 +117,32 @@ end
 function n = replay_format_write(repo)
 % Given the FORMAT fixtures, when every eighth case is replayed, then a one-record result agrees with gfortran.
 lines = strsplit(fileread(fullfile(repo, 'tests', 'data', 'fmtwrite.out')), "\n");
-n = 0;
-k = 0;
-group = 0;
-while k < numel(lines)
-    k = k + 1;
+% Group the lines: an ERR line is a case that fails; index 1 starts a group; the next indexes continue it.
+cases = {};
+for k = 1:numel(lines)
     q = strfind(lines{k}, '|');
-    if numel(q) < 3, continue; end
-    key = lines{k}(1:q(2));
-    want = {lines{k}(q(3)+1:end)};
-    while k < numel(lines) && strncmp(lines{k+1}, key, numel(key)) && next_index(lines{k+1}, numel(key)) == numel(want) + 1
-        k = k + 1;
-        q2 = strfind(lines{k}, '|');
-        want{end+1} = lines{k}(q2(3)+1:end);
+    if numel(q) < 2, continue; end
+    fmt = lines{k}(1:q(1)-1);
+    spec = lines{k}(q(1)+1:q(2)-1);
+    rest = lines{k}(q(2)+1:end);
+    q3 = strfind(rest, '|');
+    if isempty(q3), q3 = numel(rest) + 1; end
+    idx = rest(1:q3(1)-1);
+    text = rest(min(q3(1)+1, numel(rest)+1):end);
+    if strcmp(idx, 'ERR')
+        cases{end+1} = {fmt, spec, {}, true};
+    elseif strcmp(idx, '1')
+        cases{end+1} = {fmt, spec, {text}, false};
+    else
+        cases{end}{3}{end+1} = text;
     end
-    group = group + 1;
-    if mod(group, 8) ~= 0, continue; end
-    fmt = key(1:q(1)-1);
-    spec = key(q(1)+1:q(2)-1);
+end
+n = 0;
+for c = 8:8:numel(cases)
+    fmt = ['(' cases{c}{1} ')'];
+    spec = cases{c}{2};
+    want = cases{c}{3};
+    iserr = cases{c}{4};
     vals = {};
     if ~strcmp(spec, 'NONE')
         items = strsplit(spec, ';');
@@ -151,15 +159,22 @@ while k < numel(lines)
             end
         end
     end
+    id = '';
+    r = {};
     try
         r = ricemath.fortranio.format_write(fmt, vals);
     catch err
-        check(strncmp(err.identifier, 'ricemath:fortranio:', 19), 'bad error id for %s', lines{k});
+        id = err.identifier;
+    end
+    if iserr
+        check(strncmp(id, 'ricemath:fortranio:', 19), 'no error for %s %s', fmt, spec);
+        n = n + 1;
         continue
     end
+    check(isempty(id), 'error %s for %s %s', id, fmt, spec);
     r = strip_empty(cellfun(@deblank, r(:).', 'UniformOutput', false));
     want = strip_empty(cellfun(@deblank, want, 'UniformOutput', false));
-    check(isequal(r, want), 'format_write differs: %s got [%s]', lines{k}, strjoin(r, '/'));
+    check(isequal(r, want), 'format_write differs: %s %s got [%s]', fmt, spec, strjoin(r, '/'));
     n = n + 1;
 end
 check(n > 50, 'only %d format fixtures', n);
@@ -217,7 +232,7 @@ function n = round_trips()
 b = ricemath.fortranio.records_write({uint8([1 2 3]), uint8([9])}, 8, true);
 r = ricemath.fortranio.records_read(b, 8, true);
 check(isequal(r, {uint8([1 2 3]); uint8(9)}), 'records round trip');
-v = ricemath.fortranio.format_read('(I4,A3)', {' 12abc'}, {'int4', 'text:3'});
+v = ricemath.fortranio.format_read('(I3,A3)', {' 12abc'}, {'int4', 'text:3'});
 check(v{1} == int32(12) && strcmp(v{2}, 'abc'), 'format_read');
 [eq, rep] = ricemath.fortranio.compare_text('1.0', '1.1');
 check(~eq && ischar(rep), 'compare_text');

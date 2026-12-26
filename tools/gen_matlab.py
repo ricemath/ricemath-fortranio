@@ -349,7 +349,7 @@ for k = 1:n
     end
 end
 s = ricemath_fortranio_mex(op, lead{:}, codes, ii, rr, mm, tt, tail{:});
-records = strsplit(s, "\n");
+records = strsplit(s, "\n", 'CollapseDelimiters', false);
 records = records(1:end-1);
 end
 """
