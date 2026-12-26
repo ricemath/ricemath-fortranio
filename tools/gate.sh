@@ -231,6 +231,7 @@ python3 -I tools/gen_ada_tables.py --check
     ./bin/errors_numbers_and_format
     ./bin/replay_list_and_namelist ../tests/data
     ./bin/errors_io_modules
+    ./bin/replay_unformatted_and_compare ../tests/data
     if gprbuild -q -p -P tests/negative.gpr >/dev/null 2>&1; then
         echo "ada: a source with a warning must fail to build"
         exit 1

@@ -1,4 +1,4 @@
-//! The Ada port has an Ada function for each public function of the list-directed and namelist modules, and its page
+//! The Ada port has an Ada function for each public function of the list-directed, namelist and unformatted modules, and its page
 //! says which modules are complete and which are not yet ported.
 
 use std::fs;
@@ -20,6 +20,40 @@ const MAP: &[(&str, &str)] = &[
     ("get_array_from", "Get_Int_Array"),
     ("write", "Write"),
     ("check", "Check"),
+    // src/unformatted.rs; each entry lists every Ada subprogram that the Rust function needs (joined by +)
+    ("bytes", "Marker_Bytes+Get_Bytes"),
+    (
+        "new",
+        "New_Layout+New_Records+New_Writer+New_Direct_File+Open_File_Records+New_Reader+New_Encoder",
+    ),
+    ("position", "Position+Reader_Position"),
+    ("with_max_subrecord", "With_Max_Subrecord"),
+    ("write_record", "Write_Record"),
+    ("as_bytes", "As_Bytes+Encoded_Bytes"),
+    ("into_bytes", "Into_Bytes"),
+    ("flush_to", "Flush_To"),
+    ("detect_layout", "Detect_Layout"),
+    ("record_bytes", "Record_Bytes"),
+    ("offset", "Offset"),
+    ("record", "Record_At"),
+    ("record_count", "Record_Count"),
+    ("read_from", "Read_From"),
+    ("for_record", "For_Record"),
+    ("remaining", "Remaining"),
+    ("seek", "Seek"),
+    ("get", "Get_Int+Get_Real"),
+    ("get_array", "Get_Int_Array+Get_Real_Array"),
+    ("complex", "Get_Complex"),
+    ("logical", "Get_Logical"),
+    ("text", "Get_Text"),
+    ("finish", "Finish"),
+    ("read_fields", "Read_Fields"),
+    ("put", "Put_Int+Put_Real"),
+    ("put_slice", "Put_Int_Array+Put_Real_Array"),
+    ("put_complex", "Put_Complex"),
+    ("put_logical", "Put_Logical"),
+    ("put_text", "Put_Text"),
+    ("parse_layout", "Parse_Layout"),
 ];
 
 fn public_functions(path: &str) -> Vec<String> {
@@ -36,18 +70,23 @@ fn each_rust_function_has_an_ada_function() {
         "{}{}",
         fs::read_to_string("ada/src/ricemath_fortranio-list.ads").unwrap(),
         fs::read_to_string("ada/src/ricemath_fortranio-namelist.ads").unwrap()
-    );
-    for file in ["src/list.rs", "src/namelist.rs"] {
+    ) + &fs::read_to_string("ada/src/ricemath_fortranio-unformatted.ads").unwrap();
+    for file in ["src/list.rs", "src/namelist.rs", "src/unformatted.rs"] {
         for name in public_functions(file) {
             let (_, ada_name) = MAP
                 .iter()
                 .find(|(r, _)| *r == name)
                 .unwrap_or_else(|| panic!("{file}: `{name}` has no Ada function in the table"));
-            assert!(
-                ada.contains(&format!("function {ada_name}"))
-                    || ada.contains(&format!("procedure {ada_name}")),
-                "{name}: no Ada subprogram {ada_name}"
-            );
+            for one in ada_name.split('+') {
+                assert!(
+                    ada.contains(&format!("function {one} "))
+                        || ada.contains(&format!("function {one}\n"))
+                        || ada.contains(&format!("procedure {one} "))
+                        || ada.contains(&format!("procedure {one}\n"))
+                        || ada.contains(&format!("function {one};")),
+                    "{name}: no Ada subprogram {one}"
+                );
+            }
         }
     }
     assert!(
@@ -61,14 +100,12 @@ fn each_rust_function_has_an_ada_function() {
 #[test]
 fn page_names_complete_and_not_yet_ported_modules() {
     let page = fs::read_to_string("ada/README.md").unwrap();
-    assert!(page.contains("list-directed and namelist are complete"));
+    assert!(page.contains("list-directed, namelist and unformatted are complete"));
     assert!(page.contains("`Ricemath_Fortranio.Namelist`"));
-    for module in ["unformatted", "compare"] {
-        let line = page
-            .lines()
-            .find(|l| l.contains(module) && l.contains("not yet ported"))
-            .unwrap();
-        assert!(line.len() > 30, "{module}");
-    }
+    let line = page
+        .lines()
+        .find(|l| l.contains("compare") && l.contains("not yet ported"))
+        .unwrap();
+    assert!(line.len() > 30);
     assert!(page.contains("3000 added lines"));
 }
