@@ -37,6 +37,10 @@ A C interface is in `capi/`. Build it with `cargo build --release -p ricemath-fo
 
 An Excel add-in (XLL, 64-bit Windows) is in `excel-xll/`. Its page `excel-xll/README.md` has the install steps, an example and each function.
 
+## Go
+
+A Go package (`github.com/ricemath/ricemath-fortranio/go`, standard library only) is in `go/`. See `go/README.md` for each function and an example.
+
 ## npm
 
 An npm package for web pages and Node (`@ricemath/fortranio`, WebAssembly) is in `wasm/`. Build it with `cargo build --release -p ricemath-fortranio-wasm --target wasm32-unknown-unknown`, copy the `.wasm` file to `wasm/js/fortranio.wasm`, and see `wasm/js/README.md` for each function and an example.
