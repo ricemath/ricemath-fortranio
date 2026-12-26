@@ -4,7 +4,23 @@ Read and write the files of Fortran programs from another language: numbers in F
 NAMELIST groups and unformatted binary files. Compare two outputs by their numbers, and replay recorded calls of an old
 routine on the new one.
 
-Status: not released. The functions are being written.
+## Example
+
+```rust
+use ricemath_fortranio::number::parse_real_free;
+
+fn main() {
+    let x = parse_real_free("1.5-3").unwrap();
+    println!("{x}"); // 0.0015
+}
+```
+
+The function reads the number as a Fortran program reads it. A bad number gives an error with its position.
+
+## Use
+
+The crate has no dependency and works without `std`. Add the feature `std` to read and write files. The pages in
+`docs/pages/` list each function with its limits and errors, and show worked examples.
 
 <!-- bibliography:begin -->
 Sources: 78 of 86 public functions show a complete source and method; the others are listed as gaps. See [the bibliography](docs/pages/bibliography.md).
@@ -16,3 +32,11 @@ Copyright (c) 2026 Kevin J. Rice.
 ## C
 
 A C interface is in `capi/`. Build it with `cargo build --release -p ricemath-fortranio-capi`, include `capi/include/ricemath_fortranio.h` and link `libricemath_fortranio_capi.a`. See `docs/c-api.md` for each function and a complete example.
+
+## Excel
+
+An Excel add-in (XLL, 64-bit Windows) is in `excel-xll/`. Its page `excel-xll/README.md` has the install steps, an example and each function.
+
+## npm
+
+An npm package for web pages and Node (`@ricemath/fortranio`, WebAssembly) is in `wasm/`. Build it with `cargo build --release -p ricemath-fortranio-wasm --target wasm32-unknown-unknown`, copy the `.wasm` file to `wasm/js/fortranio.wasm`, and see `wasm/js/README.md` for each function and an example.

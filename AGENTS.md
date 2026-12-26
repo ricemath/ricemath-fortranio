@@ -1,7 +1,7 @@
 # Repository rules
 
 Read README.md and PLAN.md first. CLAUDE.md points here.
-Keep the crate `no_std`; no unsafe code. The exception is `capi/`: it uses `unsafe` only at the C boundary, each time with a `// SAFETY:` comment. Licence: MIT OR Apache-2.0.
+Keep the crate `no_std`; no unsafe code. The exception is `capi/`: it uses `unsafe` only at the C boundary, each time with a `// SAFETY:` comment. `wasm/` has no `unsafe` block; only the `#[unsafe(no_mangle)]` attribute of its exports. Licence: MIT OR Apache-2.0.
 Copyright (c) 2026 Kevin J. Rice. Do not change the licence text.
 Read only sources recorded in PROVENANCE.md; record each new source before using it.
 Owner decision of 2026-12-25. Use only public academic papers, government publications, and open source works whose

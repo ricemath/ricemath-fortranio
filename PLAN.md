@@ -42,5 +42,5 @@ Seen with gfortran 15.2: ties to even (0.25 with F4.1 is 0.2), `-2.2500-101`, `-
 | `FORTRANIO-DATCOM-INPUT-AND-OUTPUT-RS` | write and check DATCOM input, and read the DATCOM output tables (Rust) |
 | `FORTRANIO-ADA-PORT-TESTS-AND-PAGE-1` | Ada port in `ada/`: numbers, FORMAT parse and write, replay program, gate step (part 1 of 3; reading with a FORMAT and complex values follow) |
 
-After these: the C library, the npm package and the Python package, then the other languages, each in its own folder of
+After these: the C library, the Excel add-in (`excel-xll/`), the npm package and the Python package, then the other languages, each in its own folder of
 this repository, the user pages and the release files.
