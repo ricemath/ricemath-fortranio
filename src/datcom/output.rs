@@ -52,6 +52,8 @@ pub struct Table {
     pub line: usize,
     /// The last line of the table.
     pub last_line: usize,
+    /// The line above a table of the hypersonic control methods (`--INCREMENT IN NORMAL FORCE ...`); else empty.
+    pub caption: String,
 }
 
 /// A row with a label and values: `TIME (SEC)   1.0   2.0`.
@@ -103,6 +105,8 @@ pub struct DatcomOutput {
     /// The other pages in order.
     pub unknown: Vec<UnknownPage>,
 }
+
+const TITLE: &str = "AUTOMATED STABILITY AND CONTROL METHODS";
 
 fn is_numeric_text(t: &str) -> bool {
     let b = t.as_bytes();
@@ -238,32 +242,104 @@ fn parse_condition(lines: &[&str], at: usize) -> Option<Condition> {
     })
 }
 
+fn after(line: &str, key: &str) -> Option<Cell> {
+    let p = line.find(key)? + key.len();
+    let w = words(line, p).first().copied()?;
+    cell_of(&line[w.0..w.1])
+}
+
+/// The condition of the pages of the hypersonic control methods: `MACH NUMBER=10.00   REYNOLDS NO./FT= 0.11E+06`.
+fn parse_short_condition(lines: &[&str]) -> Option<Condition> {
+    let m = lines.iter().find(|l| l.contains("MACH NUMBER="))?;
+    let mach = after(m, "MACH NUMBER=")?;
+    let re = after(m, "REYNOLDS NO./FT=").unwrap_or(Cell::Blank);
+    let r = lines.iter().find(|l| l.contains("REF. AREA"));
+    let area = r.and_then(|l| after(l, "REF. AREA (FT2)=")).unwrap_or(Cell::Blank);
+    let len = r.and_then(|l| after(l, "LONG. REF. LENGTH(FT)=")).unwrap_or(Cell::Blank);
+    Some(Condition {
+        cells: alloc::vec![mach, re, area, len],
+        names: ["MACH", "REYNOLDS", "REF AREA", "REF LONG"].iter().map(ToString::to_string).collect(),
+        units: ["1/FT", "FT2", "FT"].iter().map(ToString::to_string).collect(),
+    })
+}
+
+/// A table of the hypersonic control methods: a caption, `DELTA= v v v`, `alpha`, and rows of fields of 9 bytes.
+fn parse_delta_table(lines: &[&str], k: usize, first: usize) -> Option<(Table, usize)> {
+    let head = lines[k];
+    let p = head.find("DELTA=")?;
+    let vals = words(head, p + 6);
+    let mut names = alloc::vec![String::from("ALPHA")];
+    for &(s, e) in &vals {
+        names.push(format!("DELTA={}", &head[s..e]));
+    }
+    let mut j = k + 1;
+    if lines.get(j).is_some_and(|l| l.trim().eq_ignore_ascii_case("alpha")) {
+        j += 1;
+    }
+    let mut rows = Vec::new();
+    while j < lines.len() {
+        let l = lines[j];
+        if l.len() < 9 || !l.is_char_boundary(9) || !l.is_ascii() || !l.starts_with(' ') {
+            break;
+        }
+        let mut row = Vec::new();
+        let mut at = 0;
+        while at < l.len() {
+            let end = (at + 9).min(l.len());
+            let f = l[at..end].trim();
+            row.push(if f.is_empty() { Cell::Blank } else { cell_of(f)? });
+            at = end;
+        }
+        if row.len() != names.len() {
+            break;
+        }
+        rows.push(row);
+        j += 1;
+    }
+    if rows.is_empty() {
+        return None;
+    }
+    let caption = k.checked_sub(1).map_or("", |c| lines[c].trim()).to_string();
+    Some((Table { names, rows, line: first + k, last_line: first + j - 1, caption }, j))
+}
+
 fn parse_page(first: usize, lines: &[&str]) -> Option<Page> {
     let mut titles: Vec<String> = Vec::new();
     let mut i = 1;
     while i < lines.len() && titles.len() < 3 {
         let l = lines[i];
-        if l.trim().is_empty() || l.contains("FLIGHT CONDITIONS") || l.as_bytes().first() == Some(&b'0') {
+        if l.trim().is_empty() || l.contains("FLIGHT CONDITIONS") || l.as_bytes().first() == Some(&b'0') || l.contains("MACH NUMBER=") {
             break;
         }
-        titles.push(l.trim().to_string());
+        if !l.trim().starts_with("APRIL 1976") {
+            titles.push(l.trim().to_string());
+        }
         i += 1;
     }
     let mut page = Page {
         line: first,
         kind: titles.first().cloned().unwrap_or_default(),
-        config: titles.get(1).cloned().unwrap_or_default(),
-        title: titles.get(2).cloned().unwrap_or_default(),
+        config: if titles.len() == 2 { String::new() } else { titles.get(1).cloned().unwrap_or_default() },
+        title: if titles.len() == 2 { titles[1].clone() } else { titles.get(2).cloned().unwrap_or_default() },
         condition: None,
         tables: Vec::new(),
         series: Vec::new(),
     };
     if let Some(at) = lines.iter().position(|l| l.contains("FLIGHT CONDITIONS")) {
         page.condition = Some(parse_condition(lines, at)?);
+    } else {
+        page.condition = parse_short_condition(lines);
     }
     let mut k = 1;
     while k < lines.len() {
         let l = lines[k];
+        if l.trim_start().starts_with("DELTA=") {
+            if let Some((t, j)) = parse_delta_table(lines, k, first) {
+                page.tables.push(t);
+                k = j;
+                continue;
+            }
+        }
         if l.as_bytes().first() == Some(&b'0') && !l.contains("FLIGHT") {
             let head = segments(l, 1);
             if head.len() >= 2 && head.iter().all(|&(s, e)| cell_of(&l[s..e]).is_none()) && head.iter().all(|&(s, e)| l[s..e].bytes().any(|c| c.is_ascii_alphabetic())) {
@@ -285,7 +361,7 @@ fn parse_page(first: usize, lines: &[&str]) -> Option<Page> {
                 if !rows.is_empty() {
                     let names: Vec<String> = head.iter().map(|&(s, e)| l[s..e].to_string()).collect();
                     mark_same(&names, &mut rows);
-                    page.tables.push(Table { names, rows, line: first + k, last_line: first + last - 1 });
+                    page.tables.push(Table { names, rows, line: first + k, last_line: first + last - 1, caption: String::new() });
                     k = j;
                     continue;
                 }
@@ -298,7 +374,11 @@ fn parse_page(first: usize, lines: &[&str]) -> Option<Page> {
                     .iter()
                     .map(|&(s, e)| cell_of(&l[s..e]).unwrap_or_else(|| Cell::Text(l[s..e].to_string())))
                     .collect();
-                if cell_of(&label).is_none() && cells.iter().any(|c| !matches!(c, Cell::Text(_))) || cells.iter().all(|c| matches!(c, Cell::Text(t) if t.len() < 8)) && label.len() > 3 {
+                if cell_of(&label).is_none()
+                    && !label.contains('=')
+                    && cells.iter().all(|c| !matches!(c, Cell::Text(t) if t.len() > 8))
+                    && label.bytes().any(|c| c.is_ascii_alphabetic())
+                {
                     page.series.push(Series { label, cells, line: first + k });
                 }
             }
@@ -362,11 +442,13 @@ impl DatcomOutput {
         let mut out = DatcomOutput::default();
         let mut start = 0;
         for i in 0..=all.len() {
-            let boundary = i == all.len() || all[i].as_bytes().first() == Some(&b'1');
+            let boundary = i == all.len()
+                || all[i].as_bytes().first() == Some(&b'1')
+                || (all[i].contains(TITLE) && !all[i].starts_with('1'));
             if boundary && i > start {
                 let page = &all[start..i];
                 if page.iter().any(|l| l.get(1..).is_some_and(|r| !r.trim().is_empty())) {
-                    let known = page.first().is_some_and(|l| l.contains("AUTOMATED STABILITY AND CONTROL METHODS"));
+                    let known = page.first().is_some_and(|l| l.contains(TITLE));
                     match if known { parse_page(start + 1, page) } else { None } {
                         Some(p) => out.pages.push(p),
                         None => {
