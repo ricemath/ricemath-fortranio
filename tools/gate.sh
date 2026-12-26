@@ -133,5 +133,19 @@ for file in perl/lib/Math/RiceMath/FortranIo.pm perl/lib/Math/RiceMath/FortranIo
 done
 perlcritic --profile perl/.perlcriticrc perl/lib
 RICEMATH_FORTRANIO_LIB="$target_dir/debug/libricemath_fortranio_capi.so" prove -Iperl/lib perl/t
+echo "== R package (.Call wrappers over the C library)"
+for tool in Rscript R; do
+    command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool $tool is not installed"; exit 1; }
+done
+Rscript -e 'if (!requireNamespace("testthat", quietly = TRUE)) quit(status = 1)' 2>/dev/null || { echo "ERROR: required R package testthat is not installed"; exit 1; }
+r_work=$(mktemp -d)
+trap 'rm -rf "$capi_work" "$r_work"' EXIT
+cp -R r "$r_work/pkg"
+mkdir "$r_work/lib"
+RICEMATH_FORTRANIO_INCLUDE="$PWD/capi/include" RICEMATH_FORTRANIO_LIBDIR="$target_dir/debug" \
+    R CMD INSTALL --no-test-load -l "$r_work/lib" "$r_work/pkg"
+R_LIBS="$r_work/lib" RICEMATH_FORTRANIO_DATA="$PWD/tests/data" \
+    Rscript -e 'library(testthat); test_dir("r/tests/testthat", package = "rmricefortranio", stop_on_failure = TRUE)'
+Rscript -e 'tools::checkRd("r/man/fortranio.Rd")'
 RUSTDOCFLAGS="-D warnings" nice -n 10 cargo doc --offline --locked -j 2 --no-deps --all-features
 printf '\nGATE GREEN\n'

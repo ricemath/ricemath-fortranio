@@ -115,7 +115,9 @@ read_list <- function(text, kinds, decimal_comma = FALSE) .Call(C_read_list, tex
 
 .records <- function(text) {
   if (!nzchar(text)) return(character(0))
-  strsplit(sub("\n$", "", text), "\n", fixed = TRUE)[[1]]
+  # A sentinel keeps empty records at the end from being dropped by strsplit.
+  pieces <- strsplit(paste0(sub("\n$", "", text), "\n."), "\n", fixed = TRUE)[[1]]
+  pieces[-length(pieces)]
 }
 
 .endian <- function(endian) c(little = 0L, big = 1L)[[match.arg(endian, c("little", "big"))]]

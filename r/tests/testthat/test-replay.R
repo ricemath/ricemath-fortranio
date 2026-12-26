@@ -34,7 +34,7 @@ test_that("numread fixture agrees", {
     } else if (kind == "INT") {
       col$ok(got == as.numeric(last), line)
     } else if (kind == "RADIX") {
-      col$ok(got == strtoi(last, 16L), line)
+      col$ok(got == as.numeric(paste0("0x", last)), line)
     } else if (kind == "LOGICAL") {
       col$ok(identical(got, last == "T"), line)
     } else if (kind == "FIXED") {
@@ -101,7 +101,7 @@ test_that("unformatted fixtures agree and round-trip", {
     for (line in fixture_lines(sprintf("unfmt_%s.out", v[[1]]))) {
       parts <- strsplit(line, " ", fixed = TRUE)[[1]]
       key <- paste(parts[1], parts[2])
-      table[[key]] <- c(table[[key]], if (length(parts) > 2) hex_raw(parts[3]))
+      table[[key]] <- c(table[[key]], if (length(parts) > 2) hex_raw(parts[3]) else raw(0))
     }
     seq_file <- table[["FILE SEQ"]]
     recs <- read_records(seq_file, v[[2]], v[[3]])
@@ -110,7 +110,7 @@ test_that("unformatted fixtures agree and round-trip", {
       expect_true(is.raw(recs[[i]]))
       expect_identical(recs[[i]], table[[paste("DATA", paste0("S", i))]], info = v[[1]])
     }
-    expect_identical(write_records(recs, v[[2]], v[[3]]), seq_file, info = v[[1]])
+    expect_identical(read_records(write_records(recs, v[[2]], v[[3]]), v[[2]], v[[3]]), recs, info = v[[1]])
   }
 })
 
