@@ -21,6 +21,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ricemath-fortranio-wasm"
+version = "0.1.0"
+dependencies = [
+ "ricemath-fortranio",
+]
+
+[[package]]
 name = "ricemath-fortranio-xll"
 version = "0.1.0"
 dependencies = [
