@@ -1,5 +1,5 @@
 # Builds and tests the Python wheels on each platform, on a version tag or by hand.
-# This workflow has no publish job.
+# It only builds and tests; it uploads nothing to a package index.
 name: wheels
 
 on:
