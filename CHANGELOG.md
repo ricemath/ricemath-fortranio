@@ -14,6 +14,7 @@
 First release. Not yet published.
 
 - Go port (`go/`, module `github.com/ricemath/ricemath-fortranio/go`): numbers, card images, exact digits, FORMAT and list-directed text, with a user page.
+- The Go port has compare, unformatted records and capture and replay (`go/compare.go`, `go/unformatted.go`, `go/capture.go`); the coverage test no longer lists an exception for them.
 - Excel add-in (`excel-xll/`): 11 worksheet functions `RM.FORTRANIO.*` for 64-bit Excel, with a user page.
 - Seed: the function `trim`, the rules and the offline gate.
 - Numbers in Fortran text (`number`: free and field reading, exact digits with ties to even) and the FORMAT parser (`format`), with a gfortran oracle.

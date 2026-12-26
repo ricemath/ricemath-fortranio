@@ -129,17 +129,77 @@ Lengths and widths are in characters (columns) unless the text says bytes. Posit
 - `Trim(text string) string`: removes the blanks at the end of `text`.
 - `KindOf(err error) ErrorKind`, `NewError(kind, arg, position, reason)`, `ErrKind(kind)`: see Errors.
 
+### Compare of outputs
+
+Compare finds the numbers in each line of two texts and compares them by value, so `0.1000E+01` and `1.00000` agree.
+The other text of a line must be equal after blanks are joined. A `Report` holds the counts, the largest differences and
+the first 20 differences, each with its place.
+
+- `DefaultOptions() Options`: options for an exact comparison. Set `AbsTol`, `RelTol`, `PrintedDigits` (agree to one
+  unit of the last printed place), `NaNEqual`, `ExactBlanks` (do not join blanks), `Rules` and `WorkLimit`.
+- `ParseRules(text string) (Rules, error)`: reads rules, one per line: `ignore line <pattern>`,
+  `ignore from <pattern> to <pattern>`, `column <n> abs <x> rel <y>`, `after <pattern> abs <x> rel <y>`. `*` in a pattern
+  stands for any text. Blank lines and lines that start with `#` are skipped. Errors: `Mismatch` for a bad line,
+  `BadNumber` for a bad tolerance; the position is the byte where the line starts.
+- `CompareText(a, b string, opts Options) *Report`: compares two texts. It reads `3*1.5`, `***`, `Inf` and `NaN`. Lines
+  that only one text has are found by alignment; above `WorkLimit` cells the lines are compared one by one and the
+  report has a note. It has no error: any input gives a report.
+- `CompareArrays(a, b []float64, shape []int, opts Options) (*Report, error)`: compares two arrays of one shape in
+  column-major order. Subscripts start at 1. It counts the difference in units in the last place. Errors: `Mismatch`
+  when a length is not the product of the shape, `Limit` when that product overflows, `BadArgument` for a negative extent.
+- `CompareArraysF32(a, b []float32, shape []int, opts Options) (*Report, error)`: the same for `float32`, with the units
+  in the last place of `float32`.
+
+`Report` has the methods `ToText()`, `ToJSON()`, `DifferenceCount()` and `HasNote()`.
+
+### Unformatted files
+
+A sequential unformatted file has a marker of 4 or 8 bytes, in little or big byte order, before and after each record.
+
+- `NewRecords(data []byte, layout Layout) *Records`: reads the records of a file in memory. `Next()` gives
+  `(record, ok, err)`. A record of several subrecords is joined. Errors: `Limit` (a marker is larger than the file),
+  `Mismatch` (the markers of a record differ), `EndOfInput` (the file ends inside a record). The error has the byte
+  position and the record number.
+- `NewRecordWriter(layout Layout) *RecordWriter`: writes records like gfortran. `WriteRecord(data)` splits a long record
+  into subrecords (`SetMaxSubrecord(n)` sets the limit); `Bytes()` gives the file.
+- `DetectLayout(first []byte, fileLen uint64) Detection`: tests the four layouts on the first bytes of a file of
+  `fileLen` bytes. The result is `DetectOne`, `DetectSeveral` (an empty file fits several) or `DetectNoMatch`.
+- `ParseLayout(text string) ([]FieldSpec, error)`: reads a record layout such as `i4, 3*r8, a10`. The items are
+  `i1 i2 i4 i8`, `r4 r8`, `c4 c8` (complex), `l1 l2 l4 l8` and `a<n>` (text). Errors: `BadFormat` for a bad item,
+  `Limit` for a repeat count above 1000000 or more than 4096 items.
+- `NewRecordReader(data []byte, endian Endian, record int) *RecordReader`: reads the values of one record. The methods
+  are `Int(size)`, `Real(size)`, `Logical(size)`, `Bytes(n)`, `ReadFields(specs, maxValues)` and `Finish()`. Errors:
+  `EndOfInput` when the record is short, `BadArgument` for a bad size, `Mismatch` when `Finish` finds bytes left.
+- `NewRecordEncoder(endian Endian) *RecordEncoder`: builds a record with `PutInt`, `PutReal`, `PutLogical` and
+  `PutText`; `Bytes()` gives it.
+
+### Capture and replay of calls
+
+A case file (`rmcase 1`, little-endian) holds the inputs and outputs of calls of a routine. Replay gives the inputs to a
+new routine and compares its outputs with the recorded ones.
+
+- `EncodeHeader() []byte`: the header of a case file.
+- `EncodeCall(c *Call) []byte`: one call in the form of the file (without the header).
+- `NewCaseReader(src io.Reader) (*CaseReader, error)`: reads the header. `NextCall()` gives the next `*Call`, or `nil`
+  at the end. Errors have kind `Mismatch` with the byte position and the reason.
+- `Replay(cases *CaseReader, tol Tolerances, port func(*Call) []NamedData) (*ReplayReport, error)`: calls `port` for
+  each recorded call; it returns the outputs by argument name. Each `Out` and `InOut` argument is compared with the
+  recorded value, with the tolerance of its name. The report names the argument, the call and the subscript of the
+  largest difference; `Equal()` and `ToText()` show the result. An error is the error of a bad case file.
+- `Reduce(report *ReplayReport, n int) []uint32`: the numbers of the `n` calls with the largest differences, and for each
+  numeric input the calls with its smallest and largest value, sorted.
+- `Extract(cases *CaseReader, keep []uint32) ([]byte, error)`: a new case file (header included) with the kept calls.
+
 ## Not ported
 
 These parts of the Rust library are not in the Go library yet:
 
-- Compare of outputs by their numbers (`compare_text`, `compare_arrays`, `compare_arrays_f32`).
-- Unformatted files (`detect_layout`, `parse_layout`).
-- Capture and replay of calls (`encode_header`, `encode_call`, `replay`, `reduce`, `extract`).
+- The helpers `DirectFile` (direct-access files) and `FileRecords` (a reader over `io.ReadSeeker`) of the Rust unformatted module.
 - Namelist, which is not in the Rust library yet.
 
 ## Release notes
 
+- Compare, unformatted files and capture and replay are in the Go library.
 - Version 0.1.0: numbers, card images, exact digits, FORMAT read and write, list-directed read and write.
 
 ---

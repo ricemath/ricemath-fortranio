@@ -14,19 +14,9 @@ import (
 )
 
 // notPorted names each Rust public function that has no Go function, with the
-// reason. The same reasons are on the user page docs/pages/functions.md.
-var notPorted = map[string]string{
-	"compare_text":       "compare is not ported yet: a later task ports it",
-	"compare_arrays":     "compare is not ported yet: a later task ports it",
-	"compare_arrays_f32": "compare is not ported yet: a later task ports it",
-	"detect_layout":      "unformatted files are not ported yet: a later task ports them",
-	"parse_layout":       "unformatted files are not ported yet: a later task ports them",
-	"encode_header":      "capture and replay are not ported yet: a later task ports them",
-	"encode_call":        "capture and replay are not ported yet: a later task ports them",
-	"replay":             "capture and replay are not ported yet: a later task ports them",
-	"reduce":             "capture and replay are not ported yet: a later task ports them",
-	"extract":            "capture and replay are not ported yet: a later task ports them",
-}
+// reason. It is empty: compare, unformatted files and capture are ported, so a
+// missing function fails the test.
+var notPorted = map[string]string{}
 
 var rustPubFn = regexp.MustCompile(`(?m)^pub (?:const )?fn ([a-z0-9_]+)`)
 
@@ -141,5 +131,35 @@ func TestMissingFunctionFails(t *testing.T) {
 	}
 	if got := missing([]string{"brand_new_fn"}, have, map[string]string{"brand_new_fn": "later"}); len(got) != 0 {
 		t.Fatalf("a named reason must pass, got %v", got)
+	}
+}
+
+// TestRowFunctionsEachRequired removes each function of compare, unformatted
+// and capture from the Go set in turn: the check must then name that function.
+func TestRowFunctionsEachRequired(t *testing.T) {
+	rust, err := rustFunctions("../src")
+	if err != nil {
+		t.Fatal(err)
+	}
+	have, err := goFunctions(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := []string{"compare_text", "compare_arrays", "compare_arrays_f32", "detect_layout", "parse_layout",
+		"encode_header", "encode_call", "replay", "reduce", "extract"}
+	for _, name := range row {
+		if !have[goName(name)] {
+			t.Errorf("Go has no %s", goName(name))
+			continue
+		}
+		without := map[string]bool{}
+		for k := range have {
+			if k != goName(name) {
+				without[k] = true
+			}
+		}
+		if got := missing(rust, without, notPorted); len(got) != 1 || got[0] != name {
+			t.Errorf("removing %s: the check names %v", name, got)
+		}
 	}
 }
