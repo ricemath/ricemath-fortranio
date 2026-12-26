@@ -435,6 +435,23 @@ pub unsafe extern "C" fn rm_fortranio_expand_tabs(
     })
 }
 
+/// Copies the text without the blanks at its end, zero ended, as Fortran `TRIM` does.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_fortranio_trim(
+    text: *const c_char,
+    len: usize,
+    out: *mut c_char,
+    cap: usize,
+    needed: *mut usize,
+    detail: *mut rm_fortranio_detail,
+) -> i32 {
+    run(detail, || {
+        let t = text!(text, len, "text");
+        let s = ricemath_fortranio::trim(t);
+        put_bytes(out.cast(), cap, needed, s.as_bytes(), true)
+    })
+}
+
 // ---- tagged values ----
 
 fn kind_of(v: &rm_fortranio_value) -> R<Kind> {

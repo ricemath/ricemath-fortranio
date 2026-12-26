@@ -161,6 +161,15 @@ int32_t rm_fortranio_expand_tabs(
     size_t *needed,
     rm_fortranio_detail *detail);
 
+/* Copies the text without the blanks at its end, zero ended, as Fortran `TRIM` does. */
+int32_t rm_fortranio_trim(
+    const char *text,
+    size_t len,
+    char *out,
+    size_t cap,
+    size_t *needed,
+    rm_fortranio_detail *detail);
+
 /* Parses a FORMAT text. The handle is freed with `rm_fortranio_format_free`. */
 int32_t rm_fortranio_format_parse(
     const char *text,
