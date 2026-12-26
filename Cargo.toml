@@ -17,7 +17,7 @@ include = [
 publish = false
 
 [workspace]
-members = ["cli", "capi", "wasm"]
+members = ["cli", "capi", "excel-xll", "wasm"]
 
 [lib]
 name = "ricemath_fortranio"

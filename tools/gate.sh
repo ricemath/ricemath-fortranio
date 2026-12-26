@@ -93,6 +93,15 @@ cc -std=c99 -Wall -Wextra -Werror -Icapi/include "$capi_work/example.c" "$target
     -lpthread -ldl -lm -o "$capi_work/example"
 "$capi_work/example" > "$capi_work/example.got"
 cmp "$capi_work/example.got" "$capi_work/example.want" || { echo "docs/c-api.md: example output differs"; exit 1; }
+echo "== Excel add-in"
+nice -n 10 cargo fmt --all --check
+nice -n 10 cargo clippy --offline --locked -j 2 -p ricemath-fortranio-xll --all-targets -- -D warnings
+nice -n 10 cargo test --offline --locked -j 2 -p ricemath-fortranio-xll
+if ! rustup target list --installed 2>/dev/null | grep -qx x86_64-pc-windows-gnu; then
+    echo "ERROR: required rust target x86_64-pc-windows-gnu is not installed"; exit 1
+fi
+command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1 || { echo "ERROR: required tool x86_64-w64-mingw32-gcc is not installed"; exit 1; }
+nice -n 10 cargo build --offline --locked -j 2 -p ricemath-fortranio-xll --target x86_64-pc-windows-gnu
 echo "== npm package (WebAssembly)"
 nice -n 10 cargo clippy --offline --locked -j 2 -p ricemath-fortranio-wasm --all-targets -- -D warnings
 nice -n 10 cargo test --offline --locked -j 2 -p ricemath-fortranio-wasm
