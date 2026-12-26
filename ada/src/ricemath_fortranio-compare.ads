@@ -61,7 +61,7 @@ package Ricemath_Fortranio.Compare is
    end record;
    --  The default asks for exact numbers.
 
-   type Diff_Kind is (Number, Text, Only_A, Only_B);
+   type Diff_Kind is (Number_Diff, Text_Diff, Only_A, Only_B);
 
    type Place is record
       Line_A      : Natural := 0;
@@ -74,7 +74,7 @@ package Ricemath_Fortranio.Compare is
    --  A value of 0 means that the field does not apply.
 
    type Difference is record
-      Kind     : Diff_Kind := Number;
+      Kind     : Diff_Kind := Number_Diff;
       Where    : Place;
       A        : Unbounded_String;
       B        : Unbounded_String;

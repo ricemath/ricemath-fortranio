@@ -1,5 +1,4 @@
 with Ada.Characters.Handling;
-with Ada.Containers.Vectors;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Unchecked_Deallocation;
@@ -10,6 +9,7 @@ with Ricemath_Fortranio.Tables;
 package body Ricemath_Fortranio.Compare is
 
    use Interfaces;
+   use type Ada.Containers.Count_Type;
 
    Max_Repeat : constant := 4096;
    --  The most values that one repeat count such as 3*1.5 may give.
@@ -364,7 +364,7 @@ package body Ricemath_Fortranio.Compare is
                                  Bad_Rule (Tables.Mismatch, At_Pos, N, "empty pattern");
                               end if;
                               Result.Ignore_Ranges.Append
-                                ((To_Unbounded_String (From_P), To_Unbounded_String (To_P)));
+                                (Range_Rule'(To_Unbounded_String (From_P), To_Unbounded_String (To_P)));
                            end;
                         end;
                      else
@@ -400,7 +400,7 @@ package body Ricemath_Fortranio.Compare is
                   if not Good or else Col < 1 then
                      Bad_Rule (Tables.Mismatch, At_Pos, N, "expected a column number from 1");
                   end if;
-                  Result.Columns.Append ((Col, Parse_Tolerance (Words, 2, At_Pos, N)));
+                  Result.Columns.Append (Column_Rule'(Col, Parse_Tolerance (Words, 2, At_Pos, N)));
                end;
             elsif W = "after" then
                declare
@@ -425,7 +425,7 @@ package body Ricemath_Fortranio.Compare is
                         end if;
                         Append (Pattern, Words (K));
                      end loop;
-                     Result.After.Append ((Pattern, Parse_Tolerance (Words, Cut, At_Pos, N)));
+                     Result.After.Append (After_Rule'(Pattern, Parse_Tolerance (Words, Cut, At_Pos, N)));
                   end;
                end;
             else
@@ -609,7 +609,7 @@ package body Ricemath_Fortranio.Compare is
                   for K in 1 .. Repeat loop
                      Append (Raw, Mark);
                      Toks.Append
-                       ((Col  => I + 1,
+                       (Tok'(Col  => I + 1,
                          S    => (if Repeat > 1 then Vs else I),
                          E    => I + Len,
                          Star => Star));
@@ -895,8 +895,8 @@ package body Ricemath_Fortranio.Compare is
             declare
                What : constant String :=
                  (case D.Kind is
-                    when Number => "number " & To_String (D.A) & " vs " & To_String (D.B),
-                    when Text   => "text " & Debug_Str (To_String (D.A)) & " vs " & Debug_Str (To_String (D.B)),
+                    when Number_Diff => "number " & To_String (D.A) & " vs " & To_String (D.B),
+                    when Text_Diff => "text " & Debug_Str (To_String (D.A)) & " vs " & Debug_Str (To_String (D.B)),
                     when Only_A => "only in A " & Debug_Str (To_String (D.A)),
                     when Only_B => "only in B " & Debug_Str (To_String (D.B)));
                Ulps : constant String := (if D.Has_Ulps then " (" & Img64 (D.Ulps) & " ulp)" else "");
@@ -940,7 +940,7 @@ package body Ricemath_Fortranio.Compare is
             D    : constant Difference := R.Differences (K);
             Kind : constant String :=
               (case D.Kind is
-                 when Number => "number", when Text => "text", when Only_A => "only_a", when Only_B => "only_b");
+                 when Number_Diff => "number", when Text_Diff => "text", when Only_A => "only_a", when Only_B => "only_b");
          begin
             if K > 1 then
                Append (S, ",");
@@ -1015,7 +1015,7 @@ package body Ricemath_Fortranio.Compare is
                end loop;
             end if;
             if not Ignored then
-               Result.Append ((No, To_Unbounded_String (Line), After));
+               Result.Append (Ln'(No, To_Unbounded_String (Line), After));
             end if;
          end;
          First := K + 1;
@@ -1070,7 +1070,7 @@ package body Ricemath_Fortranio.Compare is
          Rep.Text_Differences := Rep.Text_Differences + 1;
          Push
            (Rep,
-            (Kind => Text, Where => (Line_A => La.No, Line_B => Lb.No, others => <>),
+            (Kind => Text_Diff, Where => (Line_A => La.No, Line_B => Lb.No, others => <>),
              A => Clip (Text_A), B => Clip (Text_B), others => <>));
          return;
       end if;
@@ -1118,7 +1118,7 @@ package body Ricemath_Fortranio.Compare is
                Rep.Outside := Rep.Outside + 1;
                Push
                  (Rep,
-                  (Kind => Number, Where => Where, A => To_Unbounded_String (Ta), B => To_Unbounded_String (Tb),
+                  (Kind => Number_Diff, Where => Where, A => To_Unbounded_String (Ta), B => To_Unbounded_String (Tb),
                    others => <>));
             end if;
          end;
@@ -1171,7 +1171,7 @@ package body Ricemath_Fortranio.Compare is
             Rep.Note := To_Unbounded_String ("the line alignment is too large; lines were compared one by one");
          end if;
          for K in 1 .. Natural'Max (X, Y) loop
-            Ops.Append ((I => (if K <= X then K else 0), J => (if K <= Y then K else 0)));
+            Ops.Append (Op'(I => (if K <= X then K else 0), J => (if K <= Y then K else 0)));
          end loop;
          return Ops;
       end if;
@@ -1202,23 +1202,23 @@ package body Ricemath_Fortranio.Compare is
          end loop;
          while I <= X and then J <= Y loop
             if Ka (I) = Kb (J) then
-               Ops.Append ((I, J));
+               Ops.Append (Op'(I, J));
                I := I + 1;
                J := J + 1;
             elsif T (I * Width + J - 1) >= T ((I - 1) * Width + J) then
-               Ops.Append ((I, 0));
+               Ops.Append (Op'(I, 0));
                I := I + 1;
             else
-               Ops.Append ((0, J));
+               Ops.Append (Op'(0, J));
                J := J + 1;
             end if;
          end loop;
          while I <= X loop
-            Ops.Append ((I, 0));
+            Ops.Append (Op'(I, 0));
             I := I + 1;
          end loop;
          while J <= Y loop
-            Ops.Append ((0, J));
+            Ops.Append (Op'(0, J));
             J := J + 1;
          end loop;
          Free (T);
@@ -1329,7 +1329,7 @@ package body Ricemath_Fortranio.Compare is
                Rep.Outside := Rep.Outside + 1;
                Push
                  (Rep,
-                  (Kind => Number, Where => Where, A => To_Unbounded_String (Debug_Form (X)),
+                  (Kind => Number_Diff, Where => Where, A => To_Unbounded_String (Debug_Form (X)),
                    B => To_Unbounded_String (Debug_Form (Y)), Has_Ulps => Has_U, Ulps => Ulps));
             end if;
          end;
