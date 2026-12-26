@@ -71,7 +71,7 @@ package body Replay_Format is
          begin
             Want.Append (if Failed then "" else P (3));
             I := I + 1;
-            while not Failed and then I <= Lines.Last_Index and then Split (Lines (I), 4) (2) /= "1" loop
+            while not Failed and then I <= Lines.Last_Index and then Split (Lines (I), 4) (2) not in "1" | "ERR" loop
                Want.Append (Split (Lines (I), 4) (3));
                I := I + 1;
             end loop;

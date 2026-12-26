@@ -90,4 +90,17 @@ cc -std=c99 -Wall -Wextra -Werror -Icapi/include "$capi_work/example.c" "$target
 "$capi_work/example" > "$capi_work/example.got"
 cmp "$capi_work/example.got" "$capi_work/example.want" || { echo "docs/c-api.md: example output differs"; exit 1; }
 RUSTDOCFLAGS="-D warnings" nice -n 10 cargo doc --offline --locked -j 2 --no-deps --all-features
+echo "== Ada port"
+command -v gprbuild >/dev/null 2>&1 || { echo "ERROR: required tool gprbuild is not installed"; exit 1; }
+python3 -I tools/gen_ada_tables.py --check
+(
+    cd ada
+    gprbuild -q -p -P tests/ricemath_fortranio_tests.gpr
+    ./bin/replay_numbers_and_format ../tests/data
+    ./bin/errors_numbers_and_format
+    if gprbuild -q -p -P tests/negative.gpr >/dev/null 2>&1; then
+        echo "ada: a source with a warning must fail to build"
+        exit 1
+    fi
+)
 printf '\nGATE GREEN\n'
