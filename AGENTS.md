@@ -41,3 +41,5 @@ Each language is a folder of this repository. A language task may change its fol
 README.md is for users of the library: plain words, examples that run, nothing about the development work.
 
 The Perl package in `perl/` uses only FFI::Platypus (installed, never copied) to call capi/. No Rust or C code lives in perl/.
+
+The C# package in `csharp/` uses only source-generated P/Invoke (`LibraryImport`) to call capi/. No third-party package, no Rust or C code lives in csharp/. Build output goes under target/csharp/.
