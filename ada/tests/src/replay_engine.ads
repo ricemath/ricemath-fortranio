@@ -15,6 +15,9 @@ package Replay_Engine is
 
    function Hex (Value : Interfaces.Unsigned_64; Width : Positive) return String;
 
+   function Read_Data_File (File : String) return String;
+   --  The whole text of a file below the data folder.
+
    procedure Check (Ok : Boolean; Message : String);
    --  Counts one result. A failure is printed (the first 20 only).
 

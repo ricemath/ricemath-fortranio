@@ -1,4 +1,5 @@
 with Ada.Command_Line;
+with Ada.Strings.Unbounded;
 with Ada.Text_IO;
 
 package body Replay_Engine is
@@ -44,6 +45,20 @@ package body Replay_Engine is
          end if;
       end if;
    end Check;
+
+   function Read_Data_File (File : String) return String is
+      Data   : constant String :=
+        (if Ada.Command_Line.Argument_Count > 0 then Ada.Command_Line.Argument (1) else "../tests/data");
+      Input  : Ada.Text_IO.File_Type;
+      Result : Ada.Strings.Unbounded.Unbounded_String;
+   begin
+      Ada.Text_IO.Open (Input, Ada.Text_IO.In_File, Data & "/" & File);
+      while not Ada.Text_IO.End_Of_File (Input) loop
+         Ada.Strings.Unbounded.Append (Result, Ada.Text_IO.Get_Line (Input) & ASCII.LF);
+      end loop;
+      Ada.Text_IO.Close (Input);
+      return Ada.Strings.Unbounded.To_String (Result);
+   end Read_Data_File;
 
    procedure Run (Name, File : String; Replay : Replay_Proc; Minimum : Natural) is
       Data   : constant String :=
