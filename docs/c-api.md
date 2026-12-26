@@ -97,3 +97,22 @@ Output:
     42     3.142
 125.0
 ```
+
+## Use a prebuilt archive
+
+A tag that starts with `v` makes the workflow `c-release.yml` build one archive for each of five targets (Linux x86-64 and
+aarch64, macOS x86-64 and arm64, Windows x86-64). Each archive is named
+`ricemath-fortranio-capi-<version>-<target>` (`.tar.gz`, or `.zip` for Windows). The release also holds
+`SHA256SUMS.txt`.
+
+1. Download the archive for your target and `SHA256SUMS.txt`, then check it: `sha256sum -c SHA256SUMS.txt --ignore-missing`.
+2. Unpack it. The folder `include/` has `ricemath_fortranio.h`; the folder `lib/` has the static and the shared library.
+3. Compile and link (Linux; add `-ldl -lpthread -lm` for the static library):
+
+```sh
+cc -std=c99 -I ricemath-fortranio-capi-0.1.0-x86_64-unknown-linux-gnu/include prog.c \
+   ricemath-fortranio-capi-0.1.0-x86_64-unknown-linux-gnu/lib/libricemath_fortranio_capi.a -ldl -lpthread -lm -o prog
+```
+
+For the shared library use `-L .../lib -lricemath_fortranio_capi` and put the `lib/` folder in `LD_LIBRARY_PATH`
+(`DYLD_LIBRARY_PATH` on macOS). On Windows link `ricemath_fortranio_capi.dll.lib` and keep the `.dll` next to the program.
