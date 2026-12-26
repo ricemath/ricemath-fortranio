@@ -1,0 +1,11 @@
+with "switches.gpr";
+library project Ricemath_Fortranio is
+   for Languages use ("Ada");
+   for Source_Dirs use ("src");
+   for Object_Dir use "obj/lib";
+   for Library_Name use "ricemath_fortranio";
+   for Library_Dir use "lib";
+   package Compiler is
+      for Default_Switches ("Ada") use Switches.Compiler_Switches;
+   end Compiler;
+end Ricemath_Fortranio;
