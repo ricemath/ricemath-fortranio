@@ -12,7 +12,14 @@ fn hex8(s: &str) -> f64 {
 }
 
 fn entry(name: &str, ty: Type, shape: &[usize]) -> Entry {
-    Entry { name: name.into(), ty, shape: shape.to_vec(), min: None, max: None, unit: String::new() }
+    Entry {
+        name: name.into(),
+        ty,
+        shape: shape.to_vec(),
+        min: None,
+        max: None,
+        unit: String::new(),
+    }
 }
 
 fn schema() -> Schema {
@@ -63,27 +70,61 @@ fn read_matches_gfortran() {
             };
             let hx = |v: Vec<f64>| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
             let a: Result<Vec<f64>, _> = nl.get_array("a", &[5], hex8("C08F380000000000"));
-            cmp("a", a.map(|v| format!("{:?}", hx(v))), format!("{:?}", hx(hexes(field(fields, "a")))));
+            cmp(
+                "a",
+                a.map(|v| format!("{:?}", hx(v))),
+                format!("{:?}", hx(hexes(field(fields, "a")))),
+            );
             let b = nl.get_real("b", -999.0);
-            cmp("b", b.map(|v| format!("{}", v.to_bits())), format!("{}", hex8(field(fields, "b")).to_bits()));
+            cmp(
+                "b",
+                b.map(|v| format!("{}", v.to_bits())),
+                format!("{}", hex8(field(fields, "b")).to_bits()),
+            );
             let i = nl.get_int("i", -999);
-            cmp("i", i.map(|v| v.to_string()), field(fields, "i").to_string());
+            cmp(
+                "i",
+                i.map(|v| v.to_string()),
+                field(fields, "i").to_string(),
+            );
             let j: Result<Vec<i64>, _> = nl.get_array("j", &[4], -999);
-            let wj: Vec<i64> = field(fields, "j").split('#').map(|x| x.parse().unwrap()).collect();
+            let wj: Vec<i64> = field(fields, "j")
+                .split('#')
+                .map(|x| x.parse().unwrap())
+                .collect();
             cmp("j", j.map(|v| format!("{v:?}")), format!("{wj:?}"));
             let m: Result<Vec<i64>, _> = nl.get_array("m", &[3, 2], -999);
-            let wm: Vec<i64> = field(fields, "m").split('#').map(|x| x.parse().unwrap()).collect();
+            let wm: Vec<i64> = field(fields, "m")
+                .split('#')
+                .map(|x| x.parse().unwrap())
+                .collect();
             cmp("m", m.map(|v| format!("{v:?}")), format!("{wm:?}"));
             let l = nl.get_logical("l", false);
-            cmp("l", l.map(|v| v.to_string()), (field(fields, "l") == "T").to_string());
+            cmp(
+                "l",
+                l.map(|v| v.to_string()),
+                (field(fields, "l") == "T").to_string(),
+            );
             let c = nl.get_text("c", "unset");
-            cmp("c", c.map(|v| v.trim_end().to_string()), field(fields, "c").trim_end().to_string());
+            cmp(
+                "c",
+                c.map(|v| v.trim_end().to_string()),
+                field(fields, "c").trim_end().to_string(),
+            );
             let z = nl.get_complex("z", (-999.0, -999.0));
             let wz = hexes(field(fields, "z"));
-            cmp("z", z.map(|v| format!("{:?}", (v.0.to_bits(), v.1.to_bits()))), format!("{:?}", (wz[0].to_bits(), wz[1].to_bits())));
+            cmp(
+                "z",
+                z.map(|v| format!("{:?}", (v.0.to_bits(), v.1.to_bits()))),
+                format!("{:?}", (wz[0].to_bits(), wz[1].to_bits())),
+            );
             for (g, w) in [("x", "sx"), ("y", "sy")] {
                 let one = nl.get_real(&format!("s(2)%{g}"), -999.0);
-                cmp(w, one.map(|v| v.to_bits().to_string()), hex8(field(fields, w)).to_bits().to_string());
+                cmp(
+                    w,
+                    one.map(|v| v.to_bits().to_string()),
+                    hex8(field(fields, w)).to_bits().to_string(),
+                );
             }
         }
         if (ios == "ERR") != errs || !got.is_empty() {
@@ -99,15 +140,25 @@ fn flat(n: &Namelist) -> Vec<(String, Vec<Part>, Vec<(usize, Raw)>)> {
     let mut v = Vec::new();
     for g in &n.groups {
         for a in &g.assignments {
-            v.push((g.name.clone(), a.parts.clone(), a.values.iter().map(|x| (x.repeat, x.raw.clone())).collect()));
+            v.push((
+                g.name.clone(),
+                a.parts.clone(),
+                a.values.iter().map(|x| (x.repeat, x.raw.clone())).collect(),
+            ));
         }
     }
     v
 }
 
 fn texts() -> Vec<String> {
-    let mut t: Vec<String> = READ.lines().map(|l| l.split('|').next().unwrap().replace('~', "\n")).collect();
-    t.push("&g a(2:4:2)=1,,3 s(2)%y=(1,2) c='it''s', \"q\" z=2*, 3*T /\n$old a=1 $end &x b=2 &end".into());
+    let mut t: Vec<String> = READ
+        .lines()
+        .map(|l| l.split('|').next().unwrap().replace('~', "\n"))
+        .collect();
+    t.push(
+        "&g a(2:4:2)=1,,3 s(2)%y=(1,2) c='it''s', \"q\" z=2*, 3*T /\n$old a=1 $end &x b=2 &end"
+            .into(),
+    );
     let mut cur = String::new();
     for l in WRITE.lines() {
         if l.starts_with('#') {
@@ -126,7 +177,9 @@ fn texts() -> Vec<String> {
 fn plain_form_reads_back_the_same_values() {
     let mut parsed = 0;
     for text in texts() {
-        let Ok(n) = Namelist::parse(&text) else { continue };
+        let Ok(n) = Namelist::parse(&text) else {
+            continue;
+        };
         parsed += 1;
         let w = n.write(&WriteOptions::default());
         let again = Namelist::parse(&w).unwrap_or_else(|e| panic!("{e}: {w}"));
@@ -148,7 +201,10 @@ fn gfortran_form_matches_gfortran() {
         cur.push('\n');
         if l == " /" {
             let n = Namelist::parse(&cur).unwrap();
-            let w = n.write(&WriteOptions { form: Form::Gfortran, ..WriteOptions::default() });
+            let w = n.write(&WriteOptions {
+                form: Form::Gfortran,
+                ..WriteOptions::default()
+            });
             if w != cur {
                 bad.push(format!("want:\n{cur}got:\n{w}"));
             }
@@ -164,27 +220,44 @@ fn gfortran_form_matches_gfortran() {
 fn check_reports_position_and_nearest_name() {
     let n = Namelist::parse("&g\n  a = 1\n    bb = 2, 3\n  i = 1.5\n  j = 1,2,3,4,5\n /").unwrap();
     let f = n.check(&schema());
-    assert_eq!((f[0].kind, f[0].line, f[0].column, f[0].nearest.as_deref()), (FindingKind::UnknownName, 3, 5, Some("b")));
-    assert_eq!((f[1].kind, f[1].line, f[1].column), (FindingKind::WrongType, 4, 7));
-    assert_eq!((f[2].kind, f[2].line, f[2].column), (FindingKind::TooManyValues, 5, 15));
+    assert_eq!(
+        (f[0].kind, f[0].line, f[0].column, f[0].nearest.as_deref()),
+        (FindingKind::UnknownName, 3, 5, Some("b"))
+    );
+    assert_eq!(
+        (f[1].kind, f[1].line, f[1].column),
+        (FindingKind::WrongType, 4, 7)
+    );
+    assert_eq!(
+        (f[2].kind, f[2].line, f[2].column),
+        (FindingKind::TooManyValues, 5, 15)
+    );
     assert_eq!(f.len(), 3);
     let mut s = schema();
     s.entries[0].max = Some(10.0);
     s.entries[0].unit = "m".into();
     let f = Namelist::parse("&g a = 1, 11 /").unwrap().check(&s);
-    assert_eq!((f[0].kind, f[0].line, f[0].column), (FindingKind::OutOfRange, 1, 11));
+    assert_eq!(
+        (f[0].kind, f[0].line, f[0].column),
+        (FindingKind::OutOfRange, 1, 11)
+    );
 }
 
 #[test]
 fn datcom_dialect() {
-    let o = ParseOptions { dialect: Dialect::Datcom };
+    let o = ParseOptions {
+        dialect: Dialect::Datcom,
+    };
     let t = "CASEID TEST\n $FLTCON NMACH=2.,MACH(1)=0.2,0.3,\n   ALT(1)=0.$ $WGPLNF CHRDR=5.,\n SSPN=7.$\nNEXT CASE\n $BODY X(1)=1.0$\n";
     let n = Namelist::parse_with(t, &o).unwrap_or_else(|e| panic!("{e}"));
     let names: Vec<&str> = n.groups.iter().map(|g| g.name.as_str()).collect();
     assert_eq!(names, ["fltcon", "wgplnf", "body"]);
     assert_eq!(n.get_array::<f64>("mach", &[2], 0.0).unwrap(), [0.2, 0.3]);
     assert_eq!(n.get_real("sspn", 0.0).unwrap(), 7.0);
-    let w = n.write(&WriteOptions { dialect: Dialect::Datcom, ..WriteOptions::default() });
+    let w = n.write(&WriteOptions {
+        dialect: Dialect::Datcom,
+        ..WriteOptions::default()
+    });
     assert_eq!(flat(&Namelist::parse_with(&w, &o).unwrap()), flat(&n));
 }
 
@@ -194,14 +267,28 @@ fn old_forms_and_order() {
     assert_eq!(n.groups.len(), 3);
     assert_eq!(n.get_int("x", 0).unwrap(), 3);
     assert_eq!(n.select("a").get_int("x", 0).unwrap(), 2);
-    assert_eq!(n.get_array_from::<i64>("v", &[2, 2], &[0, 5], 7).unwrap(), [7, 7, 7, 7]);
+    assert_eq!(
+        n.get_array_from::<i64>("v", &[2, 2], &[0, 5], 7).unwrap(),
+        [7, 7, 7, 7]
+    );
     let n = Namelist::parse("&g v(1,6)=4 v(0,5)=1 /").unwrap();
-    assert_eq!(n.get_array_from::<i64>("v", &[2, 2], &[0, 5], 7).unwrap(), [1, 7, 7, 4]);
+    assert_eq!(
+        n.get_array_from::<i64>("v", &[2, 2], &[0, 5], 7).unwrap(),
+        [1, 7, 7, 4]
+    );
 }
 
 #[test]
 fn bad_input_gives_positions() {
-    for t in ["&g a=1", "&g a /", "&g a(1 =1 /", "&g c='x /", "&g a=0*1 /", "&g a=(1 /", "&g a(99999999999999999999)=1 /"] {
+    for t in [
+        "&g a=1",
+        "&g a /",
+        "&g a(1 =1 /",
+        "&g c='x /",
+        "&g a=0*1 /",
+        "&g a=(1 /",
+        "&g a(99999999999999999999)=1 /",
+    ] {
         let e = Namelist::parse(t).unwrap_err();
         assert!(e.position <= t.len(), "{t}: {e}");
     }
@@ -221,10 +308,20 @@ fn random_bytes_never_panic() {
     for round in 0..3000 {
         let len = (next() % 80) as usize;
         let bytes: Vec<u8> = (0..len)
-            .map(|_| if round % 3 == 0 { (next() & 0xff) as u8 } else { alphabet[(next() % alphabet.len() as u64) as usize] })
+            .map(|_| {
+                if round % 3 == 0 {
+                    (next() & 0xff) as u8
+                } else {
+                    alphabet[(next() % alphabet.len() as u64) as usize]
+                }
+            })
             .collect();
         let text = String::from_utf8_lossy(&bytes).into_owned();
-        let text = if round % 2 == 0 { format!("&g {text} /") } else { text };
+        let text = if round % 2 == 0 {
+            format!("&g {text} /")
+        } else {
+            text
+        };
         for d in [Dialect::Standard, Dialect::Datcom] {
             if let Ok(n) = Namelist::parse_with(&text, &nl(d)) {
                 let _ = n.get_real("a", 0.0);

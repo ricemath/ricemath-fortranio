@@ -127,7 +127,9 @@ fn bad(v: &RawValue, kind: ErrorKind, reason: &str) -> Error {
 impl NamelistValue for f64 {
     fn from_raw(v: &RawValue) -> Result<Self, Error> {
         match &v.raw {
-            Raw::Word(w) => parse_real_free(w).map_err(|e| Error::new(e.kind, v.offset + e.position, &e.reason)),
+            Raw::Word(w) => {
+                parse_real_free(w).map_err(|e| Error::new(e.kind, v.offset + e.position, &e.reason))
+            }
             _ => Err(bad(v, ErrorKind::BadNumber, "a real number is needed")),
         }
     }
@@ -147,7 +149,9 @@ fn parse_int(w: &str) -> Option<i64> {
 impl NamelistValue for i64 {
     fn from_raw(v: &RawValue) -> Result<Self, Error> {
         match &v.raw {
-            Raw::Word(w) => parse_int(w).ok_or_else(|| bad(v, ErrorKind::BadNumber, "an integer is needed")),
+            Raw::Word(w) => {
+                parse_int(w).ok_or_else(|| bad(v, ErrorKind::BadNumber, "an integer is needed"))
+            }
             _ => Err(bad(v, ErrorKind::BadNumber, "an integer is needed")),
         }
     }
@@ -169,7 +173,9 @@ fn parse_logical(w: &str) -> Option<bool> {
 impl NamelistValue for bool {
     fn from_raw(v: &RawValue) -> Result<Self, Error> {
         match &v.raw {
-            Raw::Word(w) => parse_logical(w).ok_or_else(|| bad(v, ErrorKind::BadLogical, "a logical is needed")),
+            Raw::Word(w) => {
+                parse_logical(w).ok_or_else(|| bad(v, ErrorKind::BadLogical, "a logical is needed"))
+            }
             _ => Err(bad(v, ErrorKind::BadLogical, "a logical is needed")),
         }
     }
@@ -223,7 +229,13 @@ impl<'a> Scan<'a> {
                 starts.push(k + 1);
             }
         }
-        Scan { b: t.as_bytes(), t, i: 0, starts, dialect }
+        Scan {
+            b: t.as_bytes(),
+            t,
+            i: 0,
+            starts,
+            dialect,
+        }
     }
     fn at(&self, k: usize) -> u8 {
         self.b.get(k).copied().unwrap_or(0)
@@ -273,7 +285,9 @@ impl<'a> Scan<'a> {
         if self.i == s {
             return Ok(None);
         }
-        let v = self.t[s..self.i].parse::<i64>().map_err(|_| Error::new(ErrorKind::Overflow, s, "bad subscript number"))?;
+        let v = self.t[s..self.i]
+            .parse::<i64>()
+            .map_err(|_| Error::new(ErrorKind::Overflow, s, "bad subscript number"))?;
         while matches!(self.at(self.i), b' ' | b'\t') {
             self.i += 1;
         }
@@ -315,7 +329,11 @@ impl<'a> Scan<'a> {
         let mut parts = Vec::new();
         loop {
             let name = self.ident().ok_or_else(|| self.err("a name is needed"))?;
-            let subs = if self.at(self.i) == b'(' { self.subs()? } else { Vec::new() };
+            let subs = if self.at(self.i) == b'(' {
+                self.subs()?
+            } else {
+                Vec::new()
+            };
             parts.push(Part { name, subs });
             if self.at(self.i) == b'%' {
                 self.i += 1;
@@ -369,7 +387,10 @@ impl<'a> Scan<'a> {
             b'/' => Some(1),
             b'$' | b'&' => {
                 let w = &self.b[(self.i + 1).min(self.b.len())..];
-                if w.len() >= 3 && w[..3].eq_ignore_ascii_case(b"end") && !is_ident(w.get(3).copied().unwrap_or(0)) {
+                if w.len() >= 3
+                    && w[..3].eq_ignore_ascii_case(b"end")
+                    && !is_ident(w.get(3).copied().unwrap_or(0))
+                {
                     Some(4)
                 } else if self.at(self.i) == b'$' && !is_ident_start(self.at(self.i + 1)) {
                     Some(1)
@@ -387,7 +408,11 @@ impl<'a> Scan<'a> {
         let mut out = Vec::new();
         loop {
             if self.i >= self.b.len() {
-                return Err(Error::new(ErrorKind::EndOfInput, start, "a text in quotes is not closed"));
+                return Err(Error::new(
+                    ErrorKind::EndOfInput,
+                    start,
+                    "a text in quotes is not closed",
+                ));
             }
             let c = self.b[self.i];
             self.i += 1;
@@ -405,16 +430,27 @@ impl<'a> Scan<'a> {
     }
     fn complex(&mut self) -> Result<Raw, Error> {
         let start = self.i;
-        let close = self.b[start..].iter().position(|&c| c == b')').ok_or_else(|| self.err("a complex value is not closed"))?;
+        let close = self.b[start..]
+            .iter()
+            .position(|&c| c == b')')
+            .ok_or_else(|| self.err("a complex value is not closed"))?;
         let inner = &self.t[start + 1..start + close];
-        let (a, b) = inner.split_once(',').ok_or_else(|| self.err("a complex value needs two parts"))?;
+        let (a, b) = inner
+            .split_once(',')
+            .ok_or_else(|| self.err("a complex value needs two parts"))?;
         self.i = start + close + 1;
         Ok(Raw::Complex(a.trim().to_string(), b.trim().to_string()))
     }
     fn value(&mut self) -> Result<RawValue, Error> {
         let start = self.i;
         let (line, column) = self.loc(start);
-        let mk = |repeat: usize, raw: Raw| RawValue { repeat, raw, offset: start, line, column };
+        let mk = |repeat: usize, raw: Raw| RawValue {
+            repeat,
+            raw,
+            offset: start,
+            line,
+            column,
+        };
         let c = self.at(self.i);
         if c == b'\'' || c == b'"' {
             let t = self.quoted()?;
@@ -424,7 +460,22 @@ impl<'a> Scan<'a> {
             let r = self.complex()?;
             return Ok(mk(1, r));
         }
-        while self.i < self.b.len() && !matches!(self.b[self.i], b' ' | b'\t' | b'\r' | b'\n' | b',' | b'/' | b'!' | b'=' | b'(' | b'$' | b'\'' | b'"') {
+        while self.i < self.b.len()
+            && !matches!(
+                self.b[self.i],
+                b' ' | b'\t'
+                    | b'\r'
+                    | b'\n'
+                    | b','
+                    | b'/'
+                    | b'!'
+                    | b'='
+                    | b'('
+                    | b'$'
+                    | b'\''
+                    | b'"'
+            )
+        {
             self.i += 1;
         }
         let word = &self.t[start..self.i];
@@ -433,7 +484,11 @@ impl<'a> Scan<'a> {
         }
         if let Some((r, rest)) = word.split_once('*') {
             if !r.is_empty() && r.bytes().all(|c| c.is_ascii_digit()) {
-                let n: usize = r.parse().ok().filter(|&n| (1..=1_000_000_000).contains(&n)).ok_or_else(|| Error::new(ErrorKind::Limit, start, "bad repeat count"))?;
+                let n: usize = r
+                    .parse()
+                    .ok()
+                    .filter(|&n| (1..=1_000_000_000).contains(&n))
+                    .ok_or_else(|| Error::new(ErrorKind::Limit, start, "bad repeat count"))?;
                 if !rest.is_empty() {
                     return Ok(mk(n, Raw::Word(rest.to_string())));
                 }
@@ -463,12 +518,21 @@ impl<'a> Scan<'a> {
         let mut values = Vec::new();
         loop {
             self.skip();
-            if self.i >= self.b.len() || self.is_end().is_some() || (self.at(self.i) == b'&' && self.dialect == Dialect::Standard) {
+            if self.i >= self.b.len()
+                || self.is_end().is_some()
+                || (self.at(self.i) == b'&' && self.dialect == Dialect::Standard)
+            {
                 break;
             }
             if self.at(self.i) == b',' {
                 let (line, column) = self.loc(self.i);
-                values.push(RawValue { repeat: 1, raw: Raw::Null, offset: self.i, line, column });
+                values.push(RawValue {
+                    repeat: 1,
+                    raw: Raw::Null,
+                    offset: self.i,
+                    line,
+                    column,
+                });
                 self.i += 1;
                 continue;
             }
@@ -482,7 +546,13 @@ impl<'a> Scan<'a> {
                 self.i += 1;
             }
         }
-        Ok(Assignment { parts, values, offset, line, column })
+        Ok(Assignment {
+            parts,
+            values,
+            offset,
+            line,
+            column,
+        })
     }
     fn group(&mut self) -> Result<Option<Group>, Error> {
         // Find the start.
@@ -492,7 +562,8 @@ impl<'a> Scan<'a> {
             }
             if self.dialect == Dialect::Datcom {
                 let at_line_start = self.i == 0 || self.b[self.i - 1] == b'\n';
-                if at_line_start && !matches!(self.at(self.i), b' ' | b'$' | b'\n' | b'\r' | b'\t') {
+                if at_line_start && !matches!(self.at(self.i), b' ' | b'$' | b'\n' | b'\r' | b'\t')
+                {
                     while self.i < self.b.len() && self.b[self.i] != b'\n' {
                         self.i += 1;
                     }
@@ -510,7 +581,9 @@ impl<'a> Scan<'a> {
         }
         let (line, _) = self.loc(self.i);
         self.i += 1;
-        let name = self.ident().ok_or_else(|| self.err("a group name is needed"))?;
+        let name = self
+            .ident()
+            .ok_or_else(|| self.err("a group name is needed"))?;
         let mut assignments = Vec::new();
         loop {
             self.skip();
@@ -519,7 +592,11 @@ impl<'a> Scan<'a> {
                 self.skip();
             }
             if self.i >= self.b.len() {
-                return Err(Error::new(ErrorKind::EndOfInput, self.i, "the group is not closed"));
+                return Err(Error::new(
+                    ErrorKind::EndOfInput,
+                    self.i,
+                    "the group is not closed",
+                ));
             }
             if let Some(n) = self.is_end() {
                 self.i += n;
@@ -530,7 +607,11 @@ impl<'a> Scan<'a> {
             }
             assignments.push(self.assignment()?);
         }
-        Ok(Some(Group { name, assignments, line }))
+        Ok(Some(Group {
+            name,
+            assignments,
+            line,
+        }))
     }
 }
 
@@ -556,7 +637,10 @@ fn targets(subs: &[Sub], shape: &[usize], lower: &[i64]) -> Result<Vec<usize>, &
     let rank = shape.len();
     let mut total: usize = 1;
     for &n in shape {
-        total = total.checked_mul(n).filter(|&t| t <= 1 << 24).ok_or("the array is too large")?;
+        total = total
+            .checked_mul(n)
+            .filter(|&t| t <= 1 << 24)
+            .ok_or("the array is too large")?;
     }
     if !lower.is_empty() && lower.len() != rank {
         return Err("the lower bounds do not fit the shape");
@@ -574,7 +658,10 @@ fn targets(subs: &[Sub], shape: &[usize], lower: &[i64]) -> Result<Vec<usize>, &
     }
     let off = |k: usize, i: i64| -> Result<usize, &'static str> {
         let o = i.checked_sub(lo(k)).ok_or("subscript out of range")?;
-        usize::try_from(o).ok().filter(|&o| o < shape[k]).ok_or("subscript out of range")
+        usize::try_from(o)
+            .ok()
+            .filter(|&o| o < shape[k])
+            .ok_or("subscript out of range")
     };
     if subs.iter().all(|s| matches!(s, Sub::Index(_))) {
         let mut start = 0;
@@ -714,7 +801,14 @@ impl Namelist {
     #[must_use]
     pub fn select(&self, group: &str) -> Namelist {
         let g = group.to_ascii_lowercase();
-        Namelist { groups: self.groups.iter().filter(|x| x.name == g).cloned().collect() }
+        Namelist {
+            groups: self
+                .groups
+                .iter()
+                .filter(|x| x.name == g)
+                .cloned()
+                .collect(),
+        }
     }
 
     fn all(&self) -> impl Iterator<Item = &Assignment> {
@@ -877,7 +971,12 @@ impl Namelist {
     /// Note: The rules are read from the output of tests/oracle/namelist.f90 and tests/oracle/namelist_write.f90 (gfortran 15.2); no library source was read.
     /// ```
     /// <!-- bibliography:end -->
-    pub fn get_array<T: NamelistValue>(&self, name: &str, shape: &[usize], default: T) -> Result<Vec<T>, Error> {
+    pub fn get_array<T: NamelistValue>(
+        &self,
+        name: &str,
+        shape: &[usize],
+        default: T,
+    ) -> Result<Vec<T>, Error> {
         self.get_array_from(name, shape, &[], default)
     }
 
@@ -901,20 +1000,40 @@ impl Namelist {
     /// Note: The rules are read from the output of tests/oracle/namelist.f90 and tests/oracle/namelist_write.f90 (gfortran 15.2); no library source was read.
     /// ```
     /// <!-- bibliography:end -->
-    pub fn get_array_from<T: NamelistValue>(&self, name: &str, shape: &[usize], lower: &[i64], default: T) -> Result<Vec<T>, Error> {
+    pub fn get_array_from<T: NamelistValue>(
+        &self,
+        name: &str,
+        shape: &[usize],
+        lower: &[i64],
+        default: T,
+    ) -> Result<Vec<T>, Error> {
         let want = key(&parse_name(name)?);
-        let total = shape.iter().try_fold(1usize, |t, &n| t.checked_mul(n)).filter(|&t| t <= 1 << 24);
-        let mut out = vec![default; total.ok_or_else(|| Error::new(ErrorKind::Limit, 0, "the array is too large"))?];
+        let total = shape
+            .iter()
+            .try_fold(1usize, |t, &n| t.checked_mul(n))
+            .filter(|&t| t <= 1 << 24);
+        let mut out =
+            vec![
+                default;
+                total.ok_or_else(|| Error::new(ErrorKind::Limit, 0, "the array is too large"))?
+            ];
         for a in self.all().filter(|a| key(&a.parts) == want) {
-            let Some((last, front)) = a.parts.split_last() else { continue };
+            let Some((last, front)) = a.parts.split_last() else {
+                continue;
+            };
             if front.iter().any(|p| !p.subs.is_empty()) {
                 continue;
             }
-            let pos = targets(&last.subs, shape, lower).map_err(|r| Error::new(ErrorKind::Limit, a.offset, r))?;
+            let pos = targets(&last.subs, shape, lower)
+                .map_err(|r| Error::new(ErrorKind::Limit, a.offset, r))?;
             let mut p: usize = 0;
             for v in &a.values {
                 if p.saturating_add(v.repeat) > pos.len() {
-                    return Err(Error::new(ErrorKind::Limit, v.offset, "too many values for the array"));
+                    return Err(Error::new(
+                        ErrorKind::Limit,
+                        v.offset,
+                        "too many values for the array",
+                    ));
                 }
                 if v.raw == Raw::Null {
                     p += v.repeat;
@@ -966,7 +1085,9 @@ enum Item {
 fn real_text(x: f64) -> String {
     use crate::list::write_list;
     use crate::value::ValueRef;
-    write_list(&[ValueRef::Real8(x)], 0).first().map_or_else(String::new, |s| s.trim().to_string())
+    write_list(&[ValueRef::Real8(x)], 0)
+        .first()
+        .map_or_else(String::new, |s| s.trim().to_string())
 }
 
 fn classify(raw: &Raw) -> Item {
@@ -1007,7 +1128,10 @@ fn gfortran_item(it: &Item, count: usize) -> String {
         Item::Real(x) => {
             use crate::list::write_list;
             use crate::value::ValueRef;
-            let line = write_list(&[ValueRef::Real8(*x)], 0).into_iter().next().unwrap_or_default();
+            let line = write_list(&[ValueRef::Real8(*x)], 0)
+                .into_iter()
+                .next()
+                .unwrap_or_default();
             line.get(1..).unwrap_or("").to_string()
         }
         _ => format!("{body:<wide$}"),
@@ -1092,7 +1216,11 @@ impl Namelist {
         let datcom = options.dialect == Dialect::Datcom;
         let mut out = String::new();
         for g in &self.groups {
-            let gname = if gf || datcom { g.name.to_ascii_uppercase() } else { g.name.clone() };
+            let gname = if gf || datcom {
+                g.name.to_ascii_uppercase()
+            } else {
+                g.name.clone()
+            };
             out.push_str(if datcom { " $" } else { "&" });
             out.push_str(&gname);
             out.push('\n');
@@ -1125,7 +1253,13 @@ impl Namelist {
                 }
                 out.push('\n');
             }
-            out.push_str(if datcom { " $\n" } else if gf { " /\n" } else { "/\n" });
+            out.push_str(if datcom {
+                " $\n"
+            } else if gf {
+                " /\n"
+            } else {
+                "/\n"
+            });
         }
         out
     }
@@ -1251,21 +1385,46 @@ impl Namelist {
         let mut out = Vec::new();
         for a in self.all() {
             let k = key(&a.parts);
-            let at = |kind, offset, line, column, message: String, nearest| Finding { kind, line, column, offset, message, nearest };
+            let at = |kind, offset, line, column, message: String, nearest| Finding {
+                kind,
+                line,
+                column,
+                offset,
+                message,
+                nearest,
+            };
             let Some(e) = schema.entries.iter().find(|e| e.name == k) else {
-                let near = schema.entries.iter().min_by_key(|e| distance(&e.name, &k)).map(|e| e.name.clone());
+                let near = schema
+                    .entries
+                    .iter()
+                    .min_by_key(|e| distance(&e.name, &k))
+                    .map(|e| e.name.clone());
                 let msg = match &near {
                     Some(n) => format!("unknown name `{k}`; nearest known name is `{n}`"),
                     None => format!("unknown name `{k}`"),
                 };
-                out.push(at(FindingKind::UnknownName, a.offset, a.line, a.column, msg, near));
+                out.push(at(
+                    FindingKind::UnknownName,
+                    a.offset,
+                    a.line,
+                    a.column,
+                    msg,
+                    near,
+                ));
                 continue;
             };
             let subs = a.parts.last().map_or(&[][..], |p| &p.subs[..]);
             let room = match targets(subs, &e.shape, &[]) {
                 Ok(p) => p.len(),
                 Err(r) => {
-                    out.push(at(FindingKind::TooManyValues, a.offset, a.line, a.column, format!("`{k}`: {r}"), None));
+                    out.push(at(
+                        FindingKind::TooManyValues,
+                        a.offset,
+                        a.line,
+                        a.column,
+                        format!("`{k}`: {r}"),
+                        None,
+                    ));
                     continue;
                 }
             };
@@ -1274,7 +1433,14 @@ impl Namelist {
                 used = used.saturating_add(v.repeat);
                 if used > room {
                     let m = format!("too many values for `{k}`: it holds {room}");
-                    out.push(at(FindingKind::TooManyValues, v.offset, v.line, v.column, m, None));
+                    out.push(at(
+                        FindingKind::TooManyValues,
+                        v.offset,
+                        v.line,
+                        v.column,
+                        m,
+                        None,
+                    ));
                     break;
                 }
                 if v.raw == Raw::Null {
@@ -1289,11 +1455,28 @@ impl Namelist {
                 };
                 if !ok {
                     let m = format!("wrong type for `{k}`: {:?} needed", e.ty);
-                    out.push(at(FindingKind::WrongType, v.offset, v.line, v.column, m, None));
+                    out.push(at(
+                        FindingKind::WrongType,
+                        v.offset,
+                        v.line,
+                        v.column,
+                        m,
+                        None,
+                    ));
                 } else if let Some(x) = number {
                     if e.min.is_some_and(|m| x < m) || e.max.is_some_and(|m| x > m) {
-                        let m = format!("`{k}` = {x} is outside of the limits {:?} to {:?} {}", e.min, e.max, e.unit);
-                        out.push(at(FindingKind::OutOfRange, v.offset, v.line, v.column, m, None));
+                        let m = format!(
+                            "`{k}` = {x} is outside of the limits {:?} to {:?} {}",
+                            e.min, e.max, e.unit
+                        );
+                        out.push(at(
+                            FindingKind::OutOfRange,
+                            v.offset,
+                            v.line,
+                            v.column,
+                            m,
+                            None,
+                        ));
                     }
                 }
             }
