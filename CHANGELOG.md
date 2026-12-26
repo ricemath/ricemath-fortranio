@@ -12,3 +12,4 @@ First release. Not yet published.
 - Register of sources and methods (`docs/bibliography/`, `docs/methods/`, `tools/bibliography.py`): each public function shows its method and its source, or its gap.
 - Number-aware compare (`compare`: `compare_text`, `compare_arrays`, rules file, text and JSON report) and the command `fortranio-compare` (cli/), with a gfortran oracle.
 - Capture and replay (`capture`: case file `rmcase 1`, `CaseReader`, `replay`, `reduce`, `extract`; `fortran-capture/rm_capture.f90`; example in `examples/replay/`; page `docs/pages/port-a-routine.md`), with a gfortran oracle.
+- C interface (capi/, crate ricemath-fortranio-capi): numbers, FORMAT, list-directed, unformatted records, compare and replay report; header capi/include/ricemath_fortranio.h written by tools/gen_capi.py; see docs/c-api.md.

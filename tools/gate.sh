@@ -68,5 +68,30 @@ sh tools/check_example.sh
 echo "== command line tool"
 nice -n 10 cargo clippy --offline --locked -j 2 -p fortranio-compare --all-targets -- -D warnings
 nice -n 10 cargo test --offline --locked -j 2 -p fortranio-compare
+echo "== C library"
+python3 -I tools/gen_capi.py --check
+nice -n 10 cargo clippy --offline --locked -j 2 -p ricemath-fortranio-capi --all-targets -- -D warnings
+nice -n 10 cargo test --offline --locked -j 2 -p ricemath-fortranio-capi
+nice -n 10 cargo build --offline --locked -j 2 -p ricemath-fortranio-capi
+target_dir=$(cargo metadata --offline --locked --no-deps --format-version 1 | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')
+capi_work=$(mktemp -d)
+trap 'rm -rf "$capi_work"' EXIT
+cc -std=c99 -Wall -Wextra -Werror -Icapi/include capi/tests/smoke.c "$target_dir/debug/libricemath_fortranio_capi.a" \
+    -lpthread -ldl -lm -o "$capi_work/smoke"
+"$capi_work/smoke"
+python3 -I - "$capi_work" <<'EOF2'
+"""Extract the C example and its output from docs/c-api.md."""
+import re
+import sys
+text = open("docs/c-api.md").read()
+code = re.search(r"```c\n(.*?)```", text, re.S).group(1)
+want = re.search(r"Output:\n\n```text\n(.*?)```", text, re.S).group(1)
+open(sys.argv[1] + "/example.c", "w").write(code)
+open(sys.argv[1] + "/example.want", "w").write(want)
+EOF2
+cc -std=c99 -Wall -Wextra -Werror -Icapi/include "$capi_work/example.c" "$target_dir/debug/libricemath_fortranio_capi.a" \
+    -lpthread -ldl -lm -o "$capi_work/example"
+"$capi_work/example" > "$capi_work/example.got"
+cmp "$capi_work/example.got" "$capi_work/example.want" || { echo "docs/c-api.md: example output differs"; exit 1; }
 RUSTDOCFLAGS="-D warnings" nice -n 10 cargo doc --offline --locked -j 2 --no-deps --all-features
 printf '\nGATE GREEN\n'

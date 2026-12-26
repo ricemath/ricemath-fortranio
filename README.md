@@ -28,3 +28,7 @@ Sources: 78 of 86 public functions show a complete source and method; the others
 
 Licensed under MIT OR Apache-2.0, at your option; see LICENSE-MIT and LICENSE-APACHE.
 Copyright (c) 2026 Kevin J. Rice.
+
+## C
+
+A C interface is in `capi/`. Build it with `cargo build --release -p ricemath-fortranio-capi`, include `capi/include/ricemath_fortranio.h` and link `libricemath_fortranio_capi.a`. See `docs/c-api.md` for each function and a complete example.

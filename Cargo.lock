@@ -12,3 +12,10 @@ dependencies = [
 [[package]]
 name = "ricemath-fortranio"
 version = "0.1.0"
+
+[[package]]
+name = "ricemath-fortranio-capi"
+version = "0.1.0"
+dependencies = [
+ "ricemath-fortranio",
+]
