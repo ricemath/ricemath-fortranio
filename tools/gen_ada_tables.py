@@ -2,10 +2,10 @@
 
 Usage: python3 -I tools/gen_ada_tables.py [--check]
 """
-from pathlib import Path
 import os
 import re
 import sys
+from pathlib import Path
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "ada", "src", "ricemath_fortranio-tables.ads")
