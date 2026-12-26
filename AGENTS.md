@@ -41,3 +41,7 @@ Each language is a folder of this repository. A language task may change its fol
 README.md is for users of the library: plain words, examples that run, nothing about the development work.
 
 The Perl package in `perl/` uses only FFI::Platypus (installed, never copied) to call capi/. No Rust or C code lives in perl/.
+
+The Java package in `java/` (package `com.ricemath.fortranio`) uses only the Foreign Function and Memory API
+(`--release 22`) to call capi/. No JNI, no third-party package, no Rust or C code lives in java/. Its tests are plain
+Java programs with a `main`, run by tools/gate.sh.
