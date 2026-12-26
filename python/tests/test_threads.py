@@ -41,7 +41,7 @@ class TestThreads(unittest.TestCase):
                         with self.assertRaises(fio.FortranioError) as ctx:
                             fio.parse_real_free("bad")
                         self.assertEqual(ctx.exception.name, "text")
-            except BaseException as exc:  # pragma: no cover
+            except BaseException as exc:  # noqa: BLE001
                 errors.append(exc)
 
         threads = [threading.Thread(target=worker, args=(t,)) for t in range(4)]

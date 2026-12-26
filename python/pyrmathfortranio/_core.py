@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import contextlib
 import ctypes
 import struct
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, TypeVar
 
 from ._lib import (
     RM_FORTRANIO_KIND_COMPLEX4,
@@ -30,6 +31,7 @@ from ._lib import (
 )
 
 FortranValue = int | float | complex | bool | str
+_HandleT = TypeVar("_HandleT")
 
 _MAX_LAYOUT_ITEMS = 1024
 _MAX_REPEAT = 1_000_000
@@ -537,7 +539,7 @@ class Format:
             get_lib().rm_fortranio_format_free(self._handle)
             self._handle = None
 
-    def __enter__(self) -> Format:
+    def __enter__(self: _HandleT) -> _HandleT:  # noqa: PYI019
         return self
 
     def __exit__(self, *_exc: object) -> None:
@@ -545,10 +547,8 @@ class Format:
 
     def __del__(self) -> None:
         if getattr(self, "_handle", None) is not None:
-            try:
+            with contextlib.suppress(Exception):
                 self.close()
-            except Exception:
-                pass
 
     def _ptr(self) -> ctypes.c_void_p:
         if self._handle is None:
@@ -813,7 +813,7 @@ class Records:
             get_lib().rm_fortranio_records_free(self._handle)
             self._handle = None
 
-    def __enter__(self) -> Records:
+    def __enter__(self: _HandleT) -> _HandleT:  # noqa: PYI019
         return self
 
     def __exit__(self, *_exc: object) -> None:
@@ -821,10 +821,8 @@ class Records:
 
     def __del__(self) -> None:
         if getattr(self, "_handle", None) is not None:
-            try:
+            with contextlib.suppress(Exception):
                 self.close()
-            except Exception:
-                pass
 
     def next_record(self) -> bytes | None:
         """Read and return the next record as ``bytes``, or ``None`` at end of data."""
@@ -909,7 +907,7 @@ class RecordWriter:
             get_lib().rm_fortranio_writer_free(self._handle)
             self._handle = None
 
-    def __enter__(self) -> RecordWriter:
+    def __enter__(self: _HandleT) -> _HandleT:  # noqa: PYI019
         return self
 
     def __exit__(self, *_exc: object) -> None:
@@ -917,10 +915,8 @@ class RecordWriter:
 
     def __del__(self) -> None:
         if getattr(self, "_handle", None) is not None:
-            try:
+            with contextlib.suppress(Exception):
                 self.close()
-            except Exception:
-                pass
 
     def write_record(self, data: bytes) -> None:
         """Append one logical record of ``bytes``."""

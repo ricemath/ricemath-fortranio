@@ -123,8 +123,8 @@ class TestHighLevel(unittest.TestCase):
 
     def test_readme_example_matches_output(self) -> None:
         readme = (REPO_ROOT / "python" / "README.md").read_text(encoding="utf-8")
-        m_code = re.search(r"```python\n(.*?)```", readme, re.S)
-        m_out = re.search(r"Output:\n\n```text\n(.*?)```", readme, re.S)
+        m_code = re.search(r"```python\n(.*?)```", readme, re.DOTALL)
+        m_out = re.search(r"Output:\n\n```text\n(.*?)```", readme, re.DOTALL)
         self.assertIsNotNone(m_code)
         self.assertIsNotNone(m_out)
         assert m_code is not None and m_out is not None

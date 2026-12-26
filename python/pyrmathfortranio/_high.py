@@ -319,7 +319,7 @@ def compare_files(
     b: str | os.PathLike[str],
     *,
     rel: float = 0.0,
-    abs: float = 0.0,  # noqa: A002
+    abs: float = 0.0,
     printed_digits: bool = False,
     nan_equal: bool = False,
     exact_blanks: bool = False,
