@@ -145,6 +145,9 @@ for file in perl/lib/Math/RiceMath/FortranIo.pm perl/lib/Math/RiceMath/FortranIo
 done
 perlcritic --profile perl/.perlcriticrc perl/lib
 RICEMATH_FORTRANIO_LIB="$target_dir/debug/libricemath_fortranio_capi.so" prove -Iperl/lib perl/t
+echo "== COBOL package (GnuCOBOL over the C library)"
+command -v cobc >/dev/null 2>&1 || { echo "ERROR: required tool cobc is not installed"; exit 1; }
+sh cobol/tests/run.sh . "$target_dir/debug/libricemath_fortranio_capi.a"
 echo "== Java package (Foreign Function and Memory API over the C library)"
 for tool in javac java javadoc; do
     command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool $tool is not installed"; exit 1; }
