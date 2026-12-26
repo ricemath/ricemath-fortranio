@@ -41,4 +41,6 @@ Each language is a folder of this repository. A language task may change its fol
 README.md is for users of the library: plain words, examples that run, nothing about the development work.
 The Ada port is in ada/ (native Ada 2022, no C code, `Long_Float`, `Real'Model_Epsilon` and never `Real'Epsilon`). Its tables come from tools/gen_ada_tables.py; warnings are errors.
 
+The Go port is in go/ (standard library only; tables from tools/gen_go_tables.py). The gate runs tools/gate_go.sh (gofmt, go vet, golangci-lint with go/.golangci.yml, go test -race) and tools/test_gate_go.sh; it stops when a Go tool is missing.
+
 The Perl package in `perl/` uses only FFI::Platypus (installed, never copied) to call capi/. No Rust or C code lives in perl/.

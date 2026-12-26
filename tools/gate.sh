@@ -8,6 +8,8 @@ export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$HOME/.local/rlang/bin:$PATH"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 export PATH="$HOME/perl5/bin:$PATH"
 command -v gfortran >/dev/null 2>&1 || { echo "ERROR: required tool gfortran is not installed"; exit 1; }
+command -v octave >/dev/null 2>&1 || { echo "ERROR: required tool octave is not installed"; exit 1; }
+command -v mkoctfile >/dev/null 2>&1 || { echo "ERROR: required tool mkoctfile is not installed"; exit 1; }
 echo "== crates.io package: file list and size"
 python3 -I - <<'EOF'
 """crates.io package: only the crate files, the required files, and a small archive."""
@@ -53,6 +55,7 @@ print(f"crates.io package: {len(paths)} files, {size} bytes")
 EOF
 echo "== bibliography register"
 python3 -I tools/bibliography.py --check
+python3 -I tools/gen_go_tables.py --check
 echo "== release files"
 python3 -I tools/check_release.py
 echo "== oracle"
@@ -95,6 +98,11 @@ cc -std=c99 -Wall -Wextra -Werror -Icapi/include "$capi_work/example.c" "$target
     -lpthread -ldl -lm -o "$capi_work/example"
 "$capi_work/example" > "$capi_work/example.got"
 cmp "$capi_work/example.got" "$capi_work/example.want" || { echo "docs/c-api.md: example output differs"; exit 1; }
+echo "== MATLAB and Octave package"
+python3 -I tools/gen_matlab.py --check
+CFLAGS="-fno-lto" LDFLAGS="-fno-lto" mkoctfile --mex -Wall -Icapi/include matlab/src/ricemath_fortranio_mex.c "$target_dir/debug/libricemath_fortranio_capi.a" \
+    -lpthread -ldl -lm -o "$capi_work/ricemath_fortranio_mex.mex"
+octave --no-gui --norc --eval "addpath('matlab/tests'); run_tests('$capi_work', pwd)"
 echo "== Excel add-in"
 nice -n 10 cargo fmt --all --check
 nice -n 10 cargo clippy --offline --locked -j 2 -p ricemath-fortranio-xll --all-targets -- -D warnings
@@ -167,4 +175,7 @@ python3 -I tools/gen_ada_tables.py --check
         exit 1
     fi
 )
+echo "== Go port"
+sh tools/gate_go.sh
+sh tools/test_gate_go.sh
 printf '\nGATE GREEN\n'
