@@ -323,7 +323,7 @@ fn null_pointer_and_bad_input_write_nothing() {
         let s = rm_fortranio_parse_real_free(b"abc".as_ptr().cast(), 3, &mut o, &mut det);
         assert_eq!(s, RM_FORTRANIO_INVALID_INPUT);
         assert_eq!(o, 1.5);
-        assert!(cstr(&det.reason.map(|c| c as u8)).len() > 0);
+        assert!(!cstr(&det.reason.map(|c| c as u8)).is_empty());
         // overflow
         let mut i = 5i64;
         let s = rm_fortranio_parse_int_field(
