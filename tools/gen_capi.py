@@ -33,10 +33,6 @@ def ctype(rust):
     sys.exit(f"gen_capi: no C type for Rust type {rust!r}")
 
 
-def fix_ptr(s):
-    return s.replace("* *", "**").replace("**", " **").replace("  ", " ").replace("* *", "**")
-
-
 def parse():
     text = SRC.read_text()
     consts = re.findall(r"((?:///[^\n]*\n)+)pub const (RM_FORTRANIO_\w+): i32 = (\d+);", text)
