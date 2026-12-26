@@ -1,8 +1,8 @@
 with Ada.Characters.Handling;
-with Ada.Containers.Vectors;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ricemath_Fortranio.Errors;
+with Ricemath_Fortranio.Format;
 with Ricemath_Fortranio.List;
 with Ricemath_Fortranio.Number;
 with Ricemath_Fortranio.Tables;
@@ -10,7 +10,6 @@ with Ricemath_Fortranio.Tables;
 package body Ricemath_Fortranio.Namelist is
 
    use Ricemath_Fortranio.Tables;
-   use type Sub_Vectors.Vector;
    use type Part_Vectors.Vector;
    use type Ada.Containers.Count_Type;
 
@@ -803,8 +802,6 @@ package body Ricemath_Fortranio.Namelist is
       return Result;
    end Scalar;
 
-   function Text_String (V : Raw_Value) return String is (To_String (Text_Of (V)));
-
    function Scalar_Real is new Scalar (Real, Real_Of);
    function Scalar_Int is new Scalar (Long_Long_Integer, Int_Of);
    function Scalar_Logical is new Scalar (Boolean, Logical_Of);
@@ -1095,7 +1092,7 @@ package body Ricemath_Fortranio.Namelist is
 
    function Write (List : Namelist; Style : Form := Plain; Group_Style : Dialect := Standard) return String is
       Gf     : constant Boolean := Style = Gfortran;
-      Is_Is_Datcom : constant Boolean := Group_Style = Datcom;
+      Is_Datcom : constant Boolean := Group_Style = Datcom;
       Result : Unbounded_String;
       LF     : constant Character := ASCII.LF;
    begin
@@ -1188,6 +1185,10 @@ package body Ricemath_Fortranio.Namelist is
          when Text_Type => "Text",
          when Complex_Type => "Complex");
 
+   procedure Touch (B : Boolean) is null;
+   procedure Touch (T : Unbounded_String) is null;
+   procedure Touch (C : Complex_Pair) is null;
+
    function Check (List : Namelist; Spec : Schema) return Finding_Vectors.Vector is
       Result : Finding_Vectors.Vector;
 
@@ -1268,16 +1269,11 @@ package body Ricemath_Fortranio.Namelist is
                                           X := Real (Int_Of (V));
                                           Number_Known := True;
                                        when Logical_Type =>
-                                          Good := Logical_Of (V);
-                                          Good := True;
+                                          Touch (Logical_Of (V));
                                        when Text_Type =>
-                                          if Text_Of (V) = Null_Unbounded_String then
-                                             null;
-                                          end if;
+                                          Touch (Text_Of (V));
                                        when Complex_Type =>
-                                          if Complex_Of (V).Re = 0.0 then
-                                             null;
-                                          end if;
+                                          Touch (Complex_Of (V));
                                     end case;
                                  exception
                                     when Fortranio_Error =>
