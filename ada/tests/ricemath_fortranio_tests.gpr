@@ -6,7 +6,8 @@ project Ricemath_Fortranio_Tests is
    for Object_Dir use "../obj/tests";
    for Exec_Dir use "../bin";
    for Main use ("replay_numbers_and_format.adb", "errors_numbers_and_format.adb",
-                         "replay_list_and_namelist.adb", "errors_io_modules.adb");
+                         "replay_list_and_namelist.adb", "errors_io_modules.adb",
+                         "replay_unformatted_and_compare.adb");
    package Compiler is
       for Default_Switches ("Ada") use Switches.Compiler_Switches;
    end Compiler;
