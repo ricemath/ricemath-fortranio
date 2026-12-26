@@ -42,3 +42,9 @@ line-length = 100
 [tool.mypy]
 python_version = "3.10"
 strict = true
+
+# NumPy is an optional dependency, imported only when a dtype is given.
+# The mypy environment of the gate does not install it.
+[[tool.mypy.overrides]]
+module = ["numpy", "numpy.*"]
+ignore_missing_imports = true
