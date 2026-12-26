@@ -20,7 +20,7 @@ A native Ada 2022 port of the number and FORMAT parts of ricemath-fortranio. No 
   and plain form) and `Check` (findings against a `Schema`). Replayed against `namelist.out` and `namelist_write.out`.
 
 ## Complete and not yet ported
-Numbers, FORMAT, list-directed and namelist are complete. Each function of `src/list.rs` and `src/namelist.rs` has an
+Numbers and FORMAT are complete; list-directed and namelist are complete. Each function of `src/list.rs` and `src/namelist.rs` has an
 Ada function. Not yet ported, with the reason: the whole port has at most 3000 added lines for each child task and 50
 hand-written functions, and the modules are finished one at a time in this order:
 - reading with a FORMAT (`format::read`);
