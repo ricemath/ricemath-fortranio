@@ -39,6 +39,25 @@ internal static class ApiTests
         Check.True(near.Equal, "compare f32 with tolerance");
     }
 
+    public static void ReadmeExample()
+    {
+        string readme = System.IO.File.ReadAllText(System.IO.Path.Combine(Program.Root, "csharp", "README.md"));
+        string want = System.Text.RegularExpressions.Regex.Match(readme, "Output:\n\n```text\n(.*?)```", System.Text.RegularExpressions.RegexOptions.Singleline).Groups[1].Value;
+        var sb = new System.Text.StringBuilder();
+        sb.Append(System.Globalization.CultureInfo.InvariantCulture, $"{FortranIo.ParseRealFree("1.5D-3")}\n");
+        using Format format = FortranIo.FormatParse("(I5,F8.3,A)");
+        sb.Append(FortranIo.FormatWrite(format, new[] { FortranValue.Int4(42), FortranValue.Real8(3.14159), FortranValue.Character("pi") }));
+        try
+        {
+            FortranIo.ParseRealFree("abc");
+        }
+        catch (FortranIoException e)
+        {
+            sb.Append($"{e.Kind} {e.Argument} {e.Position}\n");
+        }
+        Check.Equal(want, sb.ToString(), "README example output");
+    }
+
     public static void Errors()
     {
         FortranIoException e = Throws(() => FortranIo.ParseRealFree("abc"));

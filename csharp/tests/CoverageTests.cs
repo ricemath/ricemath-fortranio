@@ -36,14 +36,16 @@ internal static class CoverageTests
             }
             string method = Pascal(name);
             bool found = methods.Any(m => m.Name == method);
+            string documented = method;
             if (!found && method.EndsWith("F32", StringComparison.Ordinal))
             {
                 string baseName = method[..^3];
+                documented = baseName;
                 found = methods.Any(m => m.Name == baseName
                     && m.GetParameters().Any(p => p.ParameterType == typeof(ReadOnlySpan<float>)));
             }
             Check.True(found, $"{name}: no method {method}");
-            Check.True(readme.Contains($"`{method}", StringComparison.Ordinal), $"README does not describe {method}");
+            Check.True(readme.Contains($"`{documented}", StringComparison.Ordinal), $"README does not describe {documented}");
         }
     }
 }

@@ -32,6 +32,7 @@ internal static class Program
             ("replay: unformatted fixtures", ReplayTests.Unformatted),
             ("replay: compare and capture fixtures", ReplayTests.CompareAndCapture),
             ("api: format read, list read, trim, tabs", ApiTests.Basics),
+            ("readme: example output matches", ApiTests.ReadmeExample),
             ("errors: rejected input throws and process lives", ApiTests.Errors),
             ("threads: 4 threads", ApiTests.Threads),
         };
