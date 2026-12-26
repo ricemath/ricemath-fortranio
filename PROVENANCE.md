@@ -61,3 +61,4 @@ Rows above with the Fortran standard text and `read: none` stay `none`: a paid s
 | Groups, names with subscripts and components, values, repeat counts, null values, `get_array` order and errors | output of `tests/oracle/namelist.f90` compiled with gfortran 15.2 (data in tests/data/namelist.out) | missing | direct (program output only; no library source) |
 | NAMELIST output: widths, repeat counts, quotes | output of `tests/oracle/namelist_write.f90` compiled with gfortran 15.2 (data in tests/data/namelist_write.out) | missing | direct (program output only; no library source) |
 | Group end forms `$end`, `&end`; DATCOM `$NAME ... $` cards; schema check and edit distance | rules of this repository (spec/namelist.md), the Fortran standard text rule name: namelist group | missing | none |
+| https://www.pdas.com/packages/datcom.zip | 2026-12-26 | 32c4a87fe5b1311b8136cccca33d17f692878503b1f42be116389cb3912a7042 | docs/sources/datcom/datcom.zip |
