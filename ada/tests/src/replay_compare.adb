@@ -1,3 +1,5 @@
+with Ada.Containers;
+with Interfaces;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Ricemath_Fortranio.Compare;
@@ -7,6 +9,8 @@ package body Replay_Compare is
    package C renames Ricemath_Fortranio.Compare;
    use Ada.Strings.Unbounded;
    use type C.Diff_Kind;
+   use type Interfaces.Unsigned_64;
+   use type Ada.Containers.Count_Type;
 
    function Img (N : Natural) return String is (Ada.Strings.Fixed.Trim (Natural'Image (N), Ada.Strings.Left));
 
@@ -100,5 +104,113 @@ package body Replay_Compare is
             "ranges, columns and headings: outside" & Img (Rp.Outside));
       end;
    end Replay_Tables;
+
+   procedure Replay_Cases (Lines : Replay_Engine.Line_Vector) is
+      pragma Unreferenced (Lines);
+      LF : constant Character := ASCII.LF;
+      O  : constant C.Options := (others => <>);
+
+      function Eq (A, B : String; Opts : C.Options := (others => <>)) return Boolean is
+        (C.Compare_Text (A & LF, B & LF, Opts).Equal);
+   begin
+      declare
+         R : constant C.Report := C.Compare_Text ("3*1.5 ***" & LF, "1.5 1.5 1.5 ****" & LF, O);
+      begin
+         Replay_Engine.Check (R.Equal and then R.Compared = 4, "repeat counts and asterisks");
+      end;
+      Replay_Engine.Check (not Eq ("***", "1.0"), "asterisks are no value");
+      Replay_Engine.Check (Eq ("Inf -Infinity", "inf -inf"), "inf forms");
+      Replay_Engine.Check (not Eq ("Inf", "-Inf"), "inf signs");
+      Replay_Engine.Check (not Eq ("NaN", "NaN"), "nan differs by default");
+      Replay_Engine.Check (Eq ("NaN", "nan", (Nan_Equal => True, others => <>)), "nan equal option");
+      Replay_Engine.Check (C.Compare_Text ("-0.0" & LF, "0.0" & LF, O).Within_Tolerance = 1, "minus zero");
+      Replay_Engine.Check (not Eq ("x1", "x2"), "words with digits are text");
+      Replay_Engine.Check (Eq ("T 1.0", "T   1.0"), "blanks join");
+      Replay_Engine.Check (not Eq ("a  b 1", "a b 1", (Exact_Blanks => True, others => <>)), "exact blanks");
+      Replay_Engine.Check (not Eq ("ab 1", "a b 1"), "text parts differ");
+      Replay_Engine.Check (not C.Compare_Text ("99999999999*1.0" & LF, "1.0" & LF, O).Equal, "huge repeat is text");
+      Replay_Engine.Check
+        (Eq ("x = 0.1000E+01 y=2.5D0 z=1.5-3", "x = 1.00000 y=2.5 z=1.5E-3", (Rel_Tol => 1.0e-12, others => <>)),
+         "number forms only");
+      Replay_Engine.Check (Eq ("1.00", "1.05", (Abs_Tol => 0.1, others => <>)), "abs inside");
+      Replay_Engine.Check (not Eq ("1.00", "1.20", (Abs_Tol => 0.1, others => <>)), "abs outside");
+      Replay_Engine.Check (Eq ("1000.0", "1000.9", (Rel_Tol => 1.0e-3, others => <>)), "rel inside");
+      Replay_Engine.Check (not Eq ("1000.0", "1002.0", (Rel_Tol => 1.0e-3, others => <>)), "rel outside");
+      declare
+         Pd : constant C.Options := (Printed_Digits => True, others => <>);
+      begin
+         Replay_Engine.Check
+           (Eq ("0.33", "0.3333", Pd) and then Eq ("0.33", "0.34", Pd) and then not Eq ("0.33", "0.35", Pd),
+            "printed digits");
+         Replay_Engine.Check
+           (Eq ("1.5E+03", "1.4E+03", Pd) and then not Eq ("1.5E+03", "1.3E+03", Pd), "printed digits exp");
+      end;
+      declare
+         R : constant C.Report :=
+           C.Compare_Text ("h 1" & LF & "x 1 2" & LF & "extra 5" & LF & "y 3" & LF & "z 4" & LF,
+                           "h 1" & LF & "x 1 2" & LF & "y 3" & LF & "z 4" & LF, O);
+      begin
+         Replay_Engine.Check
+           (R.Only_A_Count = 1 and then R.Only_B_Count = 0 and then R.Outside = 0
+            and then R.Differences (1).Kind = C.Only_A and then R.Differences (1).Where.Line_A = 3,
+            "extra line is found: " & C.To_Text (R));
+      end;
+      declare
+         R : constant C.Report := C.Compare_Text ("a 1" & LF & "b 2" & LF & "c 3" & LF, "b 2" & LF & "c 4" & LF, O);
+      begin
+         Replay_Engine.Check (R.Only_A_Count = 1 and then R.Outside = 1, "line alignment: " & C.To_Text (R));
+      end;
+      declare
+         R : constant C.Report :=
+           C.Compare_Text
+             ("a 1" & LF & "q 1" & LF & "z" & LF & "c 3" & LF, "r" & LF & "c 3" & LF, (Work_Limit => 1, others => <>));
+      begin
+         Replay_Engine.Check (R.Has_Note and then not R.Equal, "work limit note");
+      end;
+      Replay_Engine.Check (C.Compare_Text ("", "", O).Equal, "empty inputs");
+      Replay_Engine.Check (C.Compare_Text ("", "1" & LF, O).Only_B_Count = 1, "only in B");
+      declare
+         A : constant C.Real_Array := [1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
+         B : C.Real_Array := A;
+      begin
+         B (5) := 5.0 + 3.0 * 8.881784197001252e-16;
+         declare
+            R : constant C.Report := C.Compare_Arrays (A, B, [2, 3], O);
+         begin
+            Replay_Engine.Check
+              (not R.Equal and then R.Differences (1).Where.Subscripts (1) = 1
+               and then R.Differences (1).Where.Subscripts (2) = 3
+               and then R.Differences (1).Has_Ulps and then R.Differences (1).Ulps = 3 and then R.Max_Ulps = 3,
+               "array ulps and subscripts: " & C.To_Text (R));
+         end;
+         declare
+            R : constant C.Report := C.Compare_Arrays (A, B, [2, 3], (Rel_Tol => 1.0e-12, others => <>));
+         begin
+            Replay_Engine.Check (R.Equal and then R.Within_Tolerance = 1 and then R.Equal_Bits = 5, "array tolerance");
+         end;
+      end;
+      declare
+         R : constant C.Report := C.Compare_Arrays_F32 ([1.0, 0.0], [1.0000001192092896, 0.0], [2], O);
+      begin
+         Replay_Engine.Check (R.Differences.Length = 1 and then R.Differences (1).Ulps = 1, "f32 ulps: " & C.To_Text (R));
+      end;
+      declare
+         J : constant String := C.To_Json (C.Compare_Text ("a""b 1" & LF, "a""b 2" & LF & "x" & LF, O));
+      begin
+         Replay_Engine.Check
+           (J (J'First) = '{' and then J (J'Last) = '}' and then Ada.Strings.Fixed.Index (J, """kind"":""number""") > 0,
+            "json shape: " & J);
+      end;
+      declare
+         R : constant C.Report :=
+           C.Compare_Text ("1.0 100.0" & LF & "2.0 3.0" & LF, "1.5 100.5" & LF & "2.0 3.0" & LF,
+                           (Abs_Tol => 1.0, others => <>));
+      begin
+         Replay_Engine.Check
+           (R.Equal and then R.Max_Abs.Present and then abs (R.Max_Abs.Value - 0.5) < 1.0e-12
+            and then R.Max_Rel.Where.Line_A = 1 and then R.Max_Rel.Where.Index = 1
+            and then R.Within_Tolerance = 2 and then R.Equal_Bits = 2, "largest differences");
+      end;
+   end Replay_Cases;
 
 end Replay_Compare;

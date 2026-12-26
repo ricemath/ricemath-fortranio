@@ -17,4 +17,5 @@ begin
    Replay_Engine.Run ("unformatted m8be", "unfmt_m8be.out", Replay_Unformatted.Replay'Access, 10);
    Replay_Engine.Run ("compare forms", "compare.out", Replay_Compare.Replay_Forms'Access, 16 * 4);
    Replay_Engine.Run ("compare tables", "compare/table_a.txt", Replay_Compare.Replay_Tables'Access, 8);
+   Replay_Engine.Run ("compare cases", "compare.out", Replay_Compare.Replay_Cases'Access, 20);
 end Replay_Unformatted_And_Compare;
