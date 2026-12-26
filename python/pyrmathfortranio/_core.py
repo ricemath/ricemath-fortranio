@@ -138,8 +138,7 @@ def _parse_kind(spec: str, index: int) -> tuple[int, int]:
     raise FortranioError("invalid_input", "kinds", f"unknown kind {spec!r} at index {index}")
 
 
-def _pack_one(cv: CValue, val: Any, code: int, idx: int, keepalive: list[Any]) -> None:
-    cv.kind = code
+def _pack_one(cv: CValue, val: Any, code: int, idx: int) -> None:
     if code in _INT_BOUNDS:
         if isinstance(val, bool) or not isinstance(val, int):
             raise FortranioError("invalid_input", "values", f"expected int at index {idx}")
@@ -159,19 +158,9 @@ def _pack_one(cv: CValue, val: Any, code: int, idx: int, keepalive: list[Any]) -
             raise FortranioError("invalid_input", "values", f"expected complex at index {idx}")
         cv.re, cv.im = z.real, z.imag
         return
-    if code == RM_FORTRANIO_KIND_LOGICAL:
-        if not isinstance(val, bool):
-            raise FortranioError("invalid_input", "values", f"expected bool at index {idx}")
-        cv.i = 1 if val else 0
-        return
-    if not isinstance(val, str):
-        raise FortranioError("invalid_input", "values", f"expected str at index {idx}")
-    raw = val.encode("utf-8")
-    buf = ctypes.create_string_buffer(raw, len(raw)) if raw else None
-    if buf is not None:
-        keepalive.append(buf)
-    cv.text = ctypes.addressof(buf) if buf is not None else None
-    cv.text_len = len(raw)
+    if not isinstance(val, bool):
+        raise FortranioError("invalid_input", "values", f"expected bool at index {idx}")
+    cv.i = int(val)
 
 
 def _pack_values(
@@ -206,7 +195,19 @@ def _pack_values(
                 "values",
                 f"unsupported value type {type(val).__name__} at index {idx}",
             )
-        _pack_one(arr[idx], val, code, idx, keepalive)
+        cv = arr[idx]
+        cv.kind = code
+        if code == RM_FORTRANIO_KIND_TEXT:
+            if not isinstance(val, str):
+                raise FortranioError("invalid_input", "values", f"expected str at index {idx}")
+            raw = val.encode("utf-8")
+            if raw:
+                buf = ctypes.create_string_buffer(raw, len(raw))
+                keepalive.append(buf)
+                cv.text = ctypes.addressof(buf)
+                cv.text_len = len(raw)
+        else:
+            _pack_one(cv, val, code, idx)
     return arr, keepalive
 
 
