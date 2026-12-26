@@ -102,5 +102,13 @@ command -v tsc >/dev/null 2>&1 || { echo "ERROR: required tool tsc is not instal
 tsc -p wasm/js/tsconfig.json
 node wasm/js/test/replay.mjs
 node wasm/js/test/readme.mjs
+echo "== Excel add-in (Office.js)"
+node tools/gen_excel.mjs --check
+tsc -p excel/tsconfig.json
+command -v eslint >/dev/null 2>&1 || { echo "ERROR: required tool eslint is not installed"; exit 1; }
+eslint -c excel/eslint.config.mjs excel/src excel/test
+node excel/test/coverage.mjs
+node excel/test/replay.mjs
+node excel/test/readme.mjs
 RUSTDOCFLAGS="-D warnings" nice -n 10 cargo doc --offline --locked -j 2 --no-deps --all-features
 printf '\nGATE GREEN\n'

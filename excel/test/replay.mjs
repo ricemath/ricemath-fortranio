@@ -90,7 +90,7 @@ for (const [fmt, spec, want] of cases) {
 assert.ok(ok > 900);
 
 // Reading with FORMAT, fixed columns and ranges.
-assert.deepEqual(xl.FORMATREAD('(F6.2,I3)', '1234 12', [['r8', 'i4']]), [[12.34, 12]]);
+assert.deepEqual(xl.FORMATREAD('(F6.2,I3)', '  1234 12', [['r8', 'i4']]), [[12.34, 12]]);
 assert.deepEqual(xl.FIXEDCOLUMNS('abcdef', [[2, 4]]), [['ab', 'cdef']]);
 assert.deepEqual(xl.READREALFIELD([['  1234'], ['  5678']], 6, 2), [[12.34], [56.78]]);
 const mixed = xl.READREAL([['1.5', 'abc']]);
