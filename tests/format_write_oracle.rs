@@ -1,5 +1,4 @@
 //! Writing with FORMAT, checked against the output of tests/oracle/fmtwrite.f90 (gfortran).
-#![expect(clippy::pedantic, reason = "test and port code; pedantic style lints are not worth the noise here")]
 
 use ricemath_fortranio::format::Format;
 use ricemath_fortranio::format::write::write_formatted;

@@ -1,5 +1,4 @@
 //! Reading records with a FORMAT.
-#![expect(clippy::pedantic, reason = "test and port code; pedantic style lints are not worth the noise here")]
 
 use ricemath_fortranio::fixed::fixed_columns;
 use ricemath_fortranio::format::Format;

@@ -1,4 +1,5 @@
 //! Replays the fixtures of the root crate through the C exports and compares the bits with the Rust results.
+#![expect(clippy::cognitive_complexity, clippy::indexing_slicing, clippy::multiple_unsafe_ops_per_block, clippy::panic, clippy::std_instead_of_core, clippy::undocumented_unsafe_blocks, clippy::unwrap_used, trivial_casts, reason = "test code: unwrap, indexing and casts stop a failing test at once")]
 #![expect(clippy::pedantic, reason = "test and port code; pedantic style lints are not worth the noise here")]
 
 use ricemath_fortranio::format::Format;
