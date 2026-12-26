@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Ada port (`ada/`): a test fails when a public function of the Rust crate has no Ada function and no reason on `ada/README.md`; the gate builds and runs the example of the page and compares its output; the user page is complete.
 - The GitHub gate runs for pushes to `main`, `dev-*`, `release/**` and tags, and for pull requests, not for each task branch; runs of one ref cancel each other, except tags and release branches.
 
 ## 0.1.0

@@ -232,11 +232,28 @@ python3 -I tools/gen_ada_tables.py --check
     ./bin/replay_list_and_namelist ../tests/data
     ./bin/errors_io_modules
     ./bin/replay_unformatted_and_compare ../tests/data
+    ./bin/coverage_and_readme ..
     if gprbuild -q -p -P tests/negative.gpr >/dev/null 2>&1; then
         echo "ada: a source with a warning must fail to build"
         exit 1
     fi
 )
+ada_work=$(mktemp -d)
+trap 'rm -rf "$capi_work" "$java_work" "$r_work" "$ada_work"' EXIT
+python3 -I - "$ada_work" <<'EOF4'
+"""Extract the Ada example and its output from ada/README.md."""
+import re
+import sys
+text = open("ada/README.md").read()
+code = next(c for c in re.findall(r"```ada\n(.*?)```", text, re.S) if "procedure Example" in c)
+want = re.search(r"Output:\n\n```text\n(.*?)```", text, re.S).group(1)
+open(sys.argv[1] + "/example.adb", "w").write(code)
+open(sys.argv[1] + "/example.want", "w").write(want)
+EOF4
+mkdir "$ada_work/obj"
+gnatmake -q -gnatwa -gnatwe -gnat2022 -D "$ada_work/obj" -Iada/src "$ada_work/example.adb" -o "$ada_work/example"
+"$ada_work/example" > "$ada_work/example.got"
+cmp "$ada_work/example.got" "$ada_work/example.want" || { echo "ada/README.md: example output differs"; exit 1; }
 echo "== Go port"
 sh tools/gate_go.sh
 sh tools/test_gate_go.sh

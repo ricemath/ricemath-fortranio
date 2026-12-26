@@ -40,7 +40,7 @@ A fetched document goes to docs/sources/ and is never in the package.
 The Excel add-in is `excel/` (TypeScript, strict, eslint). Generate `excel/functions.json` and `excel/manifest.xml` with `node tools/gen_excel.mjs --write`; the gate runs `--check`. The gate needs `tsc` and `eslint`; it is an error when one is missing.
 Each language is a folder of this repository. A language task may change its folder, tools/ and the files that it names.
 README.md is for users of the library: plain words, examples that run, nothing about the development work.
-The Ada port is in ada/ (native Ada 2022, no C code, `Long_Float`, `Real'Model_Epsilon` and never `Real'Epsilon`). Its tables come from tools/gen_ada_tables.py; warnings are errors.
+The Ada port is in ada/ (native Ada 2022, no C code, `Long_Float`, `Real'Model_Epsilon` and never `Real'Epsilon`). Its tables come from tools/gen_ada_tables.py; warnings are errors. A public Rust function with no Ada function needs its name in back quotes on ada/README.md with the reason (`ada/tests/src/coverage_and_readme.adb` checks it); the gate builds the example of that page and compares its output.
 
 The Go port is in go/ (standard library only; tables from tools/gen_go_tables.py). The gate runs tools/gate_go.sh (gofmt, go vet, golangci-lint with go/.golangci.yml, go test -race) and tools/test_gate_go.sh; it stops when a Go tool is missing.
 
