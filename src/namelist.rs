@@ -3,6 +3,12 @@
 //! The parser has no type information. It keeps for each assignment the name, the subscripts and the raw values with
 //! their positions; the `get_*` functions give typed values. Line and column numbers start at 1; a column counts bytes.
 
+#![allow(
+    clippy::many_single_char_names,
+    clippy::too_many_lines,
+    clippy::format_push_string
+)]
+
 use crate::number::parse_real_free;
 use crate::value::{Error, ErrorKind};
 use alloc::format;
