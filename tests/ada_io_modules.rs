@@ -22,7 +22,10 @@ const MAP: &[(&str, &str)] = &[
     ("check", "Check"),
     // src/unformatted.rs; each entry lists every Ada subprogram that the Rust function needs (joined by +)
     ("bytes", "Marker_Bytes+Get_Bytes"),
-    ("new", "New_Layout+New_Records+New_Writer+New_Direct_File+Open_File_Records+New_Reader+New_Encoder"),
+    (
+        "new",
+        "New_Layout+New_Records+New_Writer+New_Direct_File+Open_File_Records+New_Reader+New_Encoder",
+    ),
     ("position", "Position+Reader_Position"),
     ("with_max_subrecord", "With_Max_Subrecord"),
     ("write_record", "Write_Record"),
