@@ -3,7 +3,8 @@ package Math::RiceMath::FortranIo;
 use strict;
 use warnings;
 
-use Exporter 'import';
+use Exporter q{import};
+use Scalar::Util qw(looks_like_number);
 use FFI::CheckLib ();
 use FFI::Platypus 2.00;
 use FFI::Platypus::Buffer qw(scalar_to_buffer);
@@ -108,9 +109,9 @@ sub _int {
 
 sub _real {
     my ( $v, $name ) = @_;
-    $ERR->throw( kind => 'invalid-input', name => $name, reason => 'a number is required' )
-        if !defined $v || ref $v;
-    return $v + 0;
+    $ERR->throw( kind => q{invalid-input}, name => $name, reason => q{a number is required} )
+        if !defined $v || ref $v || !looks_like_number($v);
+    return $v;
 }
 
 sub _blanks {
