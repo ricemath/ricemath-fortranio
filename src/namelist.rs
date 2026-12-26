@@ -487,6 +487,9 @@ impl<'a> Scan<'a> {
     fn group(&mut self) -> Result<Option<Group>, Error> {
         // Find the start.
         loop {
+            if self.i >= self.b.len() {
+                return Ok(None);
+            }
             if self.dialect == Dialect::Datcom {
                 let at_line_start = self.i == 0 || self.b[self.i - 1] == b'\n';
                 if at_line_start && !matches!(self.at(self.i), b' ' | b'$' | b'\n' | b'\r' | b'\t') {

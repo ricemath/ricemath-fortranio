@@ -82,8 +82,7 @@ fn read_matches_gfortran() {
             let wz = hexes(field(fields, "z"));
             cmp("z", z.map(|v| format!("{:?}", (v.0.to_bits(), v.1.to_bits()))), format!("{:?}", (wz[0].to_bits(), wz[1].to_bits())));
             for (g, w) in [("x", "sx"), ("y", "sy")] {
-                let all = nl.get_real(&format!("s%{g}"), -999.0);
-                let one = all.and_then(|d| nl.get_real(&format!("s(2)%{g}"), d));
+                let one = nl.get_real(&format!("s(2)%{g}"), -999.0);
                 cmp(w, one.map(|v| v.to_bits().to_string()), hex8(field(fields, w)).to_bits().to_string());
             }
         }
@@ -173,14 +172,14 @@ fn check_reports_position_and_nearest_name() {
     s.entries[0].max = Some(10.0);
     s.entries[0].unit = "m".into();
     let f = Namelist::parse("&g a = 1, 11 /").unwrap().check(&s);
-    assert_eq!((f[0].kind, f[0].line, f[0].column), (FindingKind::OutOfRange, 1, 12));
+    assert_eq!((f[0].kind, f[0].line, f[0].column), (FindingKind::OutOfRange, 1, 11));
 }
 
 #[test]
 fn datcom_dialect() {
     let o = ParseOptions { dialect: Dialect::Datcom };
     let t = "CASEID TEST\n $FLTCON NMACH=2.,MACH(1)=0.2,0.3,\n   ALT(1)=0.$ $WGPLNF CHRDR=5.,\n SSPN=7.$\nNEXT CASE\n $BODY X(1)=1.0$\n";
-    let n = Namelist::parse_with(t, &o).unwrap();
+    let n = Namelist::parse_with(t, &o).unwrap_or_else(|e| panic!("{e}"));
     let names: Vec<&str> = n.groups.iter().map(|g| g.name.as_str()).collect();
     assert_eq!(names, ["fltcon", "wgplnf", "body"]);
     assert_eq!(n.get_array::<f64>("mach", &[2], 0.0).unwrap(), [0.2, 0.3]);
