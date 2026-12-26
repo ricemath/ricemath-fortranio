@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 export RUSTUP_AUTO_INSTALL=0
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$HOME/.local/rlang/bin:$PATH"
+export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+export PATH="$HOME/perl5/bin:$PATH"
 command -v gfortran >/dev/null 2>&1 || { echo "ERROR: required tool gfortran is not installed"; exit 1; }
 echo "== crates.io package: file list and size"
 python3 -I - <<'EOF'
@@ -93,6 +95,15 @@ cc -std=c99 -Wall -Wextra -Werror -Icapi/include "$capi_work/example.c" "$target
     -lpthread -ldl -lm -o "$capi_work/example"
 "$capi_work/example" > "$capi_work/example.got"
 cmp "$capi_work/example.got" "$capi_work/example.want" || { echo "docs/c-api.md: example output differs"; exit 1; }
+echo "== Excel add-in"
+nice -n 10 cargo fmt --all --check
+nice -n 10 cargo clippy --offline --locked -j 2 -p ricemath-fortranio-xll --all-targets -- -D warnings
+nice -n 10 cargo test --offline --locked -j 2 -p ricemath-fortranio-xll
+if ! rustup target list --installed 2>/dev/null | grep -qx x86_64-pc-windows-gnu; then
+    echo "ERROR: required rust target x86_64-pc-windows-gnu is not installed"; exit 1
+fi
+command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1 || { echo "ERROR: required tool x86_64-w64-mingw32-gcc is not installed"; exit 1; }
+nice -n 10 cargo build --offline --locked -j 2 -p ricemath-fortranio-xll --target x86_64-pc-windows-gnu
 echo "== npm package (WebAssembly)"
 nice -n 10 cargo clippy --offline --locked -j 2 -p ricemath-fortranio-wasm --all-targets -- -D warnings
 nice -n 10 cargo test --offline --locked -j 2 -p ricemath-fortranio-wasm
@@ -111,5 +122,16 @@ fi
 if command -v mypy >/dev/null 2>&1; then
     mypy --config-file python/pyproject.toml python/pyrmathfortranio
 fi
+echo "== Perl package (FFI::Platypus over the C library)"
+for tool in perl perlcritic podchecker prove; do
+    command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool $tool is not installed"; exit 1; }
+done
+perl -MFFI::Platypus -e1 2>/dev/null || { echo "ERROR: required Perl module FFI::Platypus is not installed"; exit 1; }
+for file in perl/lib/Math/RiceMath/FortranIo.pm perl/lib/Math/RiceMath/FortranIo/Error.pm; do
+    perl -Iperl/lib -c "$file"
+    podchecker "$file"
+done
+perlcritic --profile perl/.perlcriticrc perl/lib
+RICEMATH_FORTRANIO_LIB="$target_dir/debug/libricemath_fortranio_capi.so" prove -Iperl/lib perl/t
 RUSTDOCFLAGS="-D warnings" nice -n 10 cargo doc --offline --locked -j 2 --no-deps --all-features
 printf '\nGATE GREEN\n'
