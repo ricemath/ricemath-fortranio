@@ -35,7 +35,7 @@ Seen with gfortran 15.2: ties to even (0.25 with F4.1 is 0.2), `-2.2500-101`, `-
 | `FORTRANIO-NUMBERS-AND-FORMAT-PARSER-RS` | numbers in Fortran text, and the parser for FORMAT (Rust) — done |
 | `FORTRANIO-FORMATTED-WRITE-RS` | write a record with a FORMAT, as gfortran does (Rust) — done |
 | `FORTRANIO-FORMATTED-READ-AND-LIST-DIRECTED-RS` | read a record with a FORMAT, and list-directed read and write (Rust) — done |
-| `FORTRANIO-NAMELIST-READ-AND-WRITE-RS` | read and write NAMELIST groups (Rust) |
+| `FORTRANIO-NAMELIST-READ-AND-WRITE-RS` | read and write NAMELIST groups (Rust) — done |
 | `FORTRANIO-UNFORMATTED-FILES-RS` | read and write unformatted sequential, direct and stream files (Rust) — done |
 | `FORTRANIO-NUMBER-AWARE-COMPARE-RS` | compare two outputs by their numbers, with tolerances (library and command line) — done |
 | `FORTRANIO-CAPTURE-AND-REPLAY-RS` | record the inputs and outputs of an old routine and replay them on the new one — done (C header `rm_capture.h` not written; see docs/expansion/capture.md) |

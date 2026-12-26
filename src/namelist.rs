@@ -648,6 +648,15 @@ impl Namelist {
     /// let n = Namelist::parse("&Run a = 1, 2*3 /").unwrap();
     /// assert_eq!(n.get_array::<i64>("a", &[3], 0).unwrap(), [1, 3, 3]);
     /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/namelist.md#namelist-functions
+    /// Note: The rules are read from the output of tests/oracle/namelist.f90 and tests/oracle/namelist_write.f90 (gfortran 15.2); no library source was read.
+    /// ```
+    /// <!-- bibliography:end -->
     pub fn parse(text: &str) -> Result<Namelist, Error> {
         Namelist::parse_with(text, &ParseOptions::default())
     }
@@ -667,6 +676,15 @@ impl Namelist {
     /// let n = Namelist::parse_with(" $A X=1. $ $B Y=2. $\n", &o).unwrap();
     /// assert_eq!(n.groups.len(), 2);
     /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/namelist.md#namelist-functions
+    /// Note: The rules are read from the output of tests/oracle/namelist.f90 and tests/oracle/namelist_write.f90 (gfortran 15.2); no library source was read.
+    /// ```
+    /// <!-- bibliography:end -->
     pub fn parse_with(text: &str, options: &ParseOptions) -> Result<Namelist, Error> {
         let mut s = Scan::new(text, options.dialect);
         let mut groups = Vec::new();
@@ -684,6 +702,15 @@ impl Namelist {
     /// let n = Namelist::parse("&a x=1 / &b x=2 /").unwrap();
     /// assert_eq!(n.select("B").get_int("x", 0).unwrap(), 2);
     /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/namelist.md#namelist-functions
+    /// Note: The rules are read from the output of tests/oracle/namelist.f90 and tests/oracle/namelist_write.f90 (gfortran 15.2); no library source was read.
+    /// ```
+    /// <!-- bibliography:end -->
     #[must_use]
     pub fn select(&self, group: &str) -> Namelist {
         let g = group.to_ascii_lowercase();
@@ -719,6 +746,15 @@ impl Namelist {
     /// let n = Namelist::parse("&g x=1.5d0 /").unwrap();
     /// assert_eq!(n.get_real("X", 0.0).unwrap(), 1.5);
     /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/namelist.md#namelist-functions
+    /// Note: The rules are read from the output of tests/oracle/namelist.f90 and tests/oracle/namelist_write.f90 (gfortran 15.2); no library source was read.
+    /// ```
+    /// <!-- bibliography:end -->
     pub fn get_real(&self, name: &str, default: f64) -> Result<f64, Error> {
         self.scalar(name, default)
     }
@@ -733,6 +769,15 @@ impl Namelist {
     /// use ricemath_fortranio::namelist::Namelist;
     /// assert_eq!(Namelist::parse("&g n=7 /").unwrap().get_int("n", 0).unwrap(), 7);
     /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/namelist.md#namelist-functions
+    /// Note: The rules are read from the output of tests/oracle/namelist.f90 and tests/oracle/namelist_write.f90 (gfortran 15.2); no library source was read.
+    /// ```
+    /// <!-- bibliography:end -->
     pub fn get_int(&self, name: &str, default: i64) -> Result<i64, Error> {
         self.scalar(name, default)
     }
@@ -747,6 +792,15 @@ impl Namelist {
     /// use ricemath_fortranio::namelist::Namelist;
     /// assert!(Namelist::parse("&g l=.true. /").unwrap().get_logical("l", false).unwrap());
     /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/namelist.md#namelist-functions
+    /// Note: The rules are read from the output of tests/oracle/namelist.f90 and tests/oracle/namelist_write.f90 (gfortran 15.2); no library source was read.
+    /// ```
+    /// <!-- bibliography:end -->
     pub fn get_logical(&self, name: &str, default: bool) -> Result<bool, Error> {
         self.scalar(name, default)
     }
@@ -761,6 +815,15 @@ impl Namelist {
     /// use ricemath_fortranio::namelist::Namelist;
     /// assert_eq!(Namelist::parse("&g c='it''s' /").unwrap().get_text("c", "").unwrap(), "it's");
     /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/namelist.md#namelist-functions
+    /// Note: The rules are read from the output of tests/oracle/namelist.f90 and tests/oracle/namelist_write.f90 (gfortran 15.2); no library source was read.
+    /// ```
+    /// <!-- bibliography:end -->
     pub fn get_text(&self, name: &str, default: &str) -> Result<String, Error> {
         self.scalar(name, default.to_string())
     }
@@ -775,6 +838,15 @@ impl Namelist {
     /// use ricemath_fortranio::namelist::Namelist;
     /// assert_eq!(Namelist::parse("&g z=(1,2) /").unwrap().get_complex("z", (0.0, 0.0)).unwrap(), (1.0, 2.0));
     /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/namelist.md#namelist-functions
+    /// Note: The rules are read from the output of tests/oracle/namelist.f90 and tests/oracle/namelist_write.f90 (gfortran 15.2); no library source was read.
+    /// ```
+    /// <!-- bibliography:end -->
     pub fn get_complex(&self, name: &str, default: (f64, f64)) -> Result<(f64, f64), Error> {
         self.scalar(name, default)
     }
@@ -796,6 +868,15 @@ impl Namelist {
     /// let n = Namelist::parse("&g m(:,2)=1,2 m(1,1)=9 /").unwrap();
     /// assert_eq!(n.get_array::<i64>("m", &[2, 2], 0).unwrap(), [9, 0, 1, 2]);
     /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/namelist.md#namelist-functions
+    /// Note: The rules are read from the output of tests/oracle/namelist.f90 and tests/oracle/namelist_write.f90 (gfortran 15.2); no library source was read.
+    /// ```
+    /// <!-- bibliography:end -->
     pub fn get_array<T: NamelistValue>(&self, name: &str, shape: &[usize], default: T) -> Result<Vec<T>, Error> {
         self.get_array_from(name, shape, &[], default)
     }
@@ -811,6 +892,15 @@ impl Namelist {
     /// let n = Namelist::parse("&g a(0)=5 /").unwrap();
     /// assert_eq!(n.get_array_from::<f64>("a", &[3], &[0], 0.0).unwrap(), [5.0, 0.0, 0.0]);
     /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/namelist.md#namelist-functions
+    /// Note: The rules are read from the output of tests/oracle/namelist.f90 and tests/oracle/namelist_write.f90 (gfortran 15.2); no library source was read.
+    /// ```
+    /// <!-- bibliography:end -->
     pub fn get_array_from<T: NamelistValue>(&self, name: &str, shape: &[usize], lower: &[i64], default: T) -> Result<Vec<T>, Error> {
         let want = key(&parse_name(name)?);
         let total = shape.iter().try_fold(1usize, |t, &n| t.checked_mul(n)).filter(|&t| t <= 1 << 24);
@@ -987,6 +1077,15 @@ impl Namelist {
     /// assert_eq!(n.write(&o), "&G\n N=3          ,\n J= 3*1          ,\n /\n");
     /// assert_eq!(n.write(&WriteOptions::default()), "&g\n  n = 3\n  j = 1, 1, 1\n/\n");
     /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/namelist.md#namelist-functions
+    /// Note: The rules are read from the output of tests/oracle/namelist.f90 and tests/oracle/namelist_write.f90 (gfortran 15.2); no library source was read.
+    /// ```
+    /// <!-- bibliography:end -->
     #[must_use]
     pub fn write(&self, options: &WriteOptions) -> String {
         let gf = options.form == Form::Gfortran;
@@ -1138,6 +1237,15 @@ impl Namelist {
     /// let f = Namelist::parse("&g\n  mahc = 1 /").unwrap().check(&s);
     /// assert_eq!((f[0].line, f[0].column, f[0].nearest.as_deref()), (2, 3, Some("mach")));
     /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/namelist.md#namelist-functions
+    /// Note: The rules are read from the output of tests/oracle/namelist.f90 and tests/oracle/namelist_write.f90 (gfortran 15.2); no library source was read.
+    /// ```
+    /// <!-- bibliography:end -->
     #[must_use]
     pub fn check(&self, schema: &Schema) -> Vec<Finding> {
         let mut out = Vec::new();

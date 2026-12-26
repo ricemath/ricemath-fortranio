@@ -7,7 +7,7 @@ routine on the new one.
 Status: not released. The functions are being written.
 
 <!-- bibliography:begin -->
-Sources: 78 of 86 public functions show a complete source and method; the others are listed as gaps. See [the bibliography](docs/pages/bibliography.md).
+Sources: 90 of 98 public functions show a complete source and method; the others are listed as gaps. See [the bibliography](docs/pages/bibliography.md).
 <!-- bibliography:end -->
 
 Licensed under MIT OR Apache-2.0, at your option; see LICENSE-MIT and LICENSE-APACHE.
