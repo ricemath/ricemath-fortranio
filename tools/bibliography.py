@@ -346,7 +346,11 @@ class Register:
         path = self.root / "docs/pages/functions.md"
         if not path.is_file():
             return None
-        lines = [line for line in path.read_text().split("\n") if not line.endswith(SRC_TAG)]
+        text = path.read_text()
+        cut = text.find("\n---\n**[justanyone.com]")
+        tail = text[cut:] if cut >= 0 else ""
+        text = text[:cut] if cut >= 0 else text
+        lines = [line for line in text.split("\n") if not line.endswith(SRC_TAG)]
         sections, current = [], None
         for index, line in enumerate(lines):
             if line.startswith("#"):
@@ -362,7 +366,7 @@ class Register:
             parts = [self.source_part(n) for n in names if n in self.functions]
             if parts:
                 lines.insert(last + 1, "Sources: " + "; ".join(parts) + f". {SRC_TAG}")
-        return "\n".join(lines)
+        return "\n".join(lines).rstrip("\n") + "\n" + tail if tail else "\n".join(lines)
 
     def generated(self):
         out = {"docs/bibliography/works.bib": self.bib(), "docs/pages/bibliography.md": self.page()}
