@@ -100,7 +100,8 @@ pub struct Finding {
 }
 
 const KEYWORDS: &[&str] = &[
-    "CASEID", "SAVE", "DIM", "DERIV", "DUMP", "BUILD", "PLOT", "NEXT", "TRIM", "PART", "DAMP", "NACA",
+    "CASEID", "SAVE", "DIM", "DERIV", "DUMP", "BUILD", "PLOT", "NEXT", "TRIM", "PART", "DAMP",
+    "NACA",
 ];
 /// Groups that the samples use and that namelist.pdf does not list: the names in them are not checked.
 const OPEN_GROUPS: &[&str] = &["WGPLNF", "WGSCHR", "HTPLNF", "HTSCHR", "VTPLNF", "VTSCHR"];
@@ -132,12 +133,19 @@ fn group_schema(name: &str) -> Option<&'static [(&'static str, usize)]> {
 }
 
 fn line_of(text: &str, offset: usize) -> usize {
-    text.as_bytes().iter().take(offset).filter(|&&b| b == b'\n').count() + 1
+    text.as_bytes()
+        .iter()
+        .take(offset)
+        .filter(|&&b| b == b'\n')
+        .count()
+        + 1
 }
 
 fn convert_group(name: &str, body: &str, card: usize) -> Result<Group, Error> {
     let text = format!("${name}{body}$");
-    let options = ParseOptions { dialect: Dialect::Datcom };
+    let options = ParseOptions {
+        dialect: Dialect::Datcom,
+    };
     let nl = Namelist::parse_with(&text, &options).map_err(|e| {
         let line = card + line_of(&text, e.position).saturating_sub(1);
         err(line, &format!("card {line}: {}", e.reason))
@@ -147,13 +155,18 @@ fn convert_group(name: &str, body: &str, card: usize) -> Result<Group, Error> {
         for a in &g.assignments {
             let line = card + a.line.saturating_sub(1);
             if a.parts.len() != 1 || a.parts[0].subs.len() > 1 {
-                return Err(err(line, &format!("card {line}: component or section not allowed")));
+                return Err(err(
+                    line,
+                    &format!("card {line}: component or section not allowed"),
+                ));
             }
             let p = &a.parts[0];
             let start = match p.subs.first() {
                 None => None,
                 Some(Sub::Index(i)) => Some(*i),
-                Some(Sub::Range(..)) => return Err(err(line, &format!("card {line}: section not allowed"))),
+                Some(Sub::Range(..)) => {
+                    return Err(err(line, &format!("card {line}: section not allowed")));
+                }
             };
             let mut values = Vec::new();
             for v in &a.values {
@@ -161,7 +174,12 @@ fn convert_group(name: &str, body: &str, card: usize) -> Result<Group, Error> {
                     Raw::Null => Value::Null,
                     Raw::Word(w) => Value::Word(w.to_ascii_uppercase()),
                     Raw::Text(t) => Value::Text(t.clone()),
-                    Raw::Complex(..) => return Err(err(line, &format!("card {line}: complex value not allowed"))),
+                    Raw::Complex(..) => {
+                        return Err(err(
+                            line,
+                            &format!("card {line}: complex value not allowed"),
+                        ));
+                    }
                 };
                 values.push((v.repeat, value));
             }
@@ -204,6 +222,7 @@ impl DatcomDeck {
     /// ```text
     /// Kind: definition.
     /// Method: docs/methods/datcom.md#datcom-functions
+    /// Note: The rules are read from the 11 sample outputs of AFFDL-TR-79-3032 and from namelist.pdf (docs/sources/datcom/); no DATCOM reader or port was read.
     /// ```
     /// <!-- bibliography:end -->
     pub fn parse(text: &str) -> Result<DatcomDeck, Error> {
@@ -267,13 +286,20 @@ impl DatcomDeck {
                     } else {
                         arg
                     };
-                    case.items.push(Item::Control(Control { keyword: kw, arg, card: Card(no) }));
+                    case.items.push(Item::Control(Control {
+                        keyword: kw,
+                        arg,
+                        card: Card(no),
+                    }));
                 }
                 break;
             }
         }
         if let Some((_, _, card)) = group {
-            return Err(err(card, &format!("card {card}: group does not end with $")));
+            return Err(err(
+                card,
+                &format!("card {card}: group does not end with $"),
+            ));
         }
         if !case.items.is_empty() {
             deck.cases.push(case);
@@ -303,6 +329,7 @@ impl DatcomDeck {
     /// ```text
     /// Kind: definition.
     /// Method: docs/methods/datcom.md#datcom-functions
+    /// Note: The rules are read from the 11 sample outputs of AFFDL-TR-79-3032 and from namelist.pdf (docs/sources/datcom/); no DATCOM reader or port was read.
     /// ```
     /// <!-- bibliography:end -->
     #[must_use]
@@ -355,6 +382,7 @@ impl DatcomDeck {
     /// ```text
     /// Kind: definition.
     /// Method: docs/methods/datcom.md#datcom-functions
+    /// Note: The rules are read from the 11 sample outputs of AFFDL-TR-79-3032 and from namelist.pdf (docs/sources/datcom/); no DATCOM reader or port was read.
     /// ```
     /// <!-- bibliography:end -->
     #[must_use]
@@ -403,20 +431,30 @@ impl DatcomDeck {
     /// ```text
     /// Kind: definition.
     /// Method: docs/methods/datcom.md#datcom-functions
+    /// Note: The rules are read from the 11 sample outputs of AFFDL-TR-79-3032 and from namelist.pdf (docs/sources/datcom/); no DATCOM reader or port was read.
     /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub fn check(&self) -> Vec<Finding> {
         let mut out = Vec::new();
         let mut add = |card: usize, msg: String| {
-            out.push(Finding { card, message: format!("card {card}: {msg}") });
+            out.push(Finding {
+                card,
+                message: format!("card {card}: {msg}"),
+            });
         };
         for (ci, case) in self.cases.iter().enumerate() {
             let first = case.items.first().map_or(0, |i| match i {
                 Item::Group(g) => g.card.0,
                 Item::Control(c) => c.card.0,
             });
-            for g in case.items.iter().filter_map(|i| if let Item::Group(g) = i { Some(g) } else { None }) {
+            for g in case.items.iter().filter_map(|i| {
+                if let Item::Group(g) = i {
+                    Some(g)
+                } else {
+                    None
+                }
+            }) {
                 check_group(g, &mut add);
             }
             let r = self.resolved(ci);
@@ -438,7 +476,11 @@ impl DatcomDeck {
 fn merge(state: &mut Vec<Group>, g: &Group) {
     if let Some(s) = state.iter_mut().find(|s| s.name == g.name) {
         for v in &g.vars {
-            if let Some(old) = s.vars.iter_mut().find(|o| o.name == v.name && o.start == v.start) {
+            if let Some(old) = s
+                .vars
+                .iter_mut()
+                .find(|o| o.name == v.name && o.start == v.start)
+            {
                 *old = v.clone();
             } else {
                 s.vars.push(v.clone());
@@ -462,13 +504,20 @@ fn number(v: &Var) -> Option<f64> {
 
 fn check_count(g: &Group, counter: &str, array: &str, add: &mut impl FnMut(usize, String)) {
     let c = g.vars.iter().rev().find(|v| v.name == counter);
-    let a = g.vars.iter().rev().find(|v| v.name == array && v.start.unwrap_or(1) == 1);
+    let a = g
+        .vars
+        .iter()
+        .rev()
+        .find(|v| v.name == array && v.start.unwrap_or(1) == 1);
     if let (Some(c), Some(a)) = (c, a) {
         let alt = counter == "NMACH" && g.vars.iter().any(|v| v.name == "VINF");
         if let Some(n) = number(c) {
             #[allow(clippy::cast_precision_loss)]
             if (n - count(a) as f64).abs() > 0.0 && !alt {
-                add(c.card.0, format!("{counter} is {n} but {array} has {} values", count(a)));
+                add(
+                    c.card.0,
+                    format!("{counter} is {n} but {array} has {} values", count(a)),
+                );
             }
         }
     }
@@ -495,11 +544,20 @@ fn check_group(g: &Group, add: &mut impl FnMut(usize, String)) {
         let n = count(v);
         if let Some(limit) = limit {
             if limit == 1 && (v.start.is_some() || n > 1) {
-                add(v.card.0, format!("{} is not an array: it takes one value", v.name));
+                add(
+                    v.card.0,
+                    format!("{} is not an array: it takes one value", v.name),
+                );
             } else if limit > 1 {
                 let first = usize::try_from(v.start.unwrap_or(1)).unwrap_or(0);
                 if first == 0 || first - 1 + n > limit {
-                    add(v.card.0, format!("{} holds {limit} values: {} given from index {first}", v.name, n));
+                    add(
+                        v.card.0,
+                        format!(
+                            "{} holds {limit} values: {} given from index {first}",
+                            v.name, n
+                        ),
+                    );
                 }
             }
         }
@@ -509,7 +567,10 @@ fn check_group(g: &Group, add: &mut impl FnMut(usize, String)) {
                     continue;
                 }
                 if w.replace('D', "E").parse::<f64>().is_err() {
-                    add(v.card.0, format!("{} has the value {w}, which is not a number", v.name));
+                    add(
+                        v.card.0,
+                        format!("{} has the value {w}, which is not a number", v.name),
+                    );
                 } else if INT_NAMES.contains(&v.name.as_str()) && !w.contains(['.', 'E', 'D']) {
                     add(v.card.0, format!("{} = {w} needs a decimal point", v.name));
                 }

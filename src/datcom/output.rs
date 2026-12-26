@@ -111,7 +111,9 @@ const TITLE: &str = "AUTOMATED STABILITY AND CONTROL METHODS";
 fn is_numeric_text(t: &str) -> bool {
     let b = t.as_bytes();
     !b.is_empty()
-        && b.iter().all(|c| c.is_ascii_digit() || matches!(c, b'+' | b'-' | b'.' | b'E' | b'e' | b'D' | b'd'))
+        && b.iter().all(|c| {
+            c.is_ascii_digit() || matches!(c, b'+' | b'-' | b'.' | b'E' | b'e' | b'D' | b'd')
+        })
         && b.iter().any(u8::is_ascii_digit)
 }
 
@@ -126,7 +128,12 @@ fn cell_of(t: &str) -> Option<Cell> {
         return Some(Cell::Stars);
     }
     if is_numeric_text(t) {
-        return t.replace(['D', 'd'], "E").parse::<f64>().ok().filter(|v| v.is_finite()).map(Cell::Num);
+        return t
+            .replace(['D', 'd'], "E")
+            .parse::<f64>()
+            .ok()
+            .filter(|v| v.is_finite())
+            .map(Cell::Num);
     }
     None
 }
@@ -217,7 +224,8 @@ fn parse_condition(lines: &[&str], at: usize) -> Option<Condition> {
     let mach_head = lines.get(at + 1)?;
     let mach_pos = mach_head.find("MACH")?;
     let mach_c = 2 * mach_pos + 4;
-    let units_i = (at + 1..(at + 6).min(lines.len())).find(|&i| lines[i].contains("FT/SEC") || lines[i].contains("M/SEC"))?;
+    let units_i = (at + 1..(at + 6).min(lines.len()))
+        .find(|&i| lines[i].contains("FT/SEC") || lines[i].contains("M/SEC"))?;
     let units: Vec<(usize, usize)> = segments(lines[units_i], 0);
     let value_line = lines.get(units_i + 1)?;
     if value_line.as_bytes().first() != Some(&b'0') {
@@ -234,11 +242,30 @@ fn parse_condition(lines: &[&str], at: usize) -> Option<Condition> {
         }
         cells[k] = c;
     }
-    let names = ["MACH", "ALTITUDE", "VELOCITY", "PRESSURE", "TEMPERATURE", "REYNOLDS", "REF AREA", "REF LONG", "REF LAT", "XCG", "ZCG"];
+    let names = [
+        "MACH",
+        "ALTITUDE",
+        "VELOCITY",
+        "PRESSURE",
+        "TEMPERATURE",
+        "REYNOLDS",
+        "REF AREA",
+        "REF LONG",
+        "REF LAT",
+        "XCG",
+        "ZCG",
+    ];
     Some(Condition {
-        names: names.iter().take(cells.len()).map(ToString::to_string).collect(),
+        names: names
+            .iter()
+            .take(cells.len())
+            .map(ToString::to_string)
+            .collect(),
         cells,
-        units: units.iter().map(|&(s, e)| lines[units_i][s..e].to_string()).collect(),
+        units: units
+            .iter()
+            .map(|&(s, e)| lines[units_i][s..e].to_string())
+            .collect(),
     })
 }
 
@@ -254,12 +281,22 @@ fn parse_short_condition(lines: &[&str]) -> Option<Condition> {
     let mach = after(m, "MACH NUMBER=")?;
     let re = after(m, "REYNOLDS NO./FT=").unwrap_or(Cell::Blank);
     let r = lines.iter().find(|l| l.contains("REF. AREA"));
-    let area = r.and_then(|l| after(l, "REF. AREA (FT2)=")).unwrap_or(Cell::Blank);
-    let len = r.and_then(|l| after(l, "LONG. REF. LENGTH(FT)=")).unwrap_or(Cell::Blank);
+    let area = r
+        .and_then(|l| after(l, "REF. AREA (FT2)="))
+        .unwrap_or(Cell::Blank);
+    let len = r
+        .and_then(|l| after(l, "LONG. REF. LENGTH(FT)="))
+        .unwrap_or(Cell::Blank);
     Some(Condition {
         cells: alloc::vec![mach, re, area, len],
-        names: ["MACH", "REYNOLDS", "REF AREA", "REF LONG"].iter().map(ToString::to_string).collect(),
-        units: ["1/FT", "FT2", "FT"].iter().map(ToString::to_string).collect(),
+        names: ["MACH", "REYNOLDS", "REF AREA", "REF LONG"]
+            .iter()
+            .map(ToString::to_string)
+            .collect(),
+        units: ["1/FT", "FT2", "FT"]
+            .iter()
+            .map(ToString::to_string)
+            .collect(),
     })
 }
 
@@ -273,7 +310,10 @@ fn parse_delta_table(lines: &[&str], k: usize, first: usize) -> Option<(Table, u
         names.push(format!("DELTA={}", &head[s..e]));
     }
     let mut j = k + 1;
-    if lines.get(j).is_some_and(|l| l.trim().eq_ignore_ascii_case("alpha")) {
+    if lines
+        .get(j)
+        .is_some_and(|l| l.trim().eq_ignore_ascii_case("alpha"))
+    {
         j += 1;
     }
     let mut rows = Vec::new();
@@ -308,7 +348,16 @@ fn parse_delta_table(lines: &[&str], k: usize, first: usize) -> Option<(Table, u
         return None;
     }
     let caption = k.checked_sub(1).map_or("", |c| lines[c].trim()).to_string();
-    Some((Table { names, rows, line: first + k, last_line: first + j - 1, caption }, j))
+    Some((
+        Table {
+            names,
+            rows,
+            line: first + k,
+            last_line: first + j - 1,
+            caption,
+        },
+        j,
+    ))
 }
 
 fn parse_page(first: usize, lines: &[&str]) -> Option<Page> {
@@ -316,7 +365,11 @@ fn parse_page(first: usize, lines: &[&str]) -> Option<Page> {
     let mut i = 1;
     while i < lines.len() && titles.len() < 3 {
         let l = lines[i];
-        if l.trim().is_empty() || l.contains("FLIGHT CONDITIONS") || l.as_bytes().first() == Some(&b'0') || l.contains("MACH NUMBER=") {
+        if l.trim().is_empty()
+            || l.contains("FLIGHT CONDITIONS")
+            || l.as_bytes().first() == Some(&b'0')
+            || l.contains("MACH NUMBER=")
+        {
             break;
         }
         if !l.trim().starts_with("APRIL 1976") {
@@ -327,8 +380,16 @@ fn parse_page(first: usize, lines: &[&str]) -> Option<Page> {
     let mut page = Page {
         line: first,
         kind: titles.first().cloned().unwrap_or_default(),
-        config: if titles.len() == 2 { String::new() } else { titles.get(1).cloned().unwrap_or_default() },
-        title: if titles.len() == 2 { titles[1].clone() } else { titles.get(2).cloned().unwrap_or_default() },
+        config: if titles.len() == 2 {
+            String::new()
+        } else {
+            titles.get(1).cloned().unwrap_or_default()
+        },
+        title: if titles.len() == 2 {
+            titles[1].clone()
+        } else {
+            titles.get(2).cloned().unwrap_or_default()
+        },
         condition: None,
         tables: Vec::new(),
         series: Vec::new(),
@@ -350,9 +411,16 @@ fn parse_page(first: usize, lines: &[&str]) -> Option<Page> {
         }
         if l.as_bytes().first() == Some(&b'0') && !l.contains("FLIGHT") {
             let head = segments(l, 1);
-            if head.len() >= 2 && head.iter().all(|&(s, e)| cell_of(&l[s..e]).is_none()) && head.iter().all(|&(s, e)| l[s..e].bytes().any(|c| c.is_ascii_alphabetic())) {
+            if head.len() >= 2
+                && head.iter().all(|&(s, e)| cell_of(&l[s..e]).is_none())
+                && head
+                    .iter()
+                    .all(|&(s, e)| l[s..e].bytes().any(|c| c.is_ascii_alphabetic()))
+            {
                 let mut j = k + 1;
-                while j < lines.len() && lines[j].trim().is_empty() || (j < lines.len() && lines[j].trim() == "0") {
+                while j < lines.len() && lines[j].trim().is_empty()
+                    || (j < lines.len() && lines[j].trim() == "0")
+                {
                     j += 1;
                 }
                 let mut rows = Vec::new();
@@ -367,9 +435,16 @@ fn parse_page(first: usize, lines: &[&str]) -> Option<Page> {
                     j += 1;
                 }
                 if !rows.is_empty() {
-                    let names: Vec<String> = head.iter().map(|&(s, e)| l[s..e].to_string()).collect();
+                    let names: Vec<String> =
+                        head.iter().map(|&(s, e)| l[s..e].to_string()).collect();
                     mark_same(&names, &mut rows);
-                    page.tables.push(Table { names, rows, line: first + k, last_line: first + last - 1, caption: String::new() });
+                    page.tables.push(Table {
+                        names,
+                        rows,
+                        line: first + k,
+                        last_line: first + last - 1,
+                        caption: String::new(),
+                    });
                     k = j;
                     continue;
                 }
@@ -380,14 +455,22 @@ fn parse_page(first: usize, lines: &[&str]) -> Option<Page> {
                 let label = l[seg[0].0..seg[0].1].to_string();
                 let cells: Vec<Cell> = seg[1..]
                     .iter()
-                    .map(|&(s, e)| cell_of(&l[s..e]).unwrap_or_else(|| Cell::Text(l[s..e].to_string())))
+                    .map(|&(s, e)| {
+                        cell_of(&l[s..e]).unwrap_or_else(|| Cell::Text(l[s..e].to_string()))
+                    })
                     .collect();
                 if cell_of(&label).is_none()
                     && !label.contains('=')
-                    && cells.iter().all(|c| !matches!(c, Cell::Text(t) if t.len() > 8))
+                    && cells
+                        .iter()
+                        .all(|c| !matches!(c, Cell::Text(t) if t.len() > 8))
                     && label.bytes().any(|c| c.is_ascii_alphabetic())
                 {
-                    page.series.push(Series { label, cells, line: first + k });
+                    page.series.push(Series {
+                        label,
+                        cells,
+                        line: first + k,
+                    });
                 }
             }
         }
@@ -440,12 +523,17 @@ impl DatcomOutput {
     /// ```text
     /// Kind: definition.
     /// Method: docs/methods/datcom.md#datcom-functions
+    /// Note: The rules are read from the 11 sample outputs of AFFDL-TR-79-3032 and from namelist.pdf (docs/sources/datcom/); no DATCOM reader or port was read.
     /// ```
     /// <!-- bibliography:end -->
     pub fn parse(text: &str) -> Result<DatcomOutput, Error> {
         let all: Vec<&str> = text.lines().collect();
         if all.len() > 2_000_000 {
-            return Err(Error::new(ErrorKind::Limit, text.len(), "more than 2 million lines"));
+            return Err(Error::new(
+                ErrorKind::Limit,
+                text.len(),
+                "more than 2 million lines",
+            ));
         }
         let mut out = DatcomOutput::default();
         let mut start = 0;
@@ -455,13 +543,27 @@ impl DatcomOutput {
                 || (all[i].contains(TITLE) && !all[i].starts_with('1'));
             if boundary && i > start {
                 let page = &all[start..i];
-                if page.iter().any(|l| l.get(1..).is_some_and(|r| !r.trim().is_empty())) {
+                if page
+                    .iter()
+                    .any(|l| l.get(1..).is_some_and(|r| !r.trim().is_empty()))
+                {
                     let known = page.first().is_some_and(|l| l.contains(TITLE));
-                    match if known { parse_page(start + 1, page) } else { None } {
+                    match if known {
+                        parse_page(start + 1, page)
+                    } else {
+                        None
+                    } {
                         Some(p) => out.pages.push(p),
                         None => {
-                            let head = page.iter().find_map(|l| l.get(1..).filter(|r| !r.trim().is_empty())).unwrap_or("");
-                            out.unknown.push(UnknownPage { first_line: start + 1, last_line: i, head: head.trim().to_string() });
+                            let head = page
+                                .iter()
+                                .find_map(|l| l.get(1..).filter(|r| !r.trim().is_empty()))
+                                .unwrap_or("");
+                            out.unknown.push(UnknownPage {
+                                first_line: start + 1,
+                                last_line: i,
+                                head: head.trim().to_string(),
+                            });
                         }
                     }
                 }
@@ -492,6 +594,7 @@ impl DatcomOutput {
     /// ```text
     /// Kind: definition.
     /// Method: docs/methods/datcom.md#datcom-functions
+    /// Note: The rules are read from the 11 sample outputs of AFFDL-TR-79-3032 and from namelist.pdf (docs/sources/datcom/); no DATCOM reader or port was read.
     /// ```
     /// <!-- bibliography:end -->
     #[must_use]
@@ -526,17 +629,32 @@ impl DatcomOutput {
     /// ```text
     /// Kind: definition.
     /// Method: docs/methods/datcom.md#datcom-functions
+    /// Note: The rules are read from the 11 sample outputs of AFFDL-TR-79-3032 and from namelist.pdf (docs/sources/datcom/); no DATCOM reader or port was read.
     /// ```
     /// <!-- bibliography:end -->
     #[must_use]
     pub fn to_csv(&self) -> String {
         let mut o = String::new();
         for p in &self.pages {
-            let mach = p.condition.as_ref().map_or(String::new(), |c| cell_csv(&c.cells[0]));
+            let mach = p
+                .condition
+                .as_ref()
+                .map_or(String::new(), |c| cell_csv(&c.cells[0]));
             for t in &p.tables {
-                o.push_str(&format!("{},{},mach,{}\n", csv(&p.title), csv(&p.config), t.names.iter().map(|n| csv(n)).collect::<Vec<_>>().join(",")));
+                o.push_str(&format!(
+                    "{},{},mach,{}\n",
+                    csv(&p.title),
+                    csv(&p.config),
+                    t.names.iter().map(|n| csv(n)).collect::<Vec<_>>().join(",")
+                ));
                 for r in &t.rows {
-                    o.push_str(&format!("{},{},{},{}\n", csv(&p.title), csv(&p.config), mach, r.iter().map(cell_csv).collect::<Vec<_>>().join(",")));
+                    o.push_str(&format!(
+                        "{},{},{},{}\n",
+                        csv(&p.title),
+                        csv(&p.config),
+                        mach,
+                        r.iter().map(cell_csv).collect::<Vec<_>>().join(",")
+                    ));
                 }
                 o.push('\n');
             }
@@ -565,6 +683,7 @@ impl DatcomOutput {
     /// ```text
     /// Kind: definition.
     /// Method: docs/methods/datcom.md#datcom-functions
+    /// Note: The rules are read from the 11 sample outputs of AFFDL-TR-79-3032 and from namelist.pdf (docs/sources/datcom/); no DATCOM reader or port was read.
     /// ```
     /// <!-- bibliography:end -->
     #[must_use]
@@ -574,7 +693,13 @@ impl DatcomOutput {
             if i > 0 {
                 o.push(',');
             }
-            o.push_str(&format!("{{\"line\":{},\"kind\":{},\"config\":{},\"title\":{},\"condition\":", p.line, js(&p.kind), js(&p.config), js(&p.title)));
+            o.push_str(&format!(
+                "{{\"line\":{},\"kind\":{},\"config\":{},\"title\":{},\"condition\":",
+                p.line,
+                js(&p.kind),
+                js(&p.config),
+                js(&p.title)
+            ));
             match &p.condition {
                 None => o.push_str("null"),
                 Some(c) => {
@@ -585,7 +710,10 @@ impl DatcomOutput {
                         }
                         o.push_str(&format!("{}:{}", js(n), cell_json(v)));
                     }
-                    o.push_str(&format!(",\"units\":[{}]}}", c.units.iter().map(|u| js(u)).collect::<Vec<_>>().join(",")));
+                    o.push_str(&format!(
+                        ",\"units\":[{}]}}",
+                        c.units.iter().map(|u| js(u)).collect::<Vec<_>>().join(",")
+                    ));
                 }
             }
             o.push_str(",\"tables\":[");
@@ -593,8 +721,21 @@ impl DatcomOutput {
                 if j > 0 {
                     o.push(',');
                 }
-                o.push_str(&format!("{{\"line\":{},\"names\":[{}],\"rows\":[", t.line, t.names.iter().map(|n| js(n)).collect::<Vec<_>>().join(",")));
-                let rows: Vec<String> = t.rows.iter().map(|r| format!("[{}]", r.iter().map(cell_json).collect::<Vec<_>>().join(","))).collect();
+                o.push_str(&format!(
+                    "{{\"line\":{},\"names\":[{}],\"rows\":[",
+                    t.line,
+                    t.names.iter().map(|n| js(n)).collect::<Vec<_>>().join(",")
+                ));
+                let rows: Vec<String> = t
+                    .rows
+                    .iter()
+                    .map(|r| {
+                        format!(
+                            "[{}]",
+                            r.iter().map(cell_json).collect::<Vec<_>>().join(",")
+                        )
+                    })
+                    .collect();
                 o.push_str(&rows.join(","));
                 o.push_str("]}");
             }
@@ -602,7 +743,13 @@ impl DatcomOutput {
             let s: Vec<String> = p
                 .series
                 .iter()
-                .map(|s| format!("{{\"label\":{},\"cells\":[{}]}}", js(&s.label), s.cells.iter().map(cell_json).collect::<Vec<_>>().join(",")))
+                .map(|s| {
+                    format!(
+                        "{{\"label\":{},\"cells\":[{}]}}",
+                        js(&s.label),
+                        s.cells.iter().map(cell_json).collect::<Vec<_>>().join(",")
+                    )
+                })
                 .collect();
             o.push_str(&s.join(","));
             o.push_str("]}");
@@ -611,7 +758,14 @@ impl DatcomOutput {
         let u: Vec<String> = self
             .unknown
             .iter()
-            .map(|u| format!("{{\"first_line\":{},\"last_line\":{},\"head\":{}}}", u.first_line, u.last_line, js(&u.head)))
+            .map(|u| {
+                format!(
+                    "{{\"first_line\":{},\"last_line\":{},\"head\":{}}}",
+                    u.first_line,
+                    u.last_line,
+                    js(&u.head)
+                )
+            })
             .collect();
         o.push_str(&u.join(","));
         o.push_str("]}");

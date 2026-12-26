@@ -351,6 +351,7 @@ Errors of `parse`: kind `Mismatch` (unknown card, group that does not end) or `L
 Limits: the groups `WGPLNF`, `WGSCHR`, `HTPLNF`, `HTSCHR`, `VTPLNF`, `VTSCHR` are not in namelist.pdf, so their names are not checked.
 Numbers are kept as text, so a deck is written as it was read.
 Sources: definition, docs/methods/datcom.md#datcom-functions.
+Sources: `DatcomDeck::parse`: definition, docs/methods/datcom.md#datcom-functions; `DatcomDeck::write`: definition, docs/methods/datcom.md#datcom-functions; `DatcomDeck::resolved`: definition, docs/methods/datcom.md#datcom-functions; `DatcomDeck::check`: definition, docs/methods/datcom.md#datcom-functions. <!-- bibliography -->
 
 ### `DatcomOutput::parse`, `DatcomOutput::case_titles`, `DatcomOutput::to_csv`, `DatcomOutput::to_json`
 ```rust
@@ -365,6 +366,7 @@ that is blank under a printed value: the derivative of the row above) or `Text`;
 reader does not know (the echo of the cards, the `BD(` and `IOM(` dumps) are in `unknown` with their first and last line.
 `to_csv` and `to_json` write the tables. Errors: kind `Limit` for more than 2 million lines; other text never fails. No aerodynamics is
 calculated. Sources: definition, docs/methods/datcom.md#datcom-functions.
+Sources: `DatcomOutput::parse`: definition, docs/methods/datcom.md#datcom-functions; `DatcomOutput::case_titles`: definition, docs/methods/datcom.md#datcom-functions; `DatcomOutput::to_csv`: definition, docs/methods/datcom.md#datcom-functions; `DatcomOutput::to_json`: definition, docs/methods/datcom.md#datcom-functions. <!-- bibliography -->
 
 ## Small helpers
 
