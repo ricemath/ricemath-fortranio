@@ -23,10 +23,14 @@ if ! printf '#include <libcob.h>\n' | ${CC:-cc} -E -x c - $gmp_flags >/dev/null 
         if [ -f "$d/libcob.h" ]; then gmp_flags="$gmp_flags -I $d"; break; fi
     done
 fi
+# A foreign linker early on PATH (for example a conda ld) cannot resolve the
+# libraries that libcob needs. Prefer the system linker when there is one.
+ld_flags=""
+if [ -x /usr/bin/ld ]; then ld_flags="-Q -B/usr/bin -Q -Wl,-rpath-link,/usr/lib/x86_64-linux-gnu"; fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 sh "$root/cobol/tests/gen_cases.sh" "$root" "$work"
-cobc -x -free $gmp_flags -Wall -Wno-others -fstatic-call -I "$root/cobol/copybooks" \
+cobc -x -free $gmp_flags -Wall -Wno-others -fstatic-call $ld_flags -I "$root/cobol/copybooks" \
     -o "$work/replay" "$root/cobol/tests/replay.cob" "$lib" -lpthread -ldl -lm
 RMFIO_FORMAT_CASES="$work/format.cases" \
 RMFIO_UNFORMATTED_CASES="$work/unformatted.cases" \
@@ -36,7 +40,7 @@ RMFIO_TABLE_B="$root/tests/data/compare/table_b.txt" \
 # The example of the user page must give its printed output.
 awk '/^```cobol$/{f=1;next} /^```$/{f=0} f' "$root/cobol/README.md" > "$work/demo.cob"
 awk '/^Output:$/{o=1} o&&/^```text$/{f=1;next} f&&/^```$/{exit} f' "$root/cobol/README.md" > "$work/demo.want"
-cobc -x -free $gmp_flags -fstatic-call -I "$root/cobol/copybooks" \
+cobc -x -free $gmp_flags -fstatic-call $ld_flags -I "$root/cobol/copybooks" \
     -o "$work/demo" "$work/demo.cob" "$lib" -lpthread -ldl -lm
 "$work/demo" > "$work/demo.got"
 cmp "$work/demo.got" "$work/demo.want" || { echo "cobol/README.md: example output differs"; exit 1; }
