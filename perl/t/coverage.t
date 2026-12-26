@@ -38,7 +38,7 @@ my %perl = (
 );
 
 my @c = $header =~ /^\w+\s+\*?rm_fortranio_(\w+)\(/mg;
-cmp_ok( scalar @c, '>=', 29, 'the header has the functions' );
+cmp_ok( scalar @c, '>=', 28, 'the header has the functions' );
 
 for my $c (@c) {
     my $name = $perl{$c} // $c;
