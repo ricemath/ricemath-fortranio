@@ -29,4 +29,21 @@ func TestStreamFunctions(t *testing.T) {
 	if err = WriteDigitsFixed(&buf, 1, -1); !errors.Is(err, ErrKind(BadArgument)) {
 		t.Errorf("negative d: %v", err)
 	}
+	f, _ := ParseFormat("(I3)")
+	buf.Reset()
+	if err = WriteFormattedTo(&buf, f, []Value{IntValue(9)}); err != nil || buf.String() != "  9\n" {
+		t.Errorf("WriteFormattedTo: %q %v", buf.String(), err)
+	}
+	vals, err := ReadFormattedFrom(strings.NewReader("  9\n"), f, []Kind{Int8Kind})
+	if err != nil || len(vals) != 1 || vals[0].Int != 9 {
+		t.Errorf("ReadFormattedFrom: %v %v", vals, err)
+	}
+	buf.Reset()
+	if err = WriteListTo(&buf, []Value{LogicalValue(true)}, 0); err != nil || buf.String() != " T\n" {
+		t.Errorf("WriteListTo: %q %v", buf.String(), err)
+	}
+	out := make([]Value, 1)
+	if _, err = ReadListFrom(strings.NewReader("T"), []Kind{LogicalKind}, out, ListOptions{}); err != nil || !out[0].Logical {
+		t.Errorf("ReadListFrom: %v %v", out, err)
+	}
 }

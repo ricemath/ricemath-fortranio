@@ -51,14 +51,14 @@ type Value struct {
 }
 
 // Constructors for Value.
-func IntValue(v int64) Value                 { return Value{Type: KindInt8, Int: v} }
-func Int4Value(v int32) Value                { return Value{Type: KindInt4, Int4: v} }
-func Real4Value(v float32) Value             { return Value{Type: KindReal4, Real4: v} }
-func Real8Value(v float64) Value             { return Value{Type: KindReal8, Real8: v} }
-func Complex4Value(re, im float32) Value     { return Value{Type: KindComplex4, Complex4: complex(re, im)} }
-func Complex8Value(re, im float64) Value     { return Value{Type: KindComplex8, Complex8: complex(re, im)} }
-func LogicalValue(v bool) Value              { return Value{Type: KindLogical, Logical: v} }
-func TextValue(s string) Value               { return Value{Type: KindText, Text: s} }
+func IntValue(v int64) Value             { return Value{Type: KindInt8, Int: v} }
+func Int4Value(v int32) Value            { return Value{Type: KindInt4, Int4: v} }
+func Real4Value(v float32) Value         { return Value{Type: KindReal4, Real4: v} }
+func Real8Value(v float64) Value         { return Value{Type: KindReal8, Real8: v} }
+func Complex4Value(re, im float32) Value { return Value{Type: KindComplex4, Complex4: complex(re, im)} }
+func Complex8Value(re, im float64) Value { return Value{Type: KindComplex8, Complex8: complex(re, im)} }
+func LogicalValue(v bool) Value          { return Value{Type: KindLogical, Logical: v} }
+func TextValue(s string) Value           { return Value{Type: KindText, Text: s} }
 
 // Trim removes trailing ASCII spaces, as Fortran TRIM does.
 func Trim(text string) string { return strings.TrimRight(text, " ") }
