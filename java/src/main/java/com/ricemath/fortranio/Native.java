@@ -23,6 +23,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /** Loads the C library and calls it. Each call uses its own confined arena. */
+@SuppressWarnings("restricted")
 final class Native {
     /** Size of the C error detail struct. */
     static final long DETAIL_SIZE = 176;

@@ -236,6 +236,7 @@ public final class Fortranio {
         return seg;
     }
 
+    @SuppressWarnings("restricted")
     private static Value[] valuesOut(MemorySegment seg, Value[] expected) {
         Value[] r = new Value[expected.length];
         for (int k = 0; k < r.length; k++) {
