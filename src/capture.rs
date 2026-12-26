@@ -302,6 +302,7 @@ impl ByteSource for &[u8] {
 
 /// A [`ByteSource`] for a `std::io::Read` value, for example a file. A read error counts as the end.
 #[cfg(feature = "std")]
+#[derive(Debug)]
 pub struct IoSource<R>(pub R);
 
 #[cfg(feature = "std")]
@@ -318,6 +319,7 @@ impl<R: std::io::Read> ByteSource for IoSource<R> {
 }
 
 /// Reads the calls of a case file one by one.
+#[derive(Debug)]
 pub struct CaseReader<S> {
     src: S,
     pos: u64,
@@ -763,6 +765,7 @@ fn subscript(sub: &[usize], lower: &[i32]) -> Vec<i64> {
         .collect()
 }
 
+#[expect(clippy::unwrap_used, reason = "the entry was pushed before the call")]
 fn slot<'a>(rep: &'a mut ReplayReport, name: &str, tol: Tolerance) -> &'a mut ArgReport {
     if let Some(i) = rep.args.iter().position(|a| a.name == name) {
         return &mut rep.args[i];
@@ -815,6 +818,7 @@ fn numbers(d: &Data) -> Option<Vec<f64>> {
 /// Method: docs/methods/capture.md#replay
 /// ```
 /// <!-- bibliography:end -->
+#[expect(clippy::cognitive_complexity, reason = "one loop over the calls with the report of each argument")]
 pub fn replay<S: ByteSource, F: FnMut(&Call) -> Vec<(String, Data)>>(
     cases: &mut CaseReader<S>,
     tol: &Tolerances,

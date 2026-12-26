@@ -5,6 +5,7 @@
 //! `release()`. A function returns 0 for success, or the error kind (1 or more). On error the result
 //! bytes are `argument NUL reason`, and `err_position()` gives the byte position.
 //! This crate has no `unsafe` block. Only the `no_mangle` attribute of each export is flagged by the lint.
+#![expect(clippy::indexing_slicing, reason = "numeric code over fixed-size buffers; each index follows a checked length")]
 #![expect(unsafe_code, reason = "kept from before lint standard v1")]
 
 use ricemath_fortranio::format::Format;

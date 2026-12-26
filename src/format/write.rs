@@ -360,6 +360,7 @@ impl<'a> State<'a> {
         self.fit(build(false), w)
     }
 
+    #[expect(clippy::cognitive_complexity, reason = "one pass over the form letters of the E, D, EN and ES editing")]
     fn fmt_exp(
         &self,
         x: f64,

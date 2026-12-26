@@ -952,7 +952,7 @@ fn tolerance_for(opts: &Options, after: usize, index: usize) -> (f64, f64) {
     (abs, rel)
 }
 
-fn compare_pair(la: &Ln, lb: &Ln, opts: &Options, w: &mut Work, rep: &mut Report) {
+fn compare_pair(la: &Ln<'_>, lb: &Ln<'_>, opts: &Options, w: &mut Work, rep: &mut Report) {
     scan(la.text, opts.exact_blanks, &mut w.ta, &mut w.sa, &mut w.raw);
     scan(lb.text, opts.exact_blanks, &mut w.tb, &mut w.sb, &mut w.raw);
     if w.sa != w.sb || w.ta.len() != w.tb.len() {
@@ -1022,7 +1022,7 @@ fn compare_pair(la: &Ln, lb: &Ln, opts: &Options, w: &mut Work, rep: &mut Report
     }
 }
 
-fn only(line: &Ln, a_side: bool, rep: &mut Report) {
+fn only(line: &Ln<'_>, a_side: bool, rep: &mut Report) {
     let mut place = Place::default();
     if a_side {
         place.line_a = line.no;
@@ -1092,7 +1092,7 @@ pub fn compare_text(a: &str, b: &str, opts: &Options) -> Report {
         return rep.finish();
     }
     // Common start and end.
-    let same = |x: &Ln, y: &Ln, w: &mut Work| {
+    let same = |x: &Ln<'_>, y: &Ln<'_>, w: &mut Work| {
         scan(x.text, opts.exact_blanks, &mut w.ta, &mut w.sa, &mut w.raw);
         scan(y.text, opts.exact_blanks, &mut w.tb, &mut w.sb, &mut w.raw);
         w.sa == w.sb
@@ -1125,8 +1125,8 @@ pub fn compare_text(a: &str, b: &str, opts: &Options) -> Report {
 
 /// The pairs of the longest common subsequence, with the lines of one side only as `(Some, None)`.
 fn align(
-    ma: &[Ln],
-    mb: &[Ln],
+    ma: &[Ln<'_>],
+    mb: &[Ln<'_>],
     opts: &Options,
     rep: &mut Report,
     x: usize,
@@ -1147,7 +1147,7 @@ fn align(
         }
         return ops;
     }
-    let keys = |side: &[Ln]| -> Vec<String> {
+    let keys = |side: &[Ln<'_>]| -> Vec<String> {
         let (mut t, mut s, mut r) = (Vec::new(), String::new(), String::new());
         side.iter()
             .map(|l| {
