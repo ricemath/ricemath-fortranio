@@ -2,3 +2,4 @@ Plan: port compare, unformatted, capture to go/ from src/; tests replay tests/da
 - 2026-12-26T21:16:15Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: docs/worker-notes/demand-2dc1da3e1f1c490dadaea7727c72629b.md.
 compare.go written (committed next); next capture.go, unformatted.go, tests
 capture.go+test done & committed; now unformatted.go
+unformatted.go done+tested+committed; next coverage_test, README, CHANGELOG, gate
