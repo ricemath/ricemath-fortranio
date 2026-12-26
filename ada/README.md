@@ -1,6 +1,6 @@
 # ricemath_fortranio for Ada
 
-A native Ada 2022 port of the number and FORMAT parts of ricemath-fortranio. No C code. Real numbers are `Long_Float`
+A native Ada 2022 port of ricemath-fortranio. No C code. Real numbers are `Long_Float`
 (`Ricemath_Fortranio.Real`). A rejected input raises `Ricemath_Fortranio.Fortranio_Error`; the message is
 `<KIND>: argument <name>: <reason> (position <n>)`.
 
@@ -24,15 +24,17 @@ A native Ada 2022 port of the number and FORMAT parts of ricemath-fortranio. No 
   `Record_Reader` (`Get_Int`, `Get_Real`, the array getters, `Get_Complex`, `Get_Logical`, `Get_Text`, `Finish`,
   `Read_Fields`), `Record_Encoder` and `Parse_Layout`. Bytes are a `Byte_Vector`. Replayed against `unfmt_*.out`.
 
-## Complete and not yet ported
-Numbers and FORMAT are complete; list-directed, namelist and unformatted are complete. Each function of `src/list.rs`,
-`src/namelist.rs` and `src/unformatted.rs` has an Ada function. Not yet ported, with the reason: the whole port has at
-most 3000 added lines for each child task and 50 hand-written functions, and the modules are finished one at a time in
-this order:
-- reading with a FORMAT (`format::read`);
-- compare (`compare.rs`, 1325 lines): not yet ported, it follows unformatted and needs its own task.
+- `Ricemath_Fortranio.Compare` (part 2c): `Parse_Rules`, `Compare_Text` (numbers in Fortran forms, repeat counts, `***`,
+  `Inf` and `NaN`; absolute, relative and printed-digit tolerances; ignore, column and heading rules; line alignment by
+  the longest common subsequence), `Compare_Arrays`, `Compare_Arrays_F32` (column-major, units in the last place),
+  `Difference_Count`, `To_Text` and `To_Json`. Replayed against `compare.out` and the files of `tests/data/compare/`.
 
-The fixtures `compare*` of `tests/data/` are not replayed until their module exists.
+## Complete and not yet ported
+Numbers, FORMAT, list-directed, namelist, unformatted and compare are complete. Each public function of `src/list.rs`,
+`src/namelist.rs`, `src/unformatted.rs` and `src/compare.rs` has an Ada function. Not yet ported, with the reason: the
+whole port has at most 3000 added lines for each child task and 50 hand-written functions, and the modules are finished
+one at a time. No module of part 2 is missing. What is left:
+- reading with a FORMAT (`format::read`), which belongs to a later part.
 
 ## Build and test
 ```sh
