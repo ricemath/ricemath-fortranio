@@ -40,3 +40,5 @@ A fetched document goes to docs/sources/ and is never in the package.
 The Excel add-in is `excel/` (TypeScript, strict, eslint). Generate `excel/functions.json` and `excel/manifest.xml` with `node tools/gen_excel.mjs --write`; the gate runs `--check`. The gate needs `tsc` and `eslint`; it is an error when one is missing.
 Each language is a folder of this repository. A language task may change its folder, tools/ and the files that it names.
 README.md is for users of the library: plain words, examples that run, nothing about the development work.
+
+The Perl package in `perl/` uses only FFI::Platypus (installed, never copied) to call capi/. No Rust or C code lives in perl/.
