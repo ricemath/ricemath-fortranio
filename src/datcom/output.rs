@@ -2,12 +2,16 @@
 //!
 //! Column 1 of each line is the carriage control of the printer: `1` starts a page. A cell is placed in the column
 //! whose heading is nearest to the middle of the text of the cell. See `spec/datcom.md`.
-
-#![allow(
+#![expect(
+    clippy::indexing_slicing,
+    reason = "numeric code over fixed-size buffers; each index follows a checked length"
+)]
+#![expect(
     clippy::many_single_char_names,
     clippy::too_many_lines,
     clippy::format_push_string,
-    clippy::single_match_else
+    clippy::single_match_else,
+    reason = "numeric code with the names of the formulas; long match over the format codes; text is built by push; no extra allocation matters; the match mirrors the Fortran format codes"
 )]
 
 use crate::value::{Error, ErrorKind};

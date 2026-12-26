@@ -3,7 +3,14 @@
 //! [`CaseReader`] reads one call at a time, so a file never has to fit in memory. [`replay`] gives the inputs of
 //! each call to a closure and compares the outputs with the recorded ones through [`crate::compare`]. No function
 //! panics on any input: an error has a byte position and a reason.
-#![allow(clippy::pedantic)]
+#![expect(
+    clippy::indexing_slicing,
+    reason = "numeric code over fixed-size buffers; each index follows a checked length"
+)]
+#![expect(
+    clippy::pedantic,
+    reason = "test and port code; pedantic style lints are not worth the noise here"
+)]
 
 use crate::compare::{Options, Tolerance, compare_arrays};
 use alloc::format;
@@ -301,6 +308,7 @@ impl ByteSource for &[u8] {
 
 /// A [`ByteSource`] for a `std::io::Read` value, for example a file. A read error counts as the end.
 #[cfg(feature = "std")]
+#[derive(Debug)]
 pub struct IoSource<R>(pub R);
 
 #[cfg(feature = "std")]
@@ -317,6 +325,7 @@ impl<R: std::io::Read> ByteSource for IoSource<R> {
 }
 
 /// Reads the calls of a case file one by one.
+#[derive(Debug)]
 pub struct CaseReader<S> {
     src: S,
     pos: u64,
@@ -762,6 +771,7 @@ fn subscript(sub: &[usize], lower: &[i32]) -> Vec<i64> {
         .collect()
 }
 
+#[expect(clippy::unwrap_used, reason = "the entry was pushed before the call")]
 fn slot<'a>(rep: &'a mut ReplayReport, name: &str, tol: Tolerance) -> &'a mut ArgReport {
     if let Some(i) = rep.args.iter().position(|a| a.name == name) {
         return &mut rep.args[i];
@@ -785,6 +795,10 @@ fn numbers(d: &Data) -> Option<Vec<f64>> {
     })
 }
 
+#[expect(
+    clippy::cognitive_complexity,
+    reason = "one loop over the calls with the report of each argument"
+)]
 /// Replays the recorded calls on a port. For each call the closure gets the call (read the values before the call
 /// with [`Arg::before_data`]) and returns its outputs as `(name, values)`; each `Out` and `InOut` argument is
 /// compared with the recorded value after the call, element by element, with the tolerance of its name.

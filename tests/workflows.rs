@@ -1,5 +1,4 @@
 //! The workflows in .github/workflows: pinned actions, own files only, current runners, own names.
-#![allow(clippy::pedantic)]
 
 use std::fs;
 

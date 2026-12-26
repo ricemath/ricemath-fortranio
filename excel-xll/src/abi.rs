@@ -1,5 +1,9 @@
 //! The Excel XLL types, written from the public description of the add-in interface (64-bit layout).
 //! No file of the Excel SDK is copied.
+#![expect(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "the free of a result frees its parts in one block"
+)]
 
 /// A number.
 pub const XLTYPE_NUM: u32 = 0x0001;
@@ -36,7 +40,7 @@ pub const XL_COMMAND_BIT: i32 = 0x8000;
 
 /// The cells of a block: `rows * columns` values, row by row.
 #[repr(C)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct Array {
     /// First value.
     pub values: *mut Xloper12,
@@ -48,6 +52,7 @@ pub struct Array {
 
 /// The value part of an `Xloper12`.
 #[repr(C)]
+#[expect(missing_debug_implementations, reason = "a union has no derived Debug")]
 pub union Val {
     /// For `XLTYPE_NUM`.
     pub num: f64,
@@ -67,6 +72,7 @@ pub union Val {
 
 /// The value type of Excel for worksheet arguments and results (`XLOPER12`).
 #[repr(C)]
+#[expect(missing_debug_implementations, reason = "it holds the union Val")]
 pub struct Xloper12 {
     /// The value.
     pub val: Val,

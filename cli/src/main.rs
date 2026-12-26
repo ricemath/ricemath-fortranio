@@ -1,9 +1,18 @@
 //! `fortranio-compare old.txt new.txt [--abs X] [--rel X] [--rules FILE] [--json] [--printed-digits]
 //! [--nan-equal] [--exact-blanks]`. Result code: 0 equal, 1 different, 2 error.
+#![expect(
+    clippy::print_stdout,
+    clippy::print_stderr,
+    reason = "a command line tool: the report goes to the output streams"
+)]
+#![expect(
+    clippy::indexing_slicing,
+    reason = "the line before checks that two files were named"
+)]
 use ricemath_fortranio::compare::{Options, Rules, compare_text};
 use std::process::ExitCode;
 
-fn number(args: &mut std::slice::Iter<'_, String>, name: &str) -> Result<f64, String> {
+fn number(args: &mut core::slice::Iter<'_, String>, name: &str) -> Result<f64, String> {
     let text = args.next().ok_or_else(|| format!("{name} needs a value"))?;
     match ricemath_fortranio::number::parse_real_free(text) {
         Ok(v) if v.is_finite() && v >= 0.0 => Ok(v),

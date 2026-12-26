@@ -1,4 +1,9 @@
 //! Prints the pages and tables of one DATCOM sample output: `datcom_stats docs/sources/datcom/ex11.out`.
+#![expect(
+    clippy::expect_used,
+    clippy::print_stdout,
+    reason = "test code: unwrap, indexing and casts stop a failing test at once"
+)]
 use ricemath_fortranio::datcom::DatcomOutput;
 
 fn main() {

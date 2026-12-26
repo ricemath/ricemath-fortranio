@@ -1,5 +1,4 @@
 //! Writing with FORMAT, checked against the output of tests/oracle/fmtwrite.f90 (gfortran).
-#![allow(clippy::pedantic)]
 
 use ricemath_fortranio::format::Format;
 use ricemath_fortranio::format::write::write_formatted;
@@ -67,7 +66,7 @@ fn write_formatted_matches_gfortran() {
             }
         };
         let owned = parse_values(spec);
-        let vals: Vec<ValueRef> = owned
+        let vals: Vec<ValueRef<'_>> = owned
             .iter()
             .map(|o| match o {
                 Owned::I4(v) => ValueRef::Int4(*v),

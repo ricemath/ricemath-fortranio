@@ -1,7 +1,13 @@
 //! Excel XLL add-in of ricemath-fortranio. It registers one worksheet function, `RM.FORTRANIO.<NAME>`,
 //! for each function of the C library that takes and gives numbers or text. An error gives `#VALUE!` or `#NUM!`;
 //! no panic crosses the boundary to Excel.
-use std::panic::{AssertUnwindSafe, catch_unwind};
+#![expect(clippy::borrow_as_ptr, reason = "kept from before lint standard v1")]
+#![expect(
+    clippy::indexing_slicing,
+    reason = "numeric code over fixed-size buffers; each index follows a checked length"
+)]
+use core::panic::AssertUnwindSafe;
+use std::panic::catch_unwind;
 
 pub mod abi;
 pub mod funcs;
@@ -52,7 +58,7 @@ pub unsafe fn register_all(call: Callback) -> usize {
         let mut ptrs: Vec<*mut Xloper12> = Vec::with_capacity(items.len() + 1);
         ptrs.push(&raw mut module);
         for it in &mut items {
-            ptrs.push(it as *mut Xloper12);
+            ptrs.push(core::ptr::from_mut(it));
         }
         let mut res = Xloper12::empty(abi::XLTYPE_NIL);
         let count = i32::try_from(ptrs.len()).unwrap_or(0);
@@ -93,7 +99,7 @@ mod host {
         ) -> *mut core::ffi::c_void;
     }
     /// The call-back that Excel offers to its add-ins.
-    pub fn callback() -> Option<Callback> {
+    pub(crate) fn callback() -> Option<Callback> {
         // SAFETY: both functions are part of Windows; the name is zero ended.
         unsafe {
             let h = GetModuleHandleW(core::ptr::null());
@@ -111,7 +117,7 @@ mod host {
 mod host {
     use super::Callback;
     /// There is no Excel outside Windows.
-    pub fn callback() -> Option<Callback> {
+    pub(crate) fn callback() -> Option<Callback> {
         None
     }
 }

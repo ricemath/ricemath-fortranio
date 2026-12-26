@@ -1,5 +1,13 @@
 //! Every public function of the library has a worksheet function, or its page names the reason.
 //! The registration table is checked with a stand-in for the call-back of Excel.
+#![expect(
+    clippy::assert_is_empty,
+    clippy::cast_sign_loss,
+    clippy::multiple_unsafe_ops_per_block,
+    clippy::std_instead_of_core,
+    clippy::unwrap_used,
+    reason = "test code: unwrap, indexing and casts stop a failing test at once"
+)]
 use ricemath_fortranio_xll::abi::{XLTYPE_MASK, XLTYPE_STR, Xloper12};
 use ricemath_fortranio_xll::funcs::FUNCTIONS;
 use std::fs;

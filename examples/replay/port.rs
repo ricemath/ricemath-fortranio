@@ -1,5 +1,19 @@
 //! The Rust port of TINTERP (examples/replay/tinterp.f), used by the example and by the tests.
-#![allow(clippy::pedantic)]
+#![cfg_attr(
+    not(test),
+    expect(
+        clippy::indexing_slicing,
+        reason = "the port keeps the array indexing of the Fortran routine"
+    )
+)]
+#![expect(
+    unreachable_pub,
+    reason = "the example and the tests include this file as a module"
+)]
+#![expect(
+    clippy::pedantic,
+    reason = "test and port code; pedantic style lints are not worth the noise here"
+)]
 use ricemath_fortranio::capture::{Call, Data};
 
 /// State of the port: the SAVE variable of the old routine.

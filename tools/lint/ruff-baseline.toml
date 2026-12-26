@@ -1,0 +1,11 @@
+extend = "ruff.toml"
+
+[lint.extend-per-file-ignores]
+"tools/bibliography.py" = ["ANN001", "ANN201", "ANN204", "D101", "D102", "D103", "D107", "D401", "E501", "E741", "PERF403", "Q003", "RUF005"]
+"tools/check_release.py" = ["ANN001", "ANN201", "D103", "E501", "PTH100", "PTH118", "PTH120", "PTH123"]
+"tools/gen_ada_tables.py" = ["ANN001", "ANN201", "D103", "E501", "PTH100", "PTH118", "PTH120", "PTH123"]
+"tools/gen_capi.py" = ["ANN001", "ANN201", "D103", "E501", "E741", "Q003"]
+"tools/gen_datcom_schema.py" = ["E501", "S607"]
+"tools/gen_go_tables.py" = ["ANN001", "ANN201", "D103", "E501", "PERF401"]
+"tools/gen_matlab.py" = ["ANN001", "ANN201", "D103", "E501", "PLR0913", "PLR0917", "RET504"]
+"tools/validation_report.py" = ["ANN001", "ANN201", "ANN202", "D103", "E501", "E741", "PTH100", "PTH118", "PTH120", "PTH123"]
