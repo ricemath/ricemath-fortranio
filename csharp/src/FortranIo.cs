@@ -490,9 +490,10 @@ public static class FortranIo
     public static CompareReport ReplayReport(ReadOnlySpan<byte> cases, double absTol, double relTol)
     {
         byte[] raw = Bytes(cases);
+        int length = cases.Length;
         int equal = 0;
         string report = Run(256, (byte[] buf, nuint cap, out nuint needed, ref NativeDetail det) =>
-            Native.ReplayReport(raw, (nuint)cases.Length, absTol, relTol, buf, cap, out needed, out equal, ref det));
+            Native.ReplayReport(raw, (nuint)length, absTol, relTol, buf, cap, out needed, out equal, ref det));
         return new CompareReport(equal != 0, report);
     }
 }
