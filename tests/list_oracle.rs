@@ -54,7 +54,7 @@ fn write_list_matches_gfortran() {
     let mut bad = Vec::new();
     for (spec, want) in &cases {
         let vals = spec_values(spec);
-        let refs: Vec<ValueRef> = vals.iter().map(Value::as_ref).collect();
+        let refs: Vec<ValueRef<'_>> = vals.iter().map(Value::as_ref).collect();
         let got = write_list(&refs, 0);
         if &got != want {
             bad.push(format!("{spec}: want {want:?} got {got:?}"));

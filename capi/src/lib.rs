@@ -53,7 +53,7 @@ pub const RM_FORTRANIO_KIND_TEXT: i32 = 7;
 
 /// Detail of an error.
 #[repr(C)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct rm_fortranio_detail {
     /// The status kind.
     pub kind: i32,
@@ -67,7 +67,7 @@ pub struct rm_fortranio_detail {
 
 /// A tagged value.
 #[repr(C)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct rm_fortranio_value {
     /// One of the `RM_FORTRANIO_KIND_*` codes.
     pub kind: i32,
@@ -85,7 +85,7 @@ pub struct rm_fortranio_value {
 
 /// Options of a comparison. A null pointer means exact numbers.
 #[repr(C)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct rm_fortranio_compare_options {
     /// Absolute tolerance.
     pub abs_tol: f64,

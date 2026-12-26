@@ -1,5 +1,7 @@
 //! The worksheet functions. Each one takes converted arguments and gives a number, a truth value or a text,
 //! or a `Fail` that becomes `#VALUE!` or `#NUM!`.
+#![expect(clippy::borrow_as_ptr, clippy::cast_sign_loss, clippy::multiple_unsafe_ops_per_block, clippy::unnecessary_wraps, reason = "FFI to Excel: pointers come from references, and each unsafe block makes one C call with its arguments")]
+#![expect(clippy::indexing_slicing, reason = "numeric code over fixed-size buffers; each index follows a checked length")]
 use crate::abi::{
     XLERR_NUM, XLERR_VALUE, XLTYPE_BOOL, XLTYPE_ERR, XLTYPE_INT, XLTYPE_MASK, XLTYPE_MISSING,
     XLTYPE_MULTI, XLTYPE_NIL, XLTYPE_NUM, XLTYPE_STR, Xloper12, into_result,
@@ -13,9 +15,10 @@ use ricemath_fortranio_capi::{
     rm_fortranio_parse_logical_field, rm_fortranio_parse_real_field, rm_fortranio_parse_real_free,
     rm_fortranio_value,
 };
-use std::cell::RefCell;
-use std::os::raw::c_char;
-use std::panic::{AssertUnwindSafe, catch_unwind};
+use core::cell::RefCell;
+use core::ffi::c_char;
+use core::panic::AssertUnwindSafe;
+use std::panic::catch_unwind;
 
 thread_local! {
     static LAST_ERROR: RefCell<String> = const { RefCell::new(String::new()) };
@@ -330,7 +333,6 @@ fn int_field(args: &[Arg]) -> Res<Out> {
         rm_fortranio_parse_int_field(t.as_ptr().cast(), t.len(), w, bz, &mut out, &mut d)
     };
     check(s, &d)?;
-    #[expect(clippy::cast_precision_loss, reason = "count or small value is exact in f64")]
     if out.unsigned_abs() > (1u64 << 53) {
         return Err(Fail::new(
             RM_FORTRANIO_OVERFLOW,
@@ -656,6 +658,7 @@ fn last_error(_args: &[Arg]) -> Res<Out> {
 }
 
 /// One registered function.
+#[derive(Debug)]
 pub struct FnDef {
     /// The worksheet name, `RM.FORTRANIO.<NAME>`.
     pub name: &'static str,
