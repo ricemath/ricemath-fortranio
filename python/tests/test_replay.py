@@ -212,22 +212,112 @@ class TestFixtureReplay(unittest.TestCase):
             reencoded = fio.write_records(recs, marker=marker, endian=endian)
             self.assertEqual(list(fio.iter_records(reencoded, marker=marker, endian=endian)), recs)
 
+    def test_listin_fixture(self) -> None:
+        lines = [
+            ln for ln in (DATA_DIR / "listin.out").read_text(encoding="utf-8").splitlines() if ln
+        ]
+        self.assertGreater(len(lines), 400)
+
+        def parse_spec_values(spec: str) -> list[object]:
+            out_vals: list[object] = []
+            for item in spec.split(";"):
+                k, x = item.split(":", 1)
+                if k == "R8":
+                    out_vals.append(from_bits64(x))
+                elif k == "R4":
+                    out_vals.append(from_bits32(x))
+                elif k in ("I4", "I8"):
+                    out_vals.append(int(x))
+                elif k == "L":
+                    out_vals.append(x == "T")
+                elif k == "A":
+                    out_vals.append(x)
+                elif k == "C8":
+                    a, b = x.split(":", 1)
+                    out_vals.append(complex(from_bits64(a), from_bits64(b)))
+                elif k == "C4":
+                    a, b = x.split(":", 1)
+                    out_vals.append(complex(from_bits32(a), from_bits32(b)))
+                else:
+                    self.fail(f"unknown listin spec {item}")
+            return out_vals
+
+        def same_val(a: object, b: object, is_f32: bool = False) -> bool:
+            if isinstance(a, float) and isinstance(b, float):
+                if math.isnan(a) and math.isnan(b):
+                    return True
+                return (bits32(a) == bits32(b)) if is_f32 else (bits64(a) == bits64(b))
+            if isinstance(a, complex) and isinstance(b, complex):
+                return same_val(a.real, b.real, is_f32) and same_val(a.imag, b.imag, is_f32)
+            return a == b
+
+        kind_specs = {
+            "R8": ["r8", "r8", "r8"],
+            "R8D": ["r8", "r8", "r8"],
+            "R4": ["r4", "r4", "r4"],
+            "I4": ["i4", "i4", "i4"],
+            "L": ["l", "l", "l"],
+            "A": ["a8", "a8", "a8"],
+            "C8": ["c8", "c8"],
+            "C4": ["c4", "c4"],
+        }
+        for line in lines:
+            inp, kind, status, vals = line.split("|", 3)
+            text = "\n".join(f"{r:<40}" for r in inp.split("~"))
+            kinds = kind_specs[kind]
+            if kind in ("R8", "R8D", "R4"):
+                out_buf: list[object] = [-99.0, -99.0, -99.0]
+            elif kind == "I4":
+                out_buf = [-99, -99, -99]
+            elif kind == "L":
+                out_buf = [False, True, False]
+            elif kind == "A":
+                out_buf = ["########", "########", "########"]
+            else:
+                out_buf = [complex(-99.0, -99.0), complex(-99.0, -99.0)]
+
+            if kind == "A":
+                padded = f"{vals:<32}"
+                want: list[object] = [padded[i * 11 + 2 : i * 11 + 10] for i in range(3)]
+            else:
+                want = parse_spec_values(vals.replace("#", ";"))
+
+            ok_got = True
+            try:
+                fio.read_list_with(text, kinds, out=out_buf, decimal_comma=(kind == "R8D"))
+            except fio.FortranioError:
+                ok_got = False
+
+            self.assertEqual(ok_got, status == "OK", f"{inp} {kind}")
+            if ok_got:
+                is_f32 = kind in ("R4", "C4")
+                for g, w in zip(out_buf, want, strict=True):
+                    self.assertTrue(same_val(g, w, is_f32), f"{inp} {kind}: want {want} got {out_buf}")
+
     def test_compare_and_capture_fixtures(self) -> None:
-        # Compare fixture: identical text equals, modified text differs
+        # Compare fixture contains NaN: equal with nan_equal=True, unequal with nan_equal=False.
         cmp_text = (DATA_DIR / "compare.out").read_text(encoding="utf-8")
-        self.assertTrue(fio.compare_text(cmp_text, cmp_text).ok)
-        # Capture fixture: replay recorded calls against themselves
-        cap_hex = "".join(
-            ln.strip()
-            for ln in (DATA_DIR / "capture.out").read_text(encoding="utf-8").splitlines()
-            if ln.strip() and not ln.startswith("#")
-        )
-        # capture.out may be binary or hex/text; test with our own encoded case file too
+        self.assertTrue(fio.compare_text(cmp_text, cmp_text, nan_equal=True).ok)
+        self.assertFalse(fio.compare_text(cmp_text, cmp_text, nan_equal=False).ok)
+
+        # Capture fixture: decode FILE A and FILE B from hex and replay each.
+        cap_files: dict[str, bytearray] = {}
+        current: str | None = None
+        for ln in (DATA_DIR / "capture.out").read_text(encoding="utf-8").splitlines():
+            if ln.startswith("FILE "):
+                current = ln.split()[1]
+                cap_files[current] = bytearray()
+            elif current is not None and ln.strip():
+                cap_files[current].extend(bytes.fromhex(ln.strip()))
+        self.assertIn("A", cap_files)
+        self.assertIn("B", cap_files)
+        for name, raw in cap_files.items():
+            rep = fio.replay(bytes(raw), abs_tol=1e-12, rel_tol=1e-12)
+            self.assertTrue(rep.ok, f"capture FILE {name}: {rep.text}")
+
         sample = fio.encode_header() + fio.encode_call({"name": "F", "number": 1, "args": []})
-        rep = fio.replay(sample, abs_tol=1e-12, rel_tol=1e-12)
-        self.assertTrue(rep.ok)
+        self.assertTrue(fio.replay(sample, abs_tol=1e-12, rel_tol=1e-12).ok)
         self.assertEqual(fio.extract(sample, [1]), sample)
-        _ = cap_hex
 
 
 if __name__ == "__main__":

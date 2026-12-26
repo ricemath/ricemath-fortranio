@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 export RUSTUP_AUTO_INSTALL=0
-export PATH="$HOME/.cargo/bin:$HOME/.local/rlang/bin:$PATH"
+export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$HOME/.local/rlang/bin:$PATH"
 command -v gfortran >/dev/null 2>&1 || { echo "ERROR: required tool gfortran is not installed"; exit 1; }
 echo "== crates.io package: file list and size"
 python3 -I - <<'EOF'
@@ -102,5 +102,14 @@ command -v tsc >/dev/null 2>&1 || { echo "ERROR: required tool tsc is not instal
 tsc -p wasm/js/tsconfig.json
 node wasm/js/test/replay.mjs
 node wasm/js/test/readme.mjs
+echo "== Python package"
+PYTHONPATH=python RICEMATH_FORTRANIO_LIB="$target_dir/debug/libricemath_fortranio_capi.so" \
+    python3 -m unittest discover -s python/tests -v
+if command -v ruff >/dev/null 2>&1; then
+    ruff check python/
+fi
+if command -v mypy >/dev/null 2>&1; then
+    mypy --config-file python/pyproject.toml python/pyrmathfortranio
+fi
 RUSTDOCFLAGS="-D warnings" nice -n 10 cargo doc --offline --locked -j 2 --no-deps --all-features
 printf '\nGATE GREEN\n'
