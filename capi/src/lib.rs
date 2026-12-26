@@ -5,7 +5,8 @@
 //! detail struct and, for a buffer that is too small, the `needed` count are written. The crate uses `unsafe` only to
 //! read and write the memory that the caller passes; each use has a `// SAFETY:` comment.
 #![expect(clippy::indexing_slicing, reason = "numeric code over fixed-size buffers; each index follows a checked length")]
-#![expect(non_camel_case_types, clippy::missing_safety_doc, clippy::too_many_arguments, reason = "C names of the exported types; the safety rules are in the crate docs; the argument list follows the Fortran edit descriptor")]
+#![expect(clippy::cast_possible_truncation, clippy::cast_possible_wrap, clippy::multiple_unsafe_ops_per_block, reason = "C boundary: the casts follow the C types and each unsafe block pairs one read with one write")]
+#![expect(non_camel_case_types, clippy::missing_safety_doc, reason = "C names of the exported types; the safety rules are in the crate docs")]
 
 use core::ffi::c_char;
 use ricemath_fortranio::capture::{CaseReader, Data, Dir, Tolerances, replay};
@@ -17,7 +18,8 @@ use ricemath_fortranio::list;
 use ricemath_fortranio::number::{self, Blanks};
 use ricemath_fortranio::unformatted::{Endian, Layout, MarkerSize, RecordWriter, Records};
 use ricemath_fortranio::value::{ErrorKind, Kind, Value, ValueRef};
-use std::panic::{AssertUnwindSafe, catch_unwind};
+use core::panic::AssertUnwindSafe;
+use std::panic::catch_unwind;
 
 /// Success.
 pub const RM_FORTRANIO_OK: i32 = 0;
@@ -98,14 +100,17 @@ pub struct rm_fortranio_compare_options {
 }
 
 /// A parsed FORMAT.
+#[derive(Debug)]
 pub struct rm_fortranio_format(Format);
 /// A reader of unformatted records.
+#[derive(Debug)]
 pub struct rm_fortranio_records {
     data: Vec<u8>,
     layout: Layout,
     pos: usize,
 }
 /// A writer of unformatted records.
+#[derive(Debug)]
 pub struct rm_fortranio_writer(RecordWriter);
 
 struct E {
