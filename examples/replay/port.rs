@@ -1,8 +1,14 @@
 //! The Rust port of TINTERP (examples/replay/tinterp.f), used by the example and by the tests.
+#![cfg_attr(
+    not(test),
+    expect(
+        clippy::indexing_slicing,
+        reason = "the port keeps the array indexing of the Fortran routine"
+    )
+)]
 #![expect(
-    clippy::indexing_slicing,
     unreachable_pub,
-    reason = "test code: unwrap, indexing and casts stop a failing test at once"
+    reason = "the example and the tests include this file as a module"
 )]
 #![expect(
     clippy::pedantic,
