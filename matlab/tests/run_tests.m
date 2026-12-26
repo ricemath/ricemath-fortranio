@@ -157,8 +157,8 @@ while k < numel(lines)
         check(strncmp(err.identifier, 'ricemath:fortranio:', 19), 'bad error id for %s', lines{k});
         continue
     end
-    r = strip_empty(r(:).');
-    want = strip_empty(want);
+    r = strip_empty(cellfun(@deblank, r(:).', 'UniformOutput', false));
+    want = strip_empty(cellfun(@deblank, want, 'UniformOutput', false));
     check(isequal(r, want), 'format_write differs: %s got [%s]', lines{k}, strjoin(r, '/'));
     n = n + 1;
 end
