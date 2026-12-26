@@ -45,3 +45,5 @@ The Ada port is in ada/ (native Ada 2022, no C code, `Long_Float`, `Real'Model_E
 The Go port is in go/ (standard library only; tables from tools/gen_go_tables.py). The gate runs tools/gate_go.sh (gofmt, go vet, golangci-lint with go/.golangci.yml, go test -race) and tools/test_gate_go.sh; it stops when a Go tool is missing.
 
 The Perl package in `perl/` uses only FFI::Platypus (installed, never copied) to call capi/. No Rust or C code lives in perl/.
+
+The C# package in `csharp/` uses only source-generated P/Invoke (`LibraryImport`) to call capi/. No third-party package, no Rust or C code lives in csharp/. Build output goes under target/csharp/.

@@ -156,6 +156,18 @@ for file in perl/lib/Math/RiceMath/FortranIo.pm perl/lib/Math/RiceMath/FortranIo
 done
 perlcritic --profile perl/.perlcriticrc perl/lib
 RICEMATH_FORTRANIO_LIB="$target_dir/debug/libricemath_fortranio_capi.so" prove -Iperl/lib perl/t
+echo "== C# package (RiceMath.FortranIo over the C library)"
+command -v dotnet >/dev/null 2>&1 || { echo "ERROR: required tool dotnet is not installed"; exit 1; }
+export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_CLI_HOME="${TMPDIR:-/tmp}/dotnet-home-$$"
+for project in csharp/src csharp/tests; do
+    dotnet restore "$project" --source "$target_dir/csharp/no-package-source"
+done
+dotnet build csharp/tests --no-restore -warnaserror
+for project in csharp/src csharp/tests; do
+    dotnet format "$project" --verify-no-changes --no-restore
+done
+RICEMATH_FORTRANIO_LIB="$target_dir/debug/libricemath_fortranio_capi.so" \
+    dotnet "$target_dir/csharp/bin/RiceMath.FortranIo.Tests/Debug/net10.0/RiceMath.FortranIo.Tests.dll"
 echo "== R package (.Call wrappers over the C library)"
 for tool in Rscript R; do
     command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool $tool is not installed"; exit 1; }
