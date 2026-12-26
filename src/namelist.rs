@@ -424,7 +424,7 @@ impl<'a> Scan<'a> {
             let r = self.complex()?;
             return Ok(mk(1, r));
         }
-        while self.i < self.b.len() && !matches!(self.b[self.i], b' ' | b'\t' | b'\r' | b'\n' | b',' | b'/' | b'!' | b'=' | b'(' | b'\'' | b'"') {
+        while self.i < self.b.len() && !matches!(self.b[self.i], b' ' | b'\t' | b'\r' | b'\n' | b',' | b'/' | b'!' | b'=' | b'(' | b'$' | b'\'' | b'"') {
             self.i += 1;
         }
         let word = &self.t[start..self.i];
