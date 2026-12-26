@@ -308,14 +308,22 @@ fn format_write(args: &[Arg]) -> Res<Out> {
         items.push((n, a));
     }
     let texts: Vec<String> = items.iter().map(|(_, a)| if let Arg::Text(s) = a { s.clone() } else { String::new() }).collect();
-    // First try each number as a real; when the FORMAT then fails, try whole numbers as integers.
-    let mut last: Option<Fail> = None;
-    for as_int in [false, true] {
+    // Each number is tried as a real first; when the FORMAT fails, whole numbers are tried as integers,
+    // in every combination (at most 4 values).
+    let candidates: Vec<usize> = items
+        .iter()
+        .enumerate()
+        .filter(|(_, (_, a))| matches!(a, Arg::Num(x) if x.fract() == 0.0 && x.abs() < 9e15))
+        .map(|(k, _)| k)
+        .collect();
+    let mut first: Option<Fail> = None;
+    for mask in 0u32..(1 << candidates.len()) {
+        let as_int = |k: usize| candidates.iter().position(|&c| c == k).is_some_and(|bit| mask >> bit & 1 == 1);
         let mut vals = Vec::new();
         for (k, (n, a)) in items.iter().enumerate() {
             let mut v = zero_value(RM_FORTRANIO_KIND_REAL8);
             match a {
-                Arg::Num(x) if as_int => {
+                Arg::Num(x) if as_int(k) => {
                     v.kind = RM_FORTRANIO_KIND_INT8;
                     v.i = whole(*x, n, -9e15, 9e15)?;
                 }
@@ -340,25 +348,25 @@ fn format_write(args: &[Arg]) -> Res<Out> {
         unsafe { rm_fortranio_format_free(h) };
         match r {
             Ok(s) => return Ok(Out::Text(s.trim_end_matches('\n').to_string())),
-            Err(e) => last = Some(e),
-        }
-        if !items.iter().any(|(_, a)| matches!(a, Arg::Num(_))) {
-            break;
+            Err(e) => first = first.or(Some(e)),
         }
     }
-    Err(last.unwrap_or_else(|| Fail::new(RM_FORTRANIO_INVALID_INPUT, "format", "write failed")))
+    Err(first.unwrap_or_else(|| Fail::new(RM_FORTRANIO_INVALID_INPUT, "format", "write failed")))
 }
 
 fn format_read(args: &[Arg]) -> Res<Out> {
     let f = text(args, 0, "format")?;
     let rec = text(args, 1, "record")?;
-    let index = usize::try_from(whole(num(args, 2, "index")?, "index", 1.0, 1000.0)?).unwrap_or(1);
+    let index = usize::try_from(whole(num(args, 2, "index")?, "index", 1.0, 12.0)?).unwrap_or(1);
     let mut records = rec;
     records.push('\n');
-    let mut last: Option<Fail> = None;
-    for kind in [RM_FORTRANIO_KIND_REAL8, RM_FORTRANIO_KIND_INT8] {
+    // The kind of each item is not known: real and integer are tried in every combination for the first `index` items.
+    let mut first: Option<Fail> = None;
+    for mask in 0u32..(1 << index) {
         let h = parse_format(&f)?;
-        let mut vals: Vec<rm_fortranio_value> = (0..index).map(|_| zero_value(kind)).collect();
+        let mut vals: Vec<rm_fortranio_value> = (0..index)
+            .map(|k| zero_value(if mask >> k & 1 == 1 { RM_FORTRANIO_KIND_INT8 } else { RM_FORTRANIO_KIND_REAL8 }))
+            .collect();
         let mut d = detail();
         // SAFETY: `h` is a parsed format; the buffers are valid for their lengths.
         let s = unsafe { rm_fortranio_format_read(h, records.as_ptr().cast(), records.len(), vals.as_mut_ptr(), index, &mut d) };
@@ -368,12 +376,12 @@ fn format_read(args: &[Arg]) -> Res<Out> {
             Ok(()) => {
                 let v = &vals[index - 1];
                 #[allow(clippy::cast_precision_loss)]
-                return finite(if kind == RM_FORTRANIO_KIND_REAL8 { v.re } else { v.i as f64 }, "record");
+                return finite(if v.kind == RM_FORTRANIO_KIND_REAL8 { v.re } else { v.i as f64 }, "record");
             }
-            Err(e) => last = Some(e),
+            Err(e) => first = first.or(Some(e)),
         }
     }
-    Err(last.unwrap_or_else(|| Fail::new(RM_FORTRANIO_INVALID_INPUT, "record", "read failed")))
+    Err(first.unwrap_or_else(|| Fail::new(RM_FORTRANIO_INVALID_INPUT, "record", "read failed")))
 }
 
 fn fixed_columns(args: &[Arg]) -> Res<Out> {
