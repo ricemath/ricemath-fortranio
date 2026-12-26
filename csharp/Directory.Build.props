@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <RepoTarget>$(MSBuildThisFileDirectory)../target/csharp/</RepoTarget>
+    <BaseIntermediateOutputPath>$(RepoTarget)obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(RepoTarget)bin/$(MSBuildProjectName)/</BaseOutputPath>
+    <UseAppHost>false</UseAppHost>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildProjectDirectory)/**/*.cs" Exclude="$(MSBuildProjectDirectory)/obj/**;$(MSBuildProjectDirectory)/bin/**" />
+  </ItemGroup>
+</Project>
