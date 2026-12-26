@@ -1,5 +1,5 @@
 //! The Rust port of TINTERP (examples/replay/tinterp.f), used by the example and by the tests.
-#![allow(clippy::pedantic)]
+#![expect(clippy::pedantic, reason = "test and port code; pedantic style lints are not worth the noise here")]
 use ricemath_fortranio::capture::{Call, Data};
 
 /// State of the port: the SAVE variable of the old routine.

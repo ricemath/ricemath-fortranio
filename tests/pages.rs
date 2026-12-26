@@ -1,5 +1,5 @@
 //! The pages in docs/pages: each public function is named, and the examples print what the page shows.
-#![allow(clippy::pedantic)]
+#![expect(clippy::pedantic, reason = "test and port code; pedantic style lints are not worth the noise here")]
 
 use ricemath_fortranio::format::{Format, write::write_formatted};
 use ricemath_fortranio::number::parse_real_free;

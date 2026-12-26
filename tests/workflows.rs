@@ -1,5 +1,5 @@
 //! The workflows in .github/workflows: pinned actions, own files only, current runners, own names.
-#![allow(clippy::pedantic)]
+#![expect(clippy::pedantic, reason = "test and port code; pedantic style lints are not worth the noise here")]
 
 use std::fs;
 

@@ -202,7 +202,7 @@ fn whole(x: f64, name: &str, lo: f64, hi: f64) -> Res<i64> {
             "a whole number in range is needed",
         ));
     }
-    #[allow(clippy::cast_possible_truncation)]
+    #[expect(clippy::cast_possible_truncation, reason = "checked range before the cast")]
     Ok(x as i64)
 }
 
@@ -330,7 +330,7 @@ fn int_field(args: &[Arg]) -> Res<Out> {
         rm_fortranio_parse_int_field(t.as_ptr().cast(), t.len(), w, bz, &mut out, &mut d)
     };
     check(s, &d)?;
-    #[allow(clippy::cast_precision_loss)]
+    #[expect(clippy::cast_precision_loss, reason = "count or small value is exact in f64")]
     if out.unsigned_abs() > (1u64 << 53) {
         return Err(Fail::new(
             RM_FORTRANIO_OVERFLOW,
@@ -338,7 +338,7 @@ fn int_field(args: &[Arg]) -> Res<Out> {
             "the integer is too large for a cell",
         ));
     }
-    #[allow(clippy::cast_precision_loss)]
+    #[expect(clippy::cast_precision_loss, reason = "count or small value is exact in f64")]
     Ok(Out::Num(out as f64))
 }
 
@@ -500,7 +500,7 @@ fn format_read(args: &[Arg]) -> Res<Out> {
         match check(s, &d) {
             Ok(()) => {
                 let v = &vals[index - 1];
-                #[allow(clippy::cast_precision_loss)]
+                #[expect(clippy::cast_precision_loss, reason = "count or small value is exact in f64")]
                 return finite(
                     if v.kind == RM_FORTRANIO_KIND_REAL8 {
                         v.re

@@ -1,6 +1,6 @@
 //! DATCOM input and output: the 11 samples of the report AFFDL-TR-79-3032 (docs/sources/datcom/).
 #![cfg(all(feature = "datcom", feature = "std"))]
-#![allow(clippy::cast_possible_truncation)]
+#![expect(clippy::cast_possible_truncation, reason = "checked range before the cast")]
 
 use ricemath_fortranio::datcom::{Cell, DatcomDeck, DatcomOutput, Page, Table};
 

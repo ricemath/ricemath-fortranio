@@ -1,5 +1,5 @@
 //! Replays the fixtures of the root crate through the C exports and compares the bits with the Rust results.
-#![allow(clippy::pedantic)]
+#![expect(clippy::pedantic, reason = "test and port code; pedantic style lints are not worth the noise here")]
 
 use ricemath_fortranio::format::Format;
 use ricemath_fortranio::format::write::write_formatted;

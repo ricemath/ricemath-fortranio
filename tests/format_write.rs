@@ -1,6 +1,6 @@
 //! Writing with FORMAT: examples of the rules, errors, limits and a fuzz test with a fixed seed.
 //! The examples were also made with gfortran 15 (see tests/oracle/fmtwrite.f90 for the full comparison).
-#![allow(clippy::pedantic)]
+#![expect(clippy::pedantic, reason = "test and port code; pedantic style lints are not worth the noise here")]
 
 use ricemath_fortranio::format::Format;
 use ricemath_fortranio::format::write::{write_formatted, write_formatted_to};

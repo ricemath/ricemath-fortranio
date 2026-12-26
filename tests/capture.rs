@@ -1,6 +1,6 @@
 //! Tests of src/capture.rs: the case files written by gfortran (tests/data/capture.out), the example in
 //! examples/replay/, and reading of bad input.
-#![allow(clippy::pedantic)]
+#![expect(clippy::pedantic, reason = "test and port code; pedantic style lints are not worth the noise here")]
 
 #[path = "../examples/replay/port.rs"]
 mod port;

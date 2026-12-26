@@ -3,7 +3,7 @@
 //! [`CaseReader`] reads one call at a time, so a file never has to fit in memory. [`replay`] gives the inputs of
 //! each call to a closure and compares the outputs with the recorded ones through [`crate::compare`]. No function
 //! panics on any input: an error has a byte position and a reason.
-#![allow(clippy::pedantic)]
+#![expect(clippy::pedantic, reason = "test and port code; pedantic style lints are not worth the noise here")]
 
 use crate::compare::{Options, Tolerance, compare_arrays};
 use alloc::format;
