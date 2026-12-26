@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 export RUSTUP_AUTO_INSTALL=0
-export PATH="$HOME/.cargo/bin:$HOME/.local/rlang/bin:$PATH"
+export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$HOME/.local/rlang/bin:$PATH"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 export PATH="$HOME/perl5/bin:$PATH"
 command -v gfortran >/dev/null 2>&1 || { echo "ERROR: required tool gfortran is not installed"; exit 1; }
@@ -124,6 +124,15 @@ ESLINT_USE_FLAT_CONFIG=true eslint -c excel/eslint.config.mjs excel/src excel/te
 node excel/test/coverage.mjs
 node excel/test/replay.mjs
 node excel/test/readme.mjs
+echo "== Python package"
+PYTHONPATH=python RICEMATH_FORTRANIO_LIB="$target_dir/debug/libricemath_fortranio_capi.so" \
+    python3 -m unittest discover -s python/tests -v
+if command -v ruff >/dev/null 2>&1; then
+    ruff check python/
+fi
+if command -v mypy >/dev/null 2>&1; then
+    mypy --config-file python/pyproject.toml python/pyrmathfortranio
+fi
 echo "== Perl package (FFI::Platypus over the C library)"
 for tool in perl perlcritic podchecker prove; do
     command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool $tool is not installed"; exit 1; }

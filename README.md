@@ -42,4 +42,8 @@ An Excel add-in (XLL, 64-bit Windows) is in `excel-xll/`. Its page `excel-xll/RE
 An npm package for web pages and Node (`@ricemath/fortranio`, WebAssembly) is in `wasm/`. Build it with `cargo build --release -p ricemath-fortranio-wasm --target wasm32-unknown-unknown`, copy the `.wasm` file to `wasm/js/fortranio.wasm`, and see `wasm/js/README.md` for each function and an example.
 Excel custom functions (Office.js, namespace `RICEMATH.FORTRANIO`) are in `excel/`; see `excel/README.md` for each function and an example.
 
+## Python
+
+A Python package (`pyrmathfortranio`, Python 3.10+, no runtime dependencies) is in `python/`. It calls the C shared library (`libricemath_fortranio_capi`) through `ctypes`, adds `read_unformatted` (with gfortran subrecords, 8-byte markers, layout detection, and optional NumPy arrays), `Namelist`, `compare_files`, and `python -m pyrmathfortranio compare`. See `python/README.md` for installation, examples, and the full API.
+
 A Perl package (`Math::RiceMath::FortranIo`, FFI::Platypus over the C library) is in `perl/`. Build the C library as above, set `RICEMATH_FORTRANIO_LIB` to the path of the shared library, and see `perl/README.md` for each function and an example.
