@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Checks that CHANGELOG.md, CITATION.cff, .zenodo.json and NOTICE agree with the version in Cargo.toml."""
 import json
 import os
@@ -11,6 +10,20 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 def read(name):
     with open(os.path.join(ROOT, name), encoding="utf-8") as handle:
         return handle.read()
+
+
+def zenodo_notice_errors(version, name):
+    errors = []
+    zen = json.loads(read(".zenodo.json"))
+    if zen.get("version") != version:
+        errors.append(f".zenodo.json version is not {version}")
+    if zen.get("title") != name:
+        errors.append(f".zenodo.json title is not {name}")
+    if not read("NOTICE").startswith(name):
+        errors.append(f"NOTICE does not start with {name}")
+    if "version" in read("NOTICE").lower() and version not in read("NOTICE"):
+        errors.append(f"NOTICE names another version than {version}")
+    return errors
 
 
 def main():
@@ -27,15 +40,7 @@ def main():
         errors.append(f"CITATION.cff version is not {version}")
     if f'title: "{name}"' not in read("CITATION.cff"):
         errors.append(f"CITATION.cff title is not {name}")
-    zen = json.loads(read(".zenodo.json"))
-    if zen.get("version") != version:
-        errors.append(f".zenodo.json version is not {version}")
-    if zen.get("title") != name:
-        errors.append(f".zenodo.json title is not {name}")
-    if not read("NOTICE").startswith(name):
-        errors.append(f"NOTICE does not start with {name}")
-    if "version" in read("NOTICE").lower() and version not in read("NOTICE"):
-        errors.append(f"NOTICE names another version than {version}")
+    errors += zenodo_notice_errors(version, name)
     if not re.search(r"^publish\s*=\s*false", cargo, re.MULTILINE):
         errors.append("Cargo.toml: publish = false was removed; the owner does that at release")
     if errors:

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Makes docs/validation-report.json from the gfortran fixtures in tests/data.
 
 Use: python3 -I tools/validation_report.py --write   (write the file)
