@@ -139,4 +139,7 @@ python3 -I tools/gen_ada_tables.py --check
         exit 1
     fi
 )
+echo "== Go port"
+sh tools/gate_go.sh
+sh tools/test_gate_go.sh
 printf '\nGATE GREEN\n'
