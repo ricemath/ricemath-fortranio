@@ -602,3 +602,181 @@ sub replay_report {
 }
 
 1;
+
+__END__
+
+=encoding utf8
+
+=head1 NAME
+
+Math::RiceMath::FortranIo - read and write numbers and records as a Fortran program does
+
+=head1 SYNOPSIS
+
+    use Math::RiceMath::FortranIo qw(parse_real_free digits_fixed);
+
+    my $x = parse_real_free('1.5D3');    # 1500
+    my $t = digits_fixed( 0.125, 2 );    # '0.12' (ties to even)
+
+    my $format = Math::RiceMath::FortranIo::Format->parse('(I5,F8.3,A)');
+    my ($record) = $format->write( [ [ i4 => 42 ], [ r8 => 3.14159 ], [ a => 'pi' ] ] );
+
+=head1 DESCRIPTION
+
+This module calls the C library C<ricemath_fortranio_capi> through L<FFI::Platypus>.
+Each function of the C library has a Perl function.
+The library is found with the environment variable C<RICEMATH_FORTRANIO_LIB> (the path of the shared library),
+or else by the name C<ricemath_fortranio_capi> in the library path of the system.
+
+A function that gets input that the library rejects dies with a
+L<Math::RiceMath::FortranIo::Error> object. It has C<kind>, C<name> and C<reason>.
+
+Text is Perl text; it goes to the library as UTF-8. Bytes (records of a file) are Perl byte strings.
+
+A value for a FORMAT or a list is an array reference C<[ type, value ]>. The types are C<i4>, C<i8>, C<r4>, C<r8>,
+C<c4>, C<c8> (a complex value is C<[ re, im ]>), C<l> (logical) and C<a> (text). To read, give a list of types; a text
+type has its width, for example C<a10>.
+
+=head1 FUNCTIONS
+
+None is exported by default. C<:all> exports all of them.
+
+=head2 parse_real_free
+
+    my $x = parse_real_free($text);
+
+Reads a real number in list-directed form: C<1.5>, C<.5>, C<1E3>, C<1D3>, C<1.5+3>, C<inf>, C<nan>.
+Dies with kind C<invalid-input> and a position at the first bad byte.
+
+=head2 parse_real_free_f32
+
+Like C<parse_real_free>; the result is rounded once to a single real.
+
+=head2 parse_real_field
+
+    my $x = parse_real_field( $text, $w, $d, $scale, $blanks );
+
+Reads an C<Fw.d> field of C<$w> characters. C<$scale> is the C<P> factor (0 by default).
+C<$blanks> is C<'null'> (BN, the default) or C<'zero'> (BZ).
+
+=head2 parse_real_field_f32
+
+Like C<parse_real_field>; the result is rounded once to a single real.
+
+=head2 parse_int_field
+
+    my $i = parse_int_field( $text, $w, $blanks );
+
+Reads an C<Iw> field. The result is a 64-bit integer. A larger number dies with kind C<overflow>.
+
+=head2 parse_radix_field
+
+    my $u = parse_radix_field( $text, $w, $radix, $blanks );
+
+Reads a C<Bw>, C<Ow> or C<Zw> field. C<$radix> is 2, 8 or 16.
+
+=head2 parse_logical_field
+
+    my $l = parse_logical_field( $text, $w );
+
+Reads an C<Lw> field. The result is 1 or 0.
+
+=head2 digits_fixed
+
+    my $digits = digits_fixed( $x, $d );
+
+The exact digits of C<$x> with C<$d> places after the point.
+
+=head2 digits_exp
+
+    my ( $digits, $exponent ) = digits_exp( $x, $n );
+
+C<$n> significant digits of C<$x> and the decimal exponent.
+
+=head2 expand_tabs
+
+Replaces tabs by blanks up to the next multiple of 8 columns.
+
+=head2 trim
+
+Removes the blanks at the end of a text, as Fortran C<TRIM> does.
+
+=head2 list_read
+
+    my ( $values, $defaulted ) = list_read( $text, \@types, decimal_comma => 0 );
+
+Reads list-directed values. C<$defaulted> has 1 for each value that a null item left unset.
+
+=head2 list_write
+
+    my $text = list_write( \@values, $line_length );
+
+Writes values in list-directed form. Each record ends with a newline. The line length is 80 by default.
+
+=head2 compare_text
+
+    my ( $equal, $report ) = compare_text( $a, $b, \%options );
+
+Compares two texts by their numbers. The options are C<abs_tol>, C<rel_tol>, C<printed_digits>, C<nan_equal> and
+C<exact_blanks>. Without options the numbers must be equal.
+
+=head2 compare_arrays
+
+    my ( $equal, $report ) = compare_arrays( \@a, \@b, \@shape, \%options );
+
+Compares two arrays of doubles of the given shape (column-major).
+
+=head2 compare_arrays_f32
+
+Like C<compare_arrays>, with single reals.
+
+=head2 replay_report
+
+    my ( $equal, $report ) = replay_report( $cases, $abs_tol, $rel_tol );
+
+Replays recorded calls (the bytes of an C<rmcase 1> file) against their own recorded outputs.
+
+=head1 CLASSES
+
+=head2 parse
+
+    my $format = Math::RiceMath::FortranIo::Format->parse('(I5,F8.3)');
+
+Parses a FORMAT text. The object frees its C handle when it goes away.
+
+=head2 read
+
+    my @values = $format->read( $records, \@types );
+
+Reads values with the FORMAT. Records are separated by newlines.
+
+=head2 write
+
+    my @records = $format->write( \@values );
+
+Writes values with the FORMAT. The result is the list of records.
+A C<Math::RiceMath::FortranIo::Writer> has a C<write> method too: C<< $writer->write($bytes) >> appends one record.
+
+=head2 new
+
+    my $records = Math::RiceMath::FortranIo::Records->new( $bytes, marker => 4, endian => 'little' );
+    my $writer  = Math::RiceMath::FortranIo::Writer->new( marker => 4, endian => 'little' );
+
+Opens a reader on the bytes of an unformatted sequential file, or a writer. C<marker> is 4 or 8.
+C<endian> is C<'little'> or C<'big'>.
+
+=head2 next
+
+    while ( defined( my $record = $records->next ) ) { ... }
+
+Gives the next record as bytes, or C<undef> at the end of the data.
+
+=head2 bytes
+
+Gives the bytes that a writer holds.
+
+=head1 LICENCE
+
+MIT or Apache-2.0.
+
+=cut
