@@ -37,6 +37,7 @@ The reference for text form is gfortran 15 or newer. The tests compile a Fortran
 gate needs gfortran; it is an error when it is missing. Never write the expected output from memory.
 Do not read, run or copy the source of libgfortran, f2c or another Fortran runtime. The output of a compiled program is data.
 A fetched document goes to docs/sources/ and is never in the package.
+The Excel add-in is `excel/` (TypeScript, strict, eslint). Generate `excel/functions.json` and `excel/manifest.xml` with `node tools/gen_excel.mjs --write`; the gate runs `--check`. The gate needs `tsc` and `eslint`; it is an error when one is missing.
 Each language is a folder of this repository. A language task may change its folder, tools/ and the files that it names.
 README.md is for users of the library: plain words, examples that run, nothing about the development work.
 The Ada port is in ada/ (native Ada 2022, no C code, `Long_Float`, `Real'Model_Epsilon` and never `Real'Epsilon`). Its tables come from tools/gen_ada_tables.py; warnings are errors.
