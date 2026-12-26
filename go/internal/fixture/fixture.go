@@ -17,7 +17,12 @@ type Line struct {
 }
 
 // Fields splits the line at "|" in at most n parts (n <= 0: no limit).
-func (l Line) Fields(n int) []string { return strings.SplitN(l.Text, "|", n) }
+func (l Line) Fields(n int) []string {
+	if n <= 0 {
+		n = -1
+	}
+	return strings.SplitN(l.Text, "|", n)
+}
 
 // Name names the line for an error text.
 func (l Line) Name() string { return fmt.Sprintf("%s:%d", l.File, l.No) }
