@@ -90,69 +90,6 @@ _TOKEN_RE = re.compile(
 )
 
 
-def _strip_namelist_comments(text: str) -> str:
-    out_lines: list[str] = []
-    for line in text.splitlines():
-        in_quote: str | None = None
-        cut = len(line)
-        i = 0
-        while i < len(line):
-            ch = line[i]
-            if in_quote is not None:
-                if ch == in_quote:
-                    if i + 1 < len(line) and line[i + 1] == in_quote:
-                        i += 2
-                        continue
-                    in_quote = None
-            elif ch in ("'", '"'):
-                in_quote = ch
-            elif ch == "!":
-                cut = i
-                break
-            i += 1
-        out_lines.append(line[:cut])
-    return "\n".join(out_lines)
-
-
-def _parse_namelist_scalar(token: str) -> Any:
-    if (token.startswith("'") and token.endswith("'")) or (
-        token.startswith('"') and token.endswith('"')
-    ):
-        q = token[0]
-        return token[1:-1].replace(q + q, q)
-    if token.startswith("(") and token.endswith(")"):
-        inner = token[1:-1]
-        re_s, im_s = inner.split(",", 1)
-        return complex(parse_real_free(re_s.strip()), parse_real_free(im_s.strip()))
-    up = token.upper()
-    if up in (".TRUE.", ".T.", "T", "TRUE"):
-        return True
-    if up in (".FALSE.", ".F.", "F", "FALSE"):
-        return False
-    if re.fullmatch(r"[+-]?\d+", token):
-        return int(token)
-    return parse_real_free(token)
-
-
-def _format_namelist_scalar(val: Any) -> str:
-    if isinstance(val, bool):
-        return ".TRUE." if val else ".FALSE."
-    if isinstance(val, int):
-        return str(val)
-    if isinstance(val, float):
-        return repr(val)
-    if isinstance(val, complex):
-        return f"({val.real!r}, {val.imag!r})"
-    if isinstance(val, str):
-        escaped = val.replace("'", "''")
-        return f"'{escaped}'"
-    raise FortranioError(
-        "invalid_input",
-        "value",
-        f"unsupported namelist value type {type(val).__name__}",
-    )
-
-
 class Namelist(MutableMapping[str, Any]):
     """Dict-like representation of a Fortran NAMELIST group.
 
@@ -165,6 +102,68 @@ class Namelist(MutableMapping[str, Any]):
         >>> nml["alpha"]
         0.015
     """
+
+    @staticmethod
+    def _strip_comments(text: str) -> str:
+        out_lines: list[str] = []
+        for line in text.splitlines():
+            in_quote: str | None = None
+            cut = len(line)
+            i = 0
+            while i < len(line):
+                ch = line[i]
+                if in_quote is not None:
+                    if ch == in_quote:
+                        if i + 1 < len(line) and line[i + 1] == in_quote:
+                            i += 2
+                            continue
+                        in_quote = None
+                elif ch in ("'", '"'):
+                    in_quote = ch
+                elif ch == "!":
+                    cut = i
+                    break
+                i += 1
+            out_lines.append(line[:cut])
+        return "\n".join(out_lines)
+
+    @staticmethod
+    def _parse_scalar(token: str) -> Any:
+        if (token.startswith("'") and token.endswith("'")) or (
+            token.startswith('"') and token.endswith('"')
+        ):
+            q = token[0]
+            return token[1:-1].replace(q + q, q)
+        if token.startswith("(") and token.endswith(")"):
+            re_s, im_s = token[1:-1].split(",", 1)
+            return complex(parse_real_free(re_s.strip()), parse_real_free(im_s.strip()))
+        up = token.upper()
+        if up in (".TRUE.", ".T.", "T", "TRUE"):
+            return True
+        if up in (".FALSE.", ".F.", "F", "FALSE"):
+            return False
+        if re.fullmatch(r"[+-]?\d+", token):
+            return int(token)
+        return parse_real_free(token)
+
+    @staticmethod
+    def _format_scalar(val: Any) -> str:
+        if isinstance(val, bool):
+            return ".TRUE." if val else ".FALSE."
+        if isinstance(val, int):
+            return str(val)
+        if isinstance(val, float):
+            return repr(val)
+        if isinstance(val, complex):
+            return f"({val.real!r}, {val.imag!r})"
+        if isinstance(val, str):
+            escaped = val.replace("'", "''")
+            return f"'{escaped}'"
+        raise FortranioError(
+            "invalid_input",
+            "value",
+            f"unsupported namelist value type {type(val).__name__}",
+        )
 
     def __init__(self, name: str, data: Mapping[str, Any] | None = None) -> None:
         if not isinstance(name, str) or not name.strip():
@@ -200,9 +199,9 @@ class Namelist(MutableMapping[str, Any]):
         lines = [f"&{self.name.upper()}"]
         for k, v in self._data.items():
             if isinstance(v, (list, tuple)):
-                formatted = ", ".join(_format_namelist_scalar(item) for item in v)
+                formatted = ", ".join(self._format_scalar(item) for item in v)
             else:
-                formatted = _format_namelist_scalar(v)
+                formatted = self._format_scalar(v)
             lines.append(f"  {k} = {formatted},")
         lines.append("/")
         return "\n".join(lines)
@@ -262,7 +261,7 @@ class Namelist(MutableMapping[str, Any]):
                     raise FortranioError(
                         "invalid_input", "text", "namelist repeat count must be positive"
                     )
-                vals.extend([_parse_namelist_scalar(val_s)] * rep)
+                vals.extend([cls._parse_scalar(val_s)] * rep)
             nml[key] = vals[0] if len(vals) == 1 else vals
         return nml
 
@@ -271,7 +270,7 @@ class Namelist(MutableMapping[str, Any]):
         """Parse all Fortran NAMELIST groups from ``text`` into a dict keyed by group name."""
         if not isinstance(text, str):
             raise FortranioError("invalid_input", "text", "text must be a str")
-        cleaned = _strip_namelist_comments(text)
+        cleaned = cls._strip_comments(text)
         groups: dict[str, Namelist] = {}
         pos = 0
         while pos < len(cleaned):

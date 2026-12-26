@@ -24,31 +24,23 @@ _TAG_MAP: dict[str, str] = {
 }
 
 
-def bits64(x: float) -> str:
-    return struct.pack(">d", x).hex().upper()
+def _bits(x: float, fmt: str) -> str:
+    return struct.pack(fmt, x).hex().upper()
 
 
-def bits32(x: float) -> str:
-    return struct.pack(">f", x).hex().upper()
-
-
-def from_bits64(h: str) -> float:
-    return float(struct.unpack(">d", bytes.fromhex(h))[0])
-
-
-def from_bits32(h: str) -> float:
-    return float(struct.unpack(">f", bytes.fromhex(h))[0])
+def _from_bits(h: str, fmt: str) -> float:
+    return float(struct.unpack(fmt, bytes.fromhex(h))[0])
 
 
 _SPEC_DECODERS: dict[str, Callable[[str], object]] = {
     "I4": int,
     "I8": int,
-    "R4": from_bits32,
-    "R8": from_bits64,
+    "R4": lambda h: _from_bits(h, ">f"),
+    "R8": lambda h: _from_bits(h, ">d"),
     "L": lambda x: x == "T",
     "A": lambda x: x,
-    "C4": lambda x: complex(*map(from_bits32, x.split(":", 1))),
-    "C8": lambda x: complex(*map(from_bits64, x.split(":", 1))),
+    "C4": lambda x: complex(*(_from_bits(p, ">f") for p in x.split(":", 1))),
+    "C8": lambda x: complex(*(_from_bits(p, ">d") for p in x.split(":", 1))),
 }
 
 
@@ -66,14 +58,11 @@ def _same_val(a: object, b: object, is_f32: bool = False) -> bool:
     if isinstance(a, float) and isinstance(b, float):
         if math.isnan(a) and math.isnan(b):
             return True
-        return (bits32(a) == bits32(b)) if is_f32 else (bits64(a) == bits64(b))
+        fmt = ">f" if is_f32 else ">d"
+        return _bits(a, fmt) == _bits(b, fmt)
     if isinstance(a, complex) and isinstance(b, complex):
         return _same_val(a.real, b.real, is_f32) and _same_val(a.imag, b.imag, is_f32)
     return a == b
-
-
-def blanks_mode(m: str) -> str:
-    return "zero" if m == "Z" else "null"
 
 
 class TestFixtureReplay(unittest.TestCase):
@@ -88,7 +77,7 @@ class TestFixtureReplay(unittest.TestCase):
         if last == "NAN":
             self.assertTrue(math.isnan(v), line)
         else:
-            self.assertEqual(bits64(v) if big else bits32(v), last, line)
+            self.assertEqual(_bits(v, ">d" if big else ">f"), last, line)
 
     def _assert_scalar_line(
         self,
@@ -119,7 +108,7 @@ class TestFixtureReplay(unittest.TestCase):
             elif kind == "FIELD":
                 self._assert_real_line(
                     fio.parse_real_field,
-                    (p[5], int(p[3]), int(p[4]), int(p[2]), blanks_mode(p[1])),
+                    (p[5], int(p[3]), int(p[4]), int(p[2]), "zero" if p[1] == "Z" else "null"),
                     last,
                     True,
                     line,
@@ -127,7 +116,7 @@ class TestFixtureReplay(unittest.TestCase):
             elif kind == "INT":
                 self._assert_scalar_line(
                     fio.parse_int_field,
-                    (p[3], int(p[2]), blanks_mode(p[1])),
+                    (p[3], int(p[2]), "zero" if p[1] == "Z" else "null"),
                     None if last == "ERR" else int(last),
                     last,
                     line,
@@ -150,12 +139,12 @@ class TestFixtureReplay(unittest.TestCase):
                 )
             elif kind == "FIXED":
                 self.assertEqual(
-                    fio.digits_fixed(from_bits64(p[1]), int(p[2])), p[3].removesuffix("."), line
+                    fio.digits_fixed(_from_bits(p[1], ">d"), int(p[2])), p[3].removesuffix("."), line
                 )
             elif kind == "EXP":
                 mant, want_exp = p[3].split("E")
                 self.assertEqual(
-                    fio.digits_exp(from_bits64(p[1]), int(p[2])),
+                    fio.digits_exp(_from_bits(p[1], ">d"), int(p[2])),
                     (mant.replace(".", ""), int(want_exp)),
                     line,
                 )
