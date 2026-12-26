@@ -44,12 +44,18 @@ fn each_rust_function_has_an_ada_function() {
                 .find(|(r, _)| *r == name)
                 .unwrap_or_else(|| panic!("{file}: `{name}` has no Ada function in the table"));
             assert!(
-                ada.contains(&format!("function {ada_name}")) || ada.contains(&format!("procedure {ada_name}")),
+                ada.contains(&format!("function {ada_name}"))
+                    || ada.contains(&format!("procedure {ada_name}")),
                 "{name}: no Ada subprogram {ada_name}"
             );
         }
     }
-    assert!(ada.contains("Long_Float") || fs::read_to_string("ada/src/ricemath_fortranio.ads").unwrap().contains("Long_Float"));
+    assert!(
+        ada.contains("Long_Float")
+            || fs::read_to_string("ada/src/ricemath_fortranio.ads")
+                .unwrap()
+                .contains("Long_Float")
+    );
 }
 
 #[test]
@@ -58,7 +64,10 @@ fn page_names_complete_and_not_yet_ported_modules() {
     assert!(page.contains("list-directed and namelist are complete"));
     assert!(page.contains("`Ricemath_Fortranio.Namelist`"));
     for module in ["unformatted", "compare"] {
-        let line = page.lines().find(|l| l.contains(module) && l.contains("not yet ported")).unwrap();
+        let line = page
+            .lines()
+            .find(|l| l.contains(module) && l.contains("not yet ported"))
+            .unwrap();
         assert!(line.len() > 30, "{module}");
     }
     assert!(page.contains("3000 added lines"));
