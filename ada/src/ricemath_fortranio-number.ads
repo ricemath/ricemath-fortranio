@@ -25,7 +25,7 @@ package Ricemath_Fortranio.Number is
      (Text : String; W : Natural; Mode : Blanks := Null_Blanks) return Long_Long_Integer;
 
    function Parse_Radix_Field
-     (Text : String; W : Natural; Radix : Positive; Mode : Blanks := Null_Blanks)
+     (Text : String; W : Natural; Radix : Natural; Mode : Blanks := Null_Blanks)
       return Interfaces.Unsigned_64;
 
    function Parse_Logical_Field (Text : String; W : Natural) return Boolean;
@@ -33,11 +33,14 @@ package Ricemath_Fortranio.Number is
    function Digits_Fixed (X : Real; D : Natural) return String;
    --  X with D decimals, exact, ties to even. Empty for a value that is not finite.
 
-   function Digits_Exp (X : Real; N : Positive) return Exp_Digits;
+   function Digits_Exp (X : Real; N : Natural) return Exp_Digits;
    --  N significant digits and the decimal exponent of the first one.
 
    function Is_Finite (X : Real) return Boolean;
    function From_Bits (Bits : Interfaces.Unsigned_64) return Real;
    function To_Bits (X : Real) return Interfaces.Unsigned_64;
+   function From_Single_Bits (Bits : Interfaces.Unsigned_32) return Real;
+   function To_Single_Bits (X : Real) return Interfaces.Unsigned_32;
+   --  The 4-byte real that has these bits, as a Real; and the reverse (X must be a 4-byte value).
 
 end Ricemath_Fortranio.Number;
