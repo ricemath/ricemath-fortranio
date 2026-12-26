@@ -1,4 +1,5 @@
 //! The Rust port of TINTERP (examples/replay/tinterp.f), used by the example and by the tests.
+#![expect(clippy::indexing_slicing, unreachable_pub, reason = "test code: unwrap, indexing and casts stop a failing test at once")]
 #![expect(clippy::pedantic, reason = "test and port code; pedantic style lints are not worth the noise here")]
 use ricemath_fortranio::capture::{Call, Data};
 
