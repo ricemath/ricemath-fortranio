@@ -92,7 +92,7 @@ fn static_tables_have_mach_and_the_angles_of_the_deck() {
             }
         }
         for p in &o.pages {
-            for t in p.tables.iter().filter(|t| t.names[..4] == ["ALPHA", "CD", "CL", "CM"]) {
+            for t in p.tables.iter().filter(|t| t.names.len() >= 4 && t.names[..4] == ["ALPHA", "CD", "CL", "CM"]) {
                 assert!(matches!(p.condition.as_ref().unwrap().cells[0], Cell::Num(_)), "ex{i} mach");
                 let alphas: Vec<f64> = t.rows.iter().filter_map(|r| if let Cell::Num(v) = r[0] { Some(v) } else { None }).collect();
                 // the program can stop at the angle where the method ends: the angles are the start of the list
