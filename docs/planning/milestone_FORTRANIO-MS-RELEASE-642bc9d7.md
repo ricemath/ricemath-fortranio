@@ -1,0 +1,31 @@
+# Milestone FORTRANIO-MS-RELEASE-642bc9d7: Release: the next version
+
+- FORTRANIO-ADA-PORT-TESTS-AND-PAGE | fortranio: Ada port in ada/ with tests and page | 9a03d9997ebe0735c7e3d632b668844dd2e7066e
+  - FORTRANIO-ADA-PORT-TESTS-AND-PAGE-1 | fortranio Ada: crate, gate step, replay program, numbers and FORMAT | a53ecc5fe58b9ad7b2262b2e5a60fe9a7e8e7c2d
+    - FORTRANIO-C-LIBRARY | fortranio: C library | adfef8b71e90c23cf70966892afe206c7f13156f
+      - FORTRANIO-CAPTURE-AND-REPLAY-RS | fortranio: record the inputs and outputs of an old routine and replay them on the new one | 3da74d059b4ee14c75a5fec813533d981eae882f
+        - FORTRANIO-NUMBER-AWARE-COMPARE-RS | fortranio: compare two outputs by their numbers, with tolerances (library and command line) | 266f0ffcb9bbf81fe979a4b3ee377c2b89263432
+          - FORTRANIO-FORMATTED-READ-AND-LIST-DIRECTED-RS | fortranio: read a record with a FORMAT, and list-directed read and write (Rust) | 94a2f15b45d99344768930545fef66f00d0c9ff0
+            - FORTRANIO-FORMATTED-WRITE-RS | fortranio: write a record with a FORMAT, as gfortran does (Rust) | 42e736230649f2007032f230cea9a50605b32d30
+              - FORTRANIO-NUMBERS-AND-FORMAT-PARSER-RS | fortranio: numbers in Fortran text, and the parser for FORMAT (Rust) | b70f5e4aafa6a62b3e3b3dbd5c168d4730ce5241
+        - FORTRANIO-UNFORMATTED-FILES-RS | fortranio: read and write unformatted sequential, direct and stream files (Rust) | 6fdbb14b662f528bb698ced2febdd94cda88c8ef
+  - FORTRANIO-ADA-PORT-TESTS-AND-PAGE-2 | fortranio Ada: list-directed, namelist, unformatted and compare | none (closed without a recorded merge)
+    - FORTRANIO-ADA-PORT-TESTS-AND-PAGE-2-1 | fortranio Ada part 2a: list-directed and namelist | 021afa2ee7d2fd195b7ab58a184c53efc846f3d7
+    - FORTRANIO-ADA-PORT-TESTS-AND-PAGE-2-2 | fortranio Ada part 2b: unformatted | 56b962059498f75983fdbac8d53b130d1c94a340
+    - FORTRANIO-ADA-PORT-TESTS-AND-PAGE-2-3 | fortranio Ada part 2c: compare and page | 2ff2f907412c64418bfdd8b5e0db5a6a6c17402f
+  - FORTRANIO-ADA-PORT-TESTS-AND-PAGE-3 | fortranio Ada: full replay, coverage test and user page | 55a5cdd7b162c531bf3d2cc621de031857945157
+- FORTRANIO-COBOL-BINDING-IN-COBOL-DIRECTORY | fortranio: COBOL binding in cobol/ | d95aa4dbaf973139f2bff934e1edce417ba0f769
+  - FORTRANIO-PYTHON-PACKAGE | fortranio: Python package | 217924c011fa26294cec2bda0fcff51cb8af6b13
+    - FORTRANIO-WASM-PACKAGE | fortranio: npm package (WebAssembly) | 61f6696b6f1e4fd968ac9eccae2ab96c58efb1db
+- FORTRANIO-CSHARP-1-BINDING-TESTS-AND-PAGE | fortranio: C# binding, tests and page | 759cfcf0c80bc76c07fdc19efb2868a887ffbece
+- FORTRANIO-DATCOM-INPUT-AND-OUTPUT-RS | fortranio: write and check DATCOM input, and read the DATCOM output tables (Rust) | 7c86f5f419949b28a0cbfea2ff0ba2beee76008b
+  - FORTRANIO-NAMELIST-READ-AND-WRITE-RS | fortranio: read and write NAMELIST groups (Rust) | b651a0930707c24d7e9817a486f5b1338d38a422
+- FORTRANIO-DOCUMENTS-VALIDATION-REPORT-AND-RELEASE-FILES | fortranio: user pages, validation report and release files | 96f1630cbba1c19aaaf180bdb9d66be0851760a9
+- FORTRANIO-EXCEL-OFFICE-JS-FUNCTIONS-AND-PAGE | fortranio: Excel add-in functions (Office.js) | cc5115b0fb82d9d3ab4eb45592a29b30522f0b3b
+- FORTRANIO-EXCEL-XLL-ADD-IN-AND-PAGE | fortranio: Excel XLL add-in | 64b19c3413c37866225e558338c2d49afc2cccc9
+- FORTRANIO-FORTRAN-BINDING-IN-FORTRAN-DIRECTORY | fortranio: Fortran module in fortran/ | 4197fb205fe3465d0ad4a6b69b668f6544b9f461
+- FORTRANIO-JAVA-1-BINDING-TESTS-AND-PAGE | fortranio: Java binding, tests and page | 7487af35a74d6fb7bf7c78d0674663de8786aa74
+- FORTRANIO-MATLAB-MEX-PACKAGE-TESTS-AND-PAGE | fortranio: MATLAB and Octave package | a81cc4c7bf5329a1c5efd4350564380188132681
+- FORTRANIO-PERL-FFI-PACKAGE-TESTS-AND-PAGE | fortranio: Perl package over the C library | 58d1700b9995568962bb00fa35afc79b60227473
+- FORTRANIO-PLATFORM-1-OWN-WORKFLOWS-FOR-C-WASM-AND-PYTHON | fortranio: own workflows for the C, wasm and Python packages | 5cf8774bd5379baa33bc0d9f66ae7983981de2a2
+- FORTRANIO-R-PACKAGE-IN-R-DIRECTORY | fortranio: R package in r/ | f7c19242b51a31590f5a4ddcfb586bfeb9e88b66
