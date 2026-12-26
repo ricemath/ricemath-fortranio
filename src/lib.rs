@@ -1,6 +1,7 @@
 //! Read and write the text and binary files of Fortran programs, compare outputs by their numbers, and replay
 //! recorded calls. `no_std` with `alloc`.
 #![no_std]
+#![forbid(unsafe_code)]
 
 extern crate alloc;
 #[cfg(feature = "std")]
