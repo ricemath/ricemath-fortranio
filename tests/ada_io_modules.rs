@@ -100,12 +100,9 @@ fn each_rust_function_has_an_ada_function() {
 #[test]
 fn page_names_complete_and_not_yet_ported_modules() {
     let page = fs::read_to_string("ada/README.md").unwrap();
-    assert!(page.contains("list-directed, namelist and unformatted are complete"));
+    assert!(page.contains("Numbers, FORMAT, list-directed, namelist, unformatted and compare are complete"));
     assert!(page.contains("`Ricemath_Fortranio.Namelist`"));
-    let line = page
-        .lines()
-        .find(|l| l.contains("compare") && l.contains("not yet ported"))
-        .unwrap();
-    assert!(line.len() > 30);
+    assert!(page.contains("`Ricemath_Fortranio.Compare`"));
+    assert!(page.contains("No module of part 2 is missing"));
     assert!(page.contains("3000 added lines"));
 }
