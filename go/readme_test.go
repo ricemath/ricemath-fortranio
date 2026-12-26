@@ -30,7 +30,7 @@ func TestUserPageSections(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name := range names {
-		if !strings.Contains(page, "`"+name+"`") {
+		if !strings.Contains(page, "`"+name+"(") {
 			t.Errorf("function %s is not on the page", name)
 		}
 	}
