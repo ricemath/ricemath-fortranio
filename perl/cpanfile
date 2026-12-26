@@ -1,0 +1,15 @@
+requires 'perl', '5.020';
+requires 'FFI::Platypus', '2.00';
+requires 'FFI::CheckLib';
+requires 'Exporter';
+requires 'Scalar::Util';
+
+on 'test' => sub {
+    requires 'Test::More', '0.98';
+    requires 'File::Temp';
+};
+
+on 'develop' => sub {
+    requires 'Perl::Critic';
+    requires 'Pod::Checker';
+};

@@ -35,12 +35,14 @@ Seen with gfortran 15.2: ties to even (0.25 with F4.1 is 0.2), `-2.2500-101`, `-
 | `FORTRANIO-NUMBERS-AND-FORMAT-PARSER-RS` | numbers in Fortran text, and the parser for FORMAT (Rust) — done |
 | `FORTRANIO-FORMATTED-WRITE-RS` | write a record with a FORMAT, as gfortran does (Rust) — done |
 | `FORTRANIO-FORMATTED-READ-AND-LIST-DIRECTED-RS` | read a record with a FORMAT, and list-directed read and write (Rust) — done |
-| `FORTRANIO-NAMELIST-READ-AND-WRITE-RS` | read and write NAMELIST groups (Rust) |
+| `FORTRANIO-NAMELIST-READ-AND-WRITE-RS` | read and write NAMELIST groups (Rust) — done |
 | `FORTRANIO-UNFORMATTED-FILES-RS` | read and write unformatted sequential, direct and stream files (Rust) — done |
 | `FORTRANIO-NUMBER-AWARE-COMPARE-RS` | compare two outputs by their numbers, with tolerances (library and command line) — done |
 | `FORTRANIO-CAPTURE-AND-REPLAY-RS` | record the inputs and outputs of an old routine and replay them on the new one — done (C header `rm_capture.h` not written; see docs/expansion/capture.md) |
 | `FORTRANIO-DATCOM-INPUT-AND-OUTPUT-RS` | write and check DATCOM input, and read the DATCOM output tables (Rust) |
 | `FORTRANIO-ADA-PORT-TESTS-AND-PAGE-1` | Ada port in `ada/`: numbers, FORMAT parse and write, replay program, gate step (part 1 of 3; reading with a FORMAT and complex values follow) |
 
-After these: the C library, the npm package and the Python package, then the other languages, each in its own folder of
+After these: the C library, the Excel add-in (`excel-xll/`), the npm package and the Python package, then the other languages, each in its own folder of
 this repository, the user pages and the release files.
+
+Perl (`perl/`): the package `Math-RiceMath-FortranIo` over the C library — done. The gate runs `perl -c`, perlcritic with `perl/.perlcriticrc`, `podchecker` and `prove`; it stops when FFI::Platypus is missing.
