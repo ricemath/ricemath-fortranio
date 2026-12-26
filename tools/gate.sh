@@ -148,7 +148,39 @@ RICEMATH_FORTRANIO_LIB="$target_dir/debug/libricemath_fortranio_capi.so" prove -
 echo "== COBOL package (GnuCOBOL over the C library)"
 command -v cobc >/dev/null 2>&1 || { echo "ERROR: required tool cobc is not installed"; exit 1; }
 sh cobol/tests/run.sh . "$target_dir/debug/libricemath_fortranio_capi.a"
-
+echo "== Java package (Foreign Function and Memory API over the C library)"
+for tool in javac java javadoc; do
+    command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool $tool is not installed"; exit 1; }
+done
+java_work=$(mktemp -d)
+trap 'rm -rf "$capi_work" "$java_work"' EXIT
+java_lib="$target_dir/debug/libricemath_fortranio_capi.so"
+mkdir "$java_work/main" "$java_work/test" "$java_work/doc" "$java_work/readme"
+javac --release 22 -Xlint:all -Werror -d "$java_work/main" $(find java/src/main/java -name '*.java')
+javac --release 22 -Xlint:all -Werror -cp "$java_work/main" -d "$java_work/test" $(find java/src/test/java -name '*.java')
+for test_name in CoverageTest ReplayTest ErrorTest ThreadTest; do
+    java --enable-native-access=ALL-UNNAMED -Dricemath.fortranio.lib="$java_lib" \
+        -cp "$java_work/main:$java_work/test" "$test_name"
+done
+javadoc -Xdoclint:all -quiet -d "$java_work/doc" $(find java/src/main/java -name '*.java') >"$java_work/javadoc.log" 2>&1 || {
+    cat "$java_work/javadoc.log"; exit 1; }
+if grep -q "warning" "$java_work/javadoc.log"; then
+    cat "$java_work/javadoc.log"; echo "javadoc: warnings found"; exit 1
+fi
+python3 -I - "$java_work/readme" <<'EOF3'
+"""Extract the Java example and its output from java/README.md."""
+import re
+import sys
+text = open("java/README.md").read()
+code = re.search(r"```java\n(.*?)```", text, re.S).group(1)
+want = re.search(r"Output:\n\n```text\n(.*?)```", text, re.S).group(1)
+open(sys.argv[1] + "/Example.java", "w").write(code)
+open(sys.argv[1] + "/example.want", "w").write(want)
+EOF3
+javac --release 22 -Xlint:all -Werror -cp "$java_work/main" -d "$java_work/readme" "$java_work/readme/Example.java"
+java --enable-native-access=ALL-UNNAMED -Dricemath.fortranio.lib="$java_lib" \
+    -cp "$java_work/main:$java_work/readme" Example > "$java_work/readme/example.got"
+cmp "$java_work/readme/example.got" "$java_work/readme/example.want" || { echo "java/README.md: example output differs"; exit 1; }
 echo "== C# package (RiceMath.FortranIo over the C library)"
 command -v dotnet >/dev/null 2>&1 || { echo "ERROR: required tool dotnet is not installed"; exit 1; }
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_CLI_HOME="${TMPDIR:-/tmp}/dotnet-home-$$"
@@ -167,7 +199,7 @@ for tool in Rscript R; do
 done
 Rscript -e 'if (!requireNamespace("testthat", quietly = TRUE)) quit(status = 1)' 2>/dev/null || { echo "ERROR: required R package testthat is not installed"; exit 1; }
 r_work=$(mktemp -d)
-trap 'rm -rf "$capi_work" "$r_work"' EXIT
+trap 'rm -rf "$capi_work" "$java_work" "$r_work"' EXIT
 cp -R r "$r_work/pkg"
 mkdir "$r_work/lib"
 RICEMATH_FORTRANIO_INCLUDE="$PWD/capi/include" RICEMATH_FORTRANIO_LIBDIR="$target_dir/debug" \

@@ -45,4 +45,8 @@ The Go port is in go/ (standard library only; tables from tools/gen_go_tables.py
 
 The Perl package in `perl/` uses only FFI::Platypus (installed, never copied) to call capi/. No Rust or C code lives in perl/.
 
+The Java package in `java/` (package `com.ricemath.fortranio`) uses only the Foreign Function and Memory API
+(`--release 22`) to call capi/. No JNI, no third-party package, no Rust or C code lives in java/. Its tests are plain
+Java programs with a `main`, run by tools/gate.sh.
+
 The C# package in `csharp/` uses only source-generated P/Invoke (`LibraryImport`) to call capi/. No third-party package, no Rust or C code lives in csharp/. Build output goes under target/csharp/.
