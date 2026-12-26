@@ -14,4 +14,5 @@ First release. Not yet published.
 - Capture and replay (`capture`: case file `rmcase 1`, `CaseReader`, `replay`, `reduce`, `extract`; `fortran-capture/rm_capture.f90`; example in `examples/replay/`; page `docs/pages/port-a-routine.md`), with a gfortran oracle.
 - C interface (capi/, crate ricemath-fortranio-capi): numbers, FORMAT, list-directed, unformatted records, compare and replay report; header capi/include/ricemath_fortranio.h written by tools/gen_capi.py; see docs/c-api.md.
 - Ada port (`ada/`, part 1): numbers, FORMAT parse and write, generated tables, replay program for `tests/data/`, and an Ada step in the gate.
+- Ada port (`ada/`, part 2): list-directed input and output (`Ricemath_Fortranio.List`) with replay and error tests; namelist, unformatted and compare are named as left out on `ada/README.md`.
 - npm package (wasm/, `@ricemath/fortranio`): WebAssembly build without wasm-bindgen, ES module with types, number readers, digits, FORMAT read and write, errors as `FortranioError`; replayed against the gfortran fixtures under Node. Not published.
