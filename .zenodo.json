@@ -1,6 +1,7 @@
 {
   "title": "ricemath-fortranio",
   "upload_type": "software",
+  "version": "0.1.0",
   "creators": [{"name": "Rice, Kevin J.", "orcid": ""}],
   "license": "MIT OR Apache-2.0",
   "doi": "",
