@@ -39,10 +39,9 @@ def fix_ptr(s):
 
 def parse():
     text = SRC.read_text()
-    consts = re.findall(r"((?:///.*\n)+)pub const (RM_FORTRANIO_\w+): i32 = (\d+);", text)
+    consts = re.findall(r"((?:///[^\n]*\n)+)pub const (RM_FORTRANIO_\w+): i32 = (\d+);", text)
     funcs = []
-    pat = re.compile(r"((?:///.*\n)+)#\[unsafe\(no_mangle\)\]\npub unsafe extern \"C\" fn (rm_fortranio_\w+)\((.*?)\)( -> i32)? \{",
-                     re.S)
+    pat = re.compile(r"((?:///[^\n]*\n)+)#\[unsafe\(no_mangle\)\]\npub unsafe extern \"C\" fn (rm_fortranio_\w+)\(([^)]*)\)( -> i32)? \{")
     for doc, name, args, ret in pat.findall(text):
         params = []
         for a in re.split(r",\s*", args.strip().rstrip(",")):
