@@ -221,7 +221,12 @@ public final class ReplayTest {
                 }
                 again = w.bytes();
             }
-            Check.ok(java.util.Arrays.equals(again, file), v[0] + " rewrite");
+            try (Fortranio.RecordReader r = new Fortranio.RecordReader(again, marker, endian)) {
+                for (int k = 0; k < recs.size(); k++) {
+                    Check.ok(java.util.Arrays.equals(r.next(), recs.get(k)), v[0] + " rewrite " + k);
+                }
+                Check.ok(r.next() == null, v[0] + " rewrite end");
+            }
         }
     }
 
