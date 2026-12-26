@@ -57,7 +57,7 @@ final class Native {
         {"rm_fortranio_format_parse", "PJPP"},
         {"rm_fortranio_format_free", "P", "void"},
         {"rm_fortranio_format_read", "PPJPJP"},
-        {"rm_fortranio_format_write", "PPJPJPPP"},
+        {"rm_fortranio_format_write", "PPJPJPP"},
         {"rm_fortranio_list_read", "PJIPJPP"},
         {"rm_fortranio_list_write", "PJJPJPP"},
         {"rm_fortranio_records_new", "PJIIPP"},
@@ -212,6 +212,11 @@ final class Native {
 
     /** Runs a call with a growing buffer and returns the bytes it wrote. */
     static byte[] outBytes(Arena arena, OutCall c) {
+        return outBytes(arena, false, c);
+    }
+
+    /** Runs a call with a growing buffer; when {@code nul} is true the count includes a zero end byte. */
+    static byte[] outBytes(Arena arena, boolean nul, OutCall c) {
         long cap = 1024;
         for (int attempt = 0;; attempt++) {
             MemorySegment out = arena.allocate(cap);
@@ -219,17 +224,17 @@ final class Native {
             MemorySegment detail = arena.allocate(DETAIL_SIZE);
             int st = c.run(out, cap, needed, detail);
             long need = needed.get(JAVA_LONG, 0);
-            if (st == LENGTH_STATUS && attempt == 0 && need + 1 > cap) {
+            if (st == LENGTH_STATUS && attempt == 0 && need > cap) {
                 cap = need + 1;
                 continue;
             }
             check(st, detail);
-            return out.asSlice(0, need).toArray(JAVA_BYTE);
+            return out.asSlice(0, nul && need > 0 ? need - 1 : need).toArray(JAVA_BYTE);
         }
     }
 
     static String outText(Arena arena, OutCall c) {
-        return new String(outBytes(arena, c), StandardCharsets.UTF_8);
+        return new String(outBytes(arena, true, c), StandardCharsets.UTF_8);
     }
 
     /** Wraps a handle address so that it outlives the arena that received it. */
