@@ -4,9 +4,13 @@ package com.ricemath.fortranio;
 public final class FortranioException extends RuntimeException {
     private static final long serialVersionUID = 1L;
 
+    /** The error kind. */
     private final ErrorKind kind;
+    /** The byte offset in the input. */
     private final long position;
+    /** The name of the argument at fault. */
     private final String arg;
+    /** The explanation. */
     private final String reason;
 
     /**
