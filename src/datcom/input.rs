@@ -243,6 +243,7 @@ impl DatcomDeck {
                     rest = &after[n..];
                     continue;
                 }
+                let t0 = t;
                 let t = t.trim_end();
                 let (kw, arg) = match t.split_once(' ') {
                     Some((k, a)) => (k, a.trim_start().to_string()),
@@ -257,7 +258,7 @@ impl DatcomDeck {
                     deck.cases.push(core::mem::take(&mut case));
                 } else {
                     let arg = if kw == "CASEID" {
-                        line.trim_start().get(7..).unwrap_or("").trim_end().to_string()
+                        t0.get(7..).unwrap_or("").trim_end().to_string()
                     } else {
                         arg
                     };

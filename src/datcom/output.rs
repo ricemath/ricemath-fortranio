@@ -1,0 +1,576 @@
+//! The DATCOM output text: pages, flight conditions and tables.
+//!
+//! Column 1 of each line is the carriage control of the printer: `1` starts a page. A cell is placed in the column
+//! whose heading is nearest to the middle of the text of the cell. See `spec/datcom.md`.
+
+use crate::value::{Error, ErrorKind};
+use alloc::format;
+use alloc::string::{String, ToString};
+use alloc::vec::Vec;
+
+/// One cell of a table.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Cell {
+    /// A number.
+    Num(f64),
+    /// `NDM`: no DATCOM method exists.
+    Ndm,
+    /// `NA`: not applicable.
+    Na,
+    /// Asterisks: the number does not fit in the field.
+    Stars,
+    /// Nothing is printed: there is no value.
+    Blank,
+    /// Nothing is printed in a derivative column after a printed value: the derivative is the one above. The
+    /// derivative columns are `CLA`, `CMA`, `CYB`, `CNB`, `CLB`, and each name that starts with `CL`, `CM`, `CN`,
+    /// `CY` and ends with `A`, `B`, `P`, `Q`, `R` or `D` and has 3 or 4 letters.
+    Same,
+    /// A word that is not a number (a table of labels, for example `TURB`).
+    Text(String),
+}
+
+/// The flight condition and the reference dimensions of a page.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Condition {
+    /// Mach number, altitude, velocity, pressure, temperature, Reynolds number, reference area, longitudinal and
+    /// lateral reference length, moment center horizontal and vertical (11 cells).
+    pub cells: Vec<Cell>,
+    /// The names of the 11 cells.
+    pub names: Vec<String>,
+    /// The units of the line below the heading (10 words: the Mach number has none).
+    pub units: Vec<String>,
+}
+
+/// A table with column names.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Table {
+    /// The column names, as they are printed (a name can repeat).
+    pub names: Vec<String>,
+    /// The rows; each has one cell for each name.
+    pub rows: Vec<Vec<Cell>>,
+    /// The line of the heading (1 for the first line of the text).
+    pub line: usize,
+    /// The last line of the table.
+    pub last_line: usize,
+}
+
+/// A row with a label and values: `TIME (SEC)   1.0   2.0`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Series {
+    /// The label.
+    pub label: String,
+    /// The values.
+    pub cells: Vec<Cell>,
+    /// The line.
+    pub line: usize,
+}
+
+/// A page of the output that has the program title.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Page {
+    /// The first line of the page.
+    pub line: usize,
+    /// The line below the program title, for example `CHARACTERISTICS AT ANGLE OF ATTACK AND IN SIDESLIP`.
+    pub kind: String,
+    /// The configuration line.
+    pub config: String,
+    /// The case title; empty when the page has none.
+    pub title: String,
+    /// The flight condition; none for a page without one.
+    pub condition: Option<Condition>,
+    /// The tables.
+    pub tables: Vec<Table>,
+    /// The rows with labels.
+    pub series: Vec<Series>,
+}
+
+/// A page that the reader does not know (a dump, the echo of the cards, the list of errors).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnknownPage {
+    /// The first line.
+    pub first_line: usize,
+    /// The last line.
+    pub last_line: usize,
+    /// The first line with text, without blanks at the ends.
+    pub head: String,
+}
+
+/// The tables of a DATCOM output text.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct DatcomOutput {
+    /// The known pages in order.
+    pub pages: Vec<Page>,
+    /// The other pages in order.
+    pub unknown: Vec<UnknownPage>,
+}
+
+fn is_numeric_text(t: &str) -> bool {
+    let b = t.as_bytes();
+    !b.is_empty()
+        && b.iter().all(|c| c.is_ascii_digit() || matches!(c, b'+' | b'-' | b'.' | b'E' | b'e' | b'D' | b'd'))
+        && b.iter().any(u8::is_ascii_digit)
+}
+
+fn cell_of(t: &str) -> Option<Cell> {
+    if t == "NDM" {
+        return Some(Cell::Ndm);
+    }
+    if t == "NA" {
+        return Some(Cell::Na);
+    }
+    if t.bytes().all(|c| c == b'*') && !t.is_empty() {
+        return Some(Cell::Stars);
+    }
+    if is_numeric_text(t) {
+        return t.replace(['D', 'd'], "E").parse::<f64>().ok().filter(|v| v.is_finite()).map(Cell::Num);
+    }
+    None
+}
+
+/// Byte ranges of the words (separated by blanks) of a line from a byte offset.
+fn words(line: &str, from: usize) -> Vec<(usize, usize)> {
+    let b = line.as_bytes();
+    let mut out = Vec::new();
+    let mut i = from;
+    while i < b.len() {
+        if b[i] == b' ' || b[i] == b'\t' {
+            i += 1;
+            continue;
+        }
+        let s = i;
+        while i < b.len() && b[i] != b' ' && b[i] != b'\t' {
+            i += 1;
+        }
+        out.push((s, i));
+    }
+    out
+}
+
+/// Segments separated by two blanks or more, with their byte ranges.
+fn segments(line: &str, from: usize) -> Vec<(usize, usize)> {
+    let b = line.as_bytes();
+    let mut out: Vec<(usize, usize)> = Vec::new();
+    for (s, e) in words(line, from) {
+        match out.last_mut() {
+            Some(last) if s - last.1 < 2 && b[last.1..s].iter().all(|&c| c == b' ') => last.1 = e,
+            _ => out.push((s, e)),
+        }
+    }
+    out
+}
+
+fn center(r: (usize, usize)) -> usize {
+    r.0 + r.1
+}
+
+fn nearest(centers: &[usize], c: usize) -> usize {
+    let mut best = 0;
+    let mut d = usize::MAX;
+    for (i, &x) in centers.iter().enumerate() {
+        let dd = x.abs_diff(c);
+        if dd < d {
+            d = dd;
+            best = i;
+        }
+    }
+    best
+}
+
+fn is_derivative(name: &str) -> bool {
+    let b = name.as_bytes();
+    (3..=4).contains(&b.len())
+        && b.iter().all(u8::is_ascii_uppercase)
+        && matches!(b[0], b'C')
+        && matches!(b[1], b'L' | b'M' | b'N' | b'Y')
+        && matches!(b[b.len() - 1], b'A' | b'B' | b'P' | b'Q' | b'R' | b'D')
+}
+
+fn place(names: &[(usize, usize)], line: &str, from: usize) -> Option<Vec<Cell>> {
+    let centers: Vec<usize> = names.iter().map(|&r| center(r)).collect();
+    let mut cells = alloc::vec![Cell::Blank; names.len()];
+    let mut used = alloc::vec![false; names.len()];
+    for r in words(line, from) {
+        let c = cell_of(&line[r.0..r.1])?;
+        let k = nearest(&centers, center(r));
+        if used[k] {
+            return None;
+        }
+        used[k] = true;
+        cells[k] = c;
+    }
+    Some(cells)
+}
+
+fn is_row(line: &str) -> bool {
+    line.as_bytes().first() == Some(&b' ') && {
+        let w = words(line, 0);
+        !w.is_empty() && w.iter().all(|&(s, e)| cell_of(&line[s..e]).is_some())
+    }
+}
+
+fn parse_condition(lines: &[&str], at: usize) -> Option<Condition> {
+    // `at` is the index of the line with FLIGHT CONDITIONS
+    let mach_head = lines.get(at + 1)?;
+    let mach_pos = mach_head.find("MACH")?;
+    let mach_c = 2 * mach_pos + 4;
+    let units_i = (at + 1..(at + 6).min(lines.len())).find(|&i| lines[i].contains("FT/SEC") || lines[i].contains("M/SEC"))?;
+    let units: Vec<(usize, usize)> = segments(lines[units_i], 0);
+    let value_line = lines.get(units_i + 1)?;
+    if value_line.as_bytes().first() != Some(&b'0') {
+        return None;
+    }
+    let mut centers = alloc::vec![mach_c];
+    centers.extend(units.iter().map(|&r| center(r)));
+    let mut cells = alloc::vec![Cell::Blank; centers.len()];
+    for r in words(value_line, 1) {
+        let c = cell_of(&value_line[r.0..r.1])?;
+        let k = nearest(&centers, center(r));
+        if cells[k] != Cell::Blank {
+            return None;
+        }
+        cells[k] = c;
+    }
+    let names = ["MACH", "ALTITUDE", "VELOCITY", "PRESSURE", "TEMPERATURE", "REYNOLDS", "REF AREA", "REF LONG", "REF LAT", "XCG", "ZCG"];
+    Some(Condition {
+        names: names.iter().take(cells.len()).map(ToString::to_string).collect(),
+        cells,
+        units: units.iter().map(|&(s, e)| lines[units_i][s..e].to_string()).collect(),
+    })
+}
+
+fn parse_page(first: usize, lines: &[&str]) -> Option<Page> {
+    let mut titles: Vec<String> = Vec::new();
+    let mut i = 1;
+    while i < lines.len() && titles.len() < 3 {
+        let l = lines[i];
+        if l.trim().is_empty() || l.contains("FLIGHT CONDITIONS") || l.as_bytes().first() == Some(&b'0') {
+            break;
+        }
+        titles.push(l.trim().to_string());
+        i += 1;
+    }
+    let mut page = Page {
+        line: first,
+        kind: titles.first().cloned().unwrap_or_default(),
+        config: titles.get(1).cloned().unwrap_or_default(),
+        title: titles.get(2).cloned().unwrap_or_default(),
+        condition: None,
+        tables: Vec::new(),
+        series: Vec::new(),
+    };
+    if let Some(at) = lines.iter().position(|l| l.contains("FLIGHT CONDITIONS")) {
+        page.condition = Some(parse_condition(lines, at)?);
+    }
+    let mut k = 1;
+    while k < lines.len() {
+        let l = lines[k];
+        if l.as_bytes().first() == Some(&b'0') && !l.contains("FLIGHT") {
+            let head = segments(l, 1);
+            if head.len() >= 2 && head.iter().all(|&(s, e)| cell_of(&l[s..e]).is_none()) && head.iter().all(|&(s, e)| l[s..e].bytes().any(|c| c.is_ascii_alphabetic())) {
+                let mut j = k + 1;
+                while j < lines.len() && lines[j].trim().is_empty() || (j < lines.len() && lines[j].trim() == "0") {
+                    j += 1;
+                }
+                let mut rows = Vec::new();
+                let mut last = k + 1;
+                while j < lines.len() && is_row(lines[j]) {
+                    if let Some(c) = place(&head, lines[j], 0) {
+                        rows.push(c);
+                    } else {
+                        return None;
+                    }
+                    last = j + 1;
+                    j += 1;
+                }
+                if !rows.is_empty() {
+                    let names: Vec<String> = head.iter().map(|&(s, e)| l[s..e].to_string()).collect();
+                    mark_same(&names, &mut rows);
+                    page.tables.push(Table { names, rows, line: first + k, last_line: first + last - 1 });
+                    k = j;
+                    continue;
+                }
+            }
+            // a row with a label
+            let seg = segments(l, 1);
+            if seg.len() >= 2 {
+                let label = l[seg[0].0..seg[0].1].to_string();
+                let cells: Vec<Cell> = seg[1..]
+                    .iter()
+                    .map(|&(s, e)| cell_of(&l[s..e]).unwrap_or_else(|| Cell::Text(l[s..e].to_string())))
+                    .collect();
+                if cell_of(&label).is_none() && cells.iter().any(|c| !matches!(c, Cell::Text(_))) || cells.iter().all(|c| matches!(c, Cell::Text(t) if t.len() < 8)) && label.len() > 3 {
+                    page.series.push(Series { label, cells, line: first + k });
+                }
+            }
+        }
+        k += 1;
+    }
+    Some(page)
+}
+
+fn mark_same(names: &[String], rows: &mut [Vec<Cell>]) {
+    for (c, n) in names.iter().enumerate() {
+        if !is_derivative(n) {
+            continue;
+        }
+        let mut seen = false;
+        for r in rows.iter_mut() {
+            if r[c] == Cell::Blank {
+                if seen {
+                    r[c] = Cell::Same;
+                }
+            } else {
+                seen = true;
+            }
+        }
+    }
+}
+
+impl DatcomOutput {
+    /// Reads the output text. A line with `1` in column 1 starts a page. A page with the program title line
+    /// (`AUTOMATED STABILITY AND CONTROL METHODS`) is read: the three title lines, the flight condition line and
+    /// the tables; each other page that has text goes to [`DatcomOutput::unknown`] with its line numbers.
+    /// A page that has the title line and that cannot be placed in columns also goes to `unknown`.
+    ///
+    /// # Errors
+    /// The text has more than 2 million lines (position: the byte offset where this is seen).
+    ///
+    /// # Limits
+    /// Columns count bytes. A heading is a run of words with at most one blank between them; a table ends at the
+    /// first line that is not a row of numbers, `NDM`, `NA` or asterisks. Two cells in the same column of one line
+    /// make the page unknown.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_fortranio::datcom::DatcomOutput;
+    /// let o = DatcomOutput::parse("1   AUTOMATED STABILITY AND CONTROL METHODS\n  X\n  Y\n  Z\n0 ALPHA     CD\n0\n    1.0    0.5\n    NDM    0.5\n").unwrap();
+    /// assert_eq!(o.pages[0].tables[0].rows.len(), 2);
+    /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/datcom.md#datcom-functions
+    /// ```
+    /// <!-- bibliography:end -->
+    pub fn parse(text: &str) -> Result<DatcomOutput, Error> {
+        let all: Vec<&str> = text.lines().collect();
+        if all.len() > 2_000_000 {
+            return Err(Error::new(ErrorKind::Limit, text.len(), "more than 2 million lines"));
+        }
+        let mut out = DatcomOutput::default();
+        let mut start = 0;
+        for i in 0..=all.len() {
+            let boundary = i == all.len() || all[i].as_bytes().first() == Some(&b'1');
+            if boundary && i > start {
+                let page = &all[start..i];
+                if page.iter().any(|l| l.get(1..).is_some_and(|r| !r.trim().is_empty())) {
+                    let known = page.first().is_some_and(|l| l.contains("AUTOMATED STABILITY AND CONTROL METHODS"));
+                    match if known { parse_page(start + 1, page) } else { None } {
+                        Some(p) => out.pages.push(p),
+                        None => {
+                            let head = page.iter().find_map(|l| l.get(1..).filter(|r| !r.trim().is_empty())).unwrap_or("");
+                            out.unknown.push(UnknownPage { first_line: start + 1, last_line: i, head: head.trim().to_string() });
+                        }
+                    }
+                }
+            }
+            if boundary {
+                start = i;
+            }
+        }
+        Ok(out)
+    }
+
+    /// The case titles in order of first appearance, without repeats of the same title.
+    ///
+    /// # Errors
+    /// None.
+    ///
+    /// # Limits
+    /// A title is the third line of the page head.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_fortranio::datcom::DatcomOutput;
+    /// assert!(DatcomOutput::parse("").unwrap().case_titles().is_empty());
+    /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/datcom.md#datcom-functions
+    /// ```
+    /// <!-- bibliography:end -->
+    #[must_use]
+    pub fn case_titles(&self) -> Vec<String> {
+        let mut v: Vec<String> = Vec::new();
+        for p in &self.pages {
+            if !p.title.is_empty() && !v.contains(&p.title) {
+                v.push(p.title.clone());
+            }
+        }
+        v
+    }
+
+    /// The tables as CSV: for each table a heading line `title,config,mach,<names>` and a line for each row. A
+    /// number is written with `{}`; `NDM`, `NA`, `****` are written as words, a blank cell as nothing and a cell
+    /// that is the same as above as `SAME`. A table is followed by an empty line.
+    ///
+    /// # Errors
+    /// None.
+    ///
+    /// # Limits
+    /// A comma or a quote in a title is quoted.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_fortranio::datcom::DatcomOutput;
+    /// assert_eq!(DatcomOutput::parse("").unwrap().to_csv(), "");
+    /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/datcom.md#datcom-functions
+    /// ```
+    /// <!-- bibliography:end -->
+    #[must_use]
+    pub fn to_csv(&self) -> String {
+        let mut o = String::new();
+        for p in &self.pages {
+            let mach = p.condition.as_ref().map_or(String::new(), |c| cell_csv(&c.cells[0]));
+            for t in &p.tables {
+                o.push_str(&format!("{},{},mach,{}\n", csv(&p.title), csv(&p.config), t.names.iter().map(|n| csv(n)).collect::<Vec<_>>().join(",")));
+                for r in &t.rows {
+                    o.push_str(&format!("{},{},{},{}\n", csv(&p.title), csv(&p.config), mach, r.iter().map(cell_csv).collect::<Vec<_>>().join(",")));
+                }
+                o.push('\n');
+            }
+        }
+        o
+    }
+
+    /// The pages as JSON: `{"pages":[{"line":..,"kind":..,"config":..,"title":..,"condition":{..}|null,"tables":[..],
+    /// "series":[..]}],"unknown":[{"first_line":..,"last_line":..,"head":..}]}`. A number is a JSON number; the other
+    /// cells are the strings `"NDM"`, `"NA"`, `"STARS"`, `"BLANK"`, `"SAME"`, and text cells are `{"text":".."}`.
+    ///
+    /// # Errors
+    /// None.
+    ///
+    /// # Limits
+    /// A number is written with `{}` of `f64` (shortest text that reads back the same).
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_fortranio::datcom::DatcomOutput;
+    /// assert_eq!(DatcomOutput::parse("").unwrap().to_json(), "{\"pages\":[],\"unknown\":[]}");
+    /// ```
+    ///
+    /// # References
+    /// <!-- bibliography:begin -->
+    /// ```text
+    /// Kind: definition.
+    /// Method: docs/methods/datcom.md#datcom-functions
+    /// ```
+    /// <!-- bibliography:end -->
+    #[must_use]
+    pub fn to_json(&self) -> String {
+        let mut o = String::from("{\"pages\":[");
+        for (i, p) in self.pages.iter().enumerate() {
+            if i > 0 {
+                o.push(',');
+            }
+            o.push_str(&format!("{{\"line\":{},\"kind\":{},\"config\":{},\"title\":{},\"condition\":", p.line, js(&p.kind), js(&p.config), js(&p.title)));
+            match &p.condition {
+                None => o.push_str("null"),
+                Some(c) => {
+                    o.push('{');
+                    for (k, (n, v)) in c.names.iter().zip(&c.cells).enumerate() {
+                        if k > 0 {
+                            o.push(',');
+                        }
+                        o.push_str(&format!("{}:{}", js(n), cell_json(v)));
+                    }
+                    o.push_str(&format!(",\"units\":[{}]}}", c.units.iter().map(|u| js(u)).collect::<Vec<_>>().join(",")));
+                }
+            }
+            o.push_str(",\"tables\":[");
+            for (j, t) in p.tables.iter().enumerate() {
+                if j > 0 {
+                    o.push(',');
+                }
+                o.push_str(&format!("{{\"line\":{},\"names\":[{}],\"rows\":[", t.line, t.names.iter().map(|n| js(n)).collect::<Vec<_>>().join(",")));
+                let rows: Vec<String> = t.rows.iter().map(|r| format!("[{}]", r.iter().map(cell_json).collect::<Vec<_>>().join(","))).collect();
+                o.push_str(&rows.join(","));
+                o.push_str("]}");
+            }
+            o.push_str("],\"series\":[");
+            let s: Vec<String> = p
+                .series
+                .iter()
+                .map(|s| format!("{{\"label\":{},\"cells\":[{}]}}", js(&s.label), s.cells.iter().map(cell_json).collect::<Vec<_>>().join(",")))
+                .collect();
+            o.push_str(&s.join(","));
+            o.push_str("]}");
+        }
+        o.push_str("],\"unknown\":[");
+        let u: Vec<String> = self
+            .unknown
+            .iter()
+            .map(|u| format!("{{\"first_line\":{},\"last_line\":{},\"head\":{}}}", u.first_line, u.last_line, js(&u.head)))
+            .collect();
+        o.push_str(&u.join(","));
+        o.push_str("]}");
+        o
+    }
+}
+
+fn csv(s: &str) -> String {
+    if s.contains([',', '"']) {
+        format!("\"{}\"", s.replace('"', "\"\""))
+    } else {
+        s.to_string()
+    }
+}
+
+fn cell_csv(c: &Cell) -> String {
+    match c {
+        Cell::Num(v) => format!("{v}"),
+        Cell::Ndm => "NDM".to_string(),
+        Cell::Na => "NA".to_string(),
+        Cell::Stars => "****".to_string(),
+        Cell::Blank => String::new(),
+        Cell::Same => "SAME".to_string(),
+        Cell::Text(t) => csv(t),
+    }
+}
+
+fn cell_json(c: &Cell) -> String {
+    match c {
+        Cell::Num(v) => format!("{v}"),
+        Cell::Ndm => "\"NDM\"".to_string(),
+        Cell::Na => "\"NA\"".to_string(),
+        Cell::Stars => "\"STARS\"".to_string(),
+        Cell::Blank => "\"BLANK\"".to_string(),
+        Cell::Same => "\"SAME\"".to_string(),
+        Cell::Text(t) => format!("{{\"text\":{}}}", js(t)),
+    }
+}
+
+fn js(s: &str) -> String {
+    let mut o = String::from("\"");
+    for ch in s.chars() {
+        match ch {
+            '"' => o.push_str("\\\""),
+            '\\' => o.push_str("\\\\"),
+            c if (c as u32) < 0x20 => o.push_str(&format!("\\u{:04x}", c as u32)),
+            c => o.push(c),
+        }
+    }
+    o.push('"');
+    o
+}
