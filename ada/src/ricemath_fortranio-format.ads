@@ -7,14 +7,14 @@ package Ricemath_Fortranio.Format is
    --  FORMAT is stored as a flat list of items. A group starts with an item of kind Group (or Unlimited) and
    --  ends with an item of kind Group_End; Span of the first is the index of the second.
    type Item_Kind is
-     (Int, Real, G0, Logical, Char, Text, X, T, TL, TR, Slash, Colon, Sign, Scale, Blank, Decimal, Round,
+     (Int, Float_Item, G0, Logical, Char, Text, X, T, TL, TR, Slash, Colon, Sign, Scale, Blank, Decimal, Round,
       Group, Unlimited, Group_End);
 
    type Item is record
       Kind   : Item_Kind := Slash;
       Repeat : Natural := 1;
       Letter : Character := ' ';
-      --  Int: I B O Z; Real: F E D G; Sign: A (S), P (SP), S (SS); Blank: N Z; Decimal: C P; Round: U D Z N C P
+      --  Int: I B O Z; Float_Item: F E D G; Sign: A (S), P (SP), S (SS); Blank: N Z; Decimal: C P; Round: U D Z N C P
       Mode   : Character := ' ';   --  Real: N (EN), S (ES), X (EX) or a blank
       W      : Integer := -1;      --  width; count of X, T, TL, TR; value of the scale factor; -1: none
       D      : Integer := -1;
@@ -35,7 +35,7 @@ package Ricemath_Fortranio.Format is
    type Value is record
       Kind  : Value_Kind := Int4;
       Int   : Long_Long_Integer := 0;
-      Real  : Ricemath_Fortranio.Real := 0.0;
+      Num   : Ricemath_Fortranio.Real := 0.0;
       Bits  : Interfaces.Unsigned_64 := 0;   --  the bits of the number, for B, O and Z
       Flag  : Boolean := False;
       Chars : Ada.Strings.Unbounded.Unbounded_String;

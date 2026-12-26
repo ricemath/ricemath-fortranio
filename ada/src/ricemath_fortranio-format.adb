@@ -12,21 +12,22 @@ package body Ricemath_Fortranio.Format is
    use Tables;
 
    NUL : constant Character := ASCII.NUL;
+   Text_Kind : constant Item_Kind := Text;
 
    function Int4_Value (V : Integer_32) return Value is
      (Kind => Int4, Int => Long_Long_Integer (V), Bits => Unsigned_64 (Unsigned_32'Mod (V)), others => <>);
    function Int8_Value (V : Long_Long_Integer) return Value is
      (Kind => Int8, Int => V, Bits => Unsigned_64'Mod (V), others => <>);
    function Real4_Value (Bits : Unsigned_32) return Value is
-     (Kind => Real4, Real => Number.From_Single_Bits (Bits), Bits => Unsigned_64 (Bits), others => <>);
+     (Kind => Real4, Num => Number.From_Single_Bits (Bits), Bits => Unsigned_64 (Bits), others => <>);
    function Real8_Value (X : Real) return Value is
-     (Kind => Real8, Real => X, Bits => Number.To_Bits (X), others => <>);
+     (Kind => Real8, Num => X, Bits => Number.To_Bits (X), others => <>);
    function Logical_Value (B : Boolean) return Value is (Kind => Logical, Flag => B, others => <>);
    function Text_Value (S : String) return Value is (Kind => Text, Chars => To_Unbounded_String (S), others => <>);
 
    function Trim (N : Integer) return String is (Ada.Strings.Fixed.Trim (Integer'Image (N), Ada.Strings.Both));
 
-   function Is_Data (K : Item_Kind) return Boolean is (K in Int | Real | G0 | Logical | Char);
+   function Is_Data (K : Item_Kind) return Boolean is (K in Int | Float_Item | G0 | Logical | Char);
 
    ---------------------------------------------------------------------------------------------------------------
    --  Parser
@@ -122,7 +123,7 @@ package body Ricemath_Fortranio.Format is
                Pos := Pos + 1;
             end if;
          end loop;
-         return (Kind => Format.Text, Text => Out_T, others => <>);
+         return (Kind => Text_Kind, Text => Out_T, others => <>);
       end Text_Item;
 
       function Hollerith (N : Natural) return Item is
@@ -133,7 +134,7 @@ package body Ricemath_Fortranio.Format is
             Bad ("the H text is shorter than its count", Start);
          end if;
          Pos := Pos + N;
-         return (Kind => Format.Text,
+         return (Kind => Text_Kind,
                  Text => To_Unbounded_String (Text (Text'First + Pos - N .. Text'First + Pos - 1)), others => <>);
       end Hollerith;
 
@@ -157,7 +158,7 @@ package body Ricemath_Fortranio.Format is
                end if;
                return It;
             when 'F' =>
-               It := (Kind => Real, Letter => 'F', W => Number ("width"), others => <>);
+               It := (Kind => Float_Item, Letter => 'F', W => Number ("width"), others => <>);
                It.D := Dot_Number ("digits after the point");
                return It;
             when 'D' | 'E' | 'G' =>
@@ -165,7 +166,7 @@ package body Ricemath_Fortranio.Format is
                   Pos := Pos + 1;
                   return (Kind => Decimal, Letter => Ada.Characters.Handling.To_Upper (Raw (Pos - 1)), others => <>);
                end if;
-               It := (Kind => Real, Letter => C, others => <>);
+               It := (Kind => Float_Item, Letter => C, others => <>);
                if C = 'E' and then not At_End and then Peek in 'N' | 'S' | 'X' then
                   It.Mode := Peek;
                   Pos := Pos + 1;
@@ -235,13 +236,13 @@ package body Ricemath_Fortranio.Format is
             Errors.Fail (Limit, Arg, "more than 8 nested groups", Pos);
          end if;
          Pos := Pos + 1;
-         Items.Append ((Kind => Kind, Repeat => Repeat, others => <>));
+         Items.Append (Item'(Kind => Kind, Repeat => Repeat, others => <>));
          Index := Items.Last_Index;
          Parse_List (Depth);
          if not Eat (')') then
             Bad ("missing ')' to close the group", Start);
          end if;
-         Items.Append ((Kind => Group_End, others => <>));
+         Items.Append (Item'(Kind => Group_End, others => <>));
          Items.Replace_Element (Index, (Items (Index) with delta Span => Items.Last_Index));
       end Open_Group;
 
@@ -272,7 +273,7 @@ package body Ricemath_Fortranio.Format is
             if not Eat ('P') then
                Bad ("missing 'P' after the signed number", Pos);
             end if;
-            Items.Append ((Kind => Scale, W => (if C = '-' then -N else N), others => <>));
+            Items.Append (Item'(Kind => Scale, W => (if C = '-' then -N else N), others => <>));
             return Scale;
          elsif C in '0' .. '9' then
             N := Number ("repeat count");
@@ -280,15 +281,15 @@ package body Ricemath_Fortranio.Format is
             case C is
                when 'X' =>
                   Pos := Pos + 1;
-                  Items.Append ((Kind => X, W => N, others => <>));
+                  Items.Append (Item'(Kind => X, W => N, others => <>));
                   return X;
                when 'P' =>
                   Pos := Pos + 1;
-                  Items.Append ((Kind => Scale, W => N, others => <>));
+                  Items.Append (Item'(Kind => Scale, W => N, others => <>));
                   return Scale;
                when 'H' =>
                   Items.Append (Hollerith (N));
-                  return Text;
+                  return Text_Kind;
                when others =>
                   null;
             end case;
@@ -301,7 +302,7 @@ package body Ricemath_Fortranio.Format is
                   return Group;
                when '/' =>
                   Pos := Pos + 1;
-                  Items.Append ((Kind => Slash, Repeat => N, others => <>));
+                  Items.Append (Item'(Kind => Slash, Repeat => N, others => <>));
                   return Slash;
                when 'I' | 'B' | 'O' | 'Z' | 'F' | 'E' | 'D' | 'G' | 'L' | 'A' =>
                   It := Descriptor;
@@ -322,14 +323,14 @@ package body Ricemath_Fortranio.Format is
             when ''' | '"' =>
                Skip;
                Items.Append (Text_Item (Raw (Pos)));
-               return Text;
+               return Text_Kind;
             when '/' =>
                Pos := Pos + 1;
-               Items.Append ((Kind => Slash, others => <>));
+               Items.Append (Item'(Kind => Slash, others => <>));
                return Slash;
             when ':' =>
                Pos := Pos + 1;
-               Items.Append ((Kind => Colon, others => <>));
+               Items.Append (Item'(Kind => Colon, others => <>));
                return Colon;
             when others =>
                It := Descriptor;
@@ -389,7 +390,7 @@ package body Ricemath_Fortranio.Format is
          return Rep &
            (case It.Kind is
                when Int      => It.Letter & Trim (It.W) & Opt (".", It.M),
-               when Real     =>
+               when Float_Item     =>
                  (if It.Mode /= ' ' then "E" & It.Mode else String'(1 => It.Letter)) & Trim (It.W) & "."
                  & Trim (It.D) & Opt ("E", It.E),
                when G0       => "G0" & Opt (".", It.D),
@@ -468,10 +469,10 @@ package body Ricemath_Fortranio.Format is
       Errors.Fail (Kind, "values", Reason);
    end Fail;
 
-   function Stars (W : Natural) return String is (1 .. W => '*');
+   function Stars (W : Natural) return String is [1 .. W => '*'];
 
    function Right (S : String; W : Natural) return String is
-     (if S'Length >= W then S else (1 .. W - S'Length => ' ') & S);
+     (if S'Length >= W then S else [1 .. W - S'Length => ' '] & S);
 
    function Digits_Str (D : String) return String is (D);
 
@@ -628,7 +629,7 @@ package body Ricemath_Fortranio.Format is
    begin
       Spend (S, Text'Length + 1);
       if S.Pos > Length (S.Rec) then
-         Append (S.Rec, String'(1 .. S.Pos - Length (S.Rec) => ' '));
+         Append (S.Rec, String'[1 .. S.Pos - Length (S.Rec) => ' ']);
       end if;
       Overwrite (S.Rec, S.Pos + 1, Text);
       S.Pos := S.Pos + Text'Length;
@@ -650,7 +651,7 @@ package body Ricemath_Fortranio.Format is
    function Point (S : State) return String is (if S.Comma then "," else ".");
 
    function Pad_Min (D : String; M : Integer) return String is
-     (if M > D'Length then (1 .. M - D'Length => '0') & D else D);
+     (if M > D'Length then [1 .. M - D'Length => '0'] & D else D);
 
    function Fmt_Int (S : State; Neg : Boolean; Mag : Unsigned_64; W : Natural; M : Integer) return String is
       Dg : constant String := (if Mag = 0 and then M = 0 then "" else Pad_Min (Format_U (Mag, 10), M));
@@ -658,7 +659,7 @@ package body Ricemath_Fortranio.Format is
       if M > 0 and then W > 0 and then M > W then
          Fail (BadFormat, "minimum digits larger than the width");
       end if;
-      return (if Dg'Length = 0 then (1 .. Natural'Max (W, 1) => ' ') else Fit (Sign_Str (S, Neg) & Dg, W));
+      return (if Dg'Length = 0 then [1 .. Natural'Max (W, 1) => ' '] else Fit (Sign_Str (S, Neg) & Dg, W));
    end Fmt_Int;
 
    function Fmt_Radix (Bits : Unsigned_64; Radix : Positive; W : Natural; M : Integer) return String is
@@ -695,7 +696,7 @@ package body Ricemath_Fortranio.Format is
          end if;
          declare
             N0    : constant String := Round_Int (To_String (Ds), Keep, Neg, S.Mode);
-            N     : constant String := (if N0'Length < D then (1 .. D - N0'Length => '0') & N0 else N0);
+            N     : constant String := (if N0'Length < D then [1 .. D - N0'Length => '0'] & N0 else N0);
             Split : constant Natural := N'Length - D;
             Lead  : Natural := 0;
          begin
@@ -762,7 +763,7 @@ package body Ricemath_Fortranio.Format is
       declare
          Ndu : constant Natural := Natural (Nd);
          N   : Unbounded_String :=
-           To_Unbounded_String (if Zero then String'(1 .. Ndu => '0') else Round_Int (To_String (Ds), Nd, Neg, S.Mode));
+           To_Unbounded_String (if Zero then String'[1 .. Ndu => '0'] else Round_Int (To_String (Ds), Nd, Neg, S.Mode));
       begin
          if Length (N) > Ndu then
             Head (N, Ndu);
@@ -773,7 +774,7 @@ package body Ricemath_Fortranio.Format is
                begin
                   Intd := Sci - (Sci - (Sci mod 3)) + 0;
                   Intd := Sci mod 3 + 1;
-                  N := To_Unbounded_String (String'(1 .. Natural (Di + Intd) => '0'));
+                  N := To_Unbounded_String (String'[1 .. Natural (Di + Intd) => '0']);
                   Replace_Element (N, 1, '1');
                end;
             end if;
@@ -811,7 +812,7 @@ package body Ricemath_Fortranio.Format is
                      return Sign & Digs (1 .. Natural (Intd)) & Point (S) & Digs (Natural (Intd) + 1 .. Digs'Last)
                        & To_String (Es);
                   end if;
-                  return Sign & (if Lead then "0" else "") & Point (S) & String'(1 .. Natural (-Intd) => '0')
+                  return Sign & (if Lead then "0" else "") & Point (S) & String'[1 .. Natural (-Intd) => '0']
                     & Digs & To_String (Es);
                end Build;
             begin
@@ -864,7 +865,7 @@ package body Ricemath_Fortranio.Format is
             declare
                F : constant String := Fmt_F (S, X, W - Tail, Dd, 0, False);
             begin
-               return (if F (F'First) = '*' then Stars (W) else F & String'(1 .. Tail => ' '));
+               return (if F (F'First) = '*' then Stars (W) else F & String'[1 .. Tail => ' ']);
             end;
          end;
       end if;
@@ -896,31 +897,31 @@ package body Ricemath_Fortranio.Format is
          Put (S, Fmt_Int (S, V.Int < 0, Mag, It.W, It.M));
       elsif It.Kind = Int and then It.Letter /= 'I' and then (Is_Int or else Is_Rl) then
          Put (S, Fmt_Radix (V.Bits, (case It.Letter is when 'B' => 2, when 'O' => 8, when others => 16), It.W, It.M));
-      elsif It.Kind = Real and then Is_Rl then
+      elsif It.Kind = Float_Item and then Is_Rl then
          if It.Letter = 'F' then
-            Put (S, Fmt_F (S, V.Real, It.W, It.D, S.Scale, False));
+            Put (S, Fmt_F (S, V.Num, It.W, It.D, S.Scale, False));
          elsif It.Letter = 'G' then
-            Put (S, Fmt_G (S, V.Real, It.W, It.D, It.E, 'E'));
+            Put (S, Fmt_G (S, V.Num, It.W, It.D, It.E, 'E'));
          elsif It.Mode in 'N' | 'S' then
-            Put (S, Exp_Or_Special (S, V.Real, It.Mode, 'E', It.W, It.D, It.E));
+            Put (S, Exp_Or_Special (S, V.Num, It.Mode, 'E', It.W, It.D, It.E));
          elsif It.Mode = ' ' then
-            Put (S, Exp_Or_Special (S, V.Real, 'E', It.Letter, It.W, It.D, It.E));
+            Put (S, Exp_Or_Special (S, V.Num, 'E', It.Letter, It.W, It.D, It.E));
          else
             Fail (Unsupported, "this edit descriptor is not written");
          end if;
       elsif It.Kind = G0 and then Is_Rl then
-         Put (S, Fmt_G (S, V.Real, 0, (if It.D >= 0 then It.D elsif V.Kind = Real4 then 9 else 17), -1, 'E'));
+         Put (S, Fmt_G (S, V.Num, 0, (if It.D >= 0 then It.D elsif V.Kind = Real4 then 9 else 17), -1, 'E'));
       elsif It.Kind = Logical and then V.Kind = Logical then
          Put (S, Fmt_L (V.Flag, It.W));
       elsif It.Kind = Logical and then (Is_Int or else Is_Rl) then
          Put (S, Fmt_L (Nonzero, It.W));
       elsif It.Kind = Char and then V.Kind = Text then
          Put (S, Fmt_A (To_String (V.Chars), It.W));
-      elsif It.Kind = Real and then It.Letter = 'G' and then Is_Int then
+      elsif It.Kind = Float_Item and then It.Letter = 'G' and then Is_Int then
          Put (S, Fmt_Int (S, V.Int < 0, Mag, It.W, -1));
-      elsif It.Kind = Real and then It.Letter = 'G' and then V.Kind = Logical then
+      elsif It.Kind = Float_Item and then It.Letter = 'G' and then V.Kind = Logical then
          Put (S, Fmt_L (V.Flag, It.W));
-      elsif It.Kind = Real and then It.Letter = 'G' and then V.Kind = Text then
+      elsif It.Kind = Float_Item and then It.Letter = 'G' and then V.Kind = Text then
          Put (S, Fmt_A (To_String (V.Chars), (if It.W = 0 then -1 else It.W)));
       elsif It.Kind = G0 and then Is_Int then
          Put (S, Fmt_Int (S, V.Int < 0, Mag, 0, -1));
@@ -948,7 +949,7 @@ package body Ricemath_Fortranio.Format is
             for Count in 1 .. It.Repeat loop
                Spend (S, 1);
                case It.Kind is
-                  when Int | Real | G0 | Logical | Char =>
+                  when Int | Float_Item | G0 | Logical | Char =>
                      if S.Vi >= S.N then
                         return True;
                      end if;
