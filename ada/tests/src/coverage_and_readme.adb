@@ -79,8 +79,8 @@ begin
       Check (Gone = "", "public functions with no Ada function and no reason on the page:" & ASCII.LF & Gone);
       Check (Unused = "", "fixtures that no replay uses and the page does not name:" & ASCII.LF & Unused);
       Check (Fake = "no_such_function" & ASCII.LF, "the check must name a missing function, got: " & Fake);
-      Check (Coverage_Checks.Unnamed_Fixtures ("nothing.out" & ASCII.LF, To_String (Replays), Page)
-             = "nothing.out" & ASCII.LF, "the check must name an unused fixture");
+      Check (Coverage_Checks.Unnamed_Fixtures ("no_such" & ".out" & ASCII.LF, To_String (Replays), Page)
+             = "no_such" & ".out" & ASCII.LF, "the check must name an unused fixture");
    end;
    if Failed then
       Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
