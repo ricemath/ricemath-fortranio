@@ -373,8 +373,6 @@ impl<'a> Scan<'a> {
                     Some(4)
                 } else if self.at(self.i) == b'$' && !is_ident_start(self.at(self.i + 1)) {
                     Some(1)
-                } else if self.at(self.i) == b'$' && self.dialect == Dialect::Standard {
-                    None
                 } else {
                     None
                 }
@@ -531,4 +529,321 @@ impl<'a> Scan<'a> {
         }
         Ok(Some(Group { name, assignments, line }))
     }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Getting typed values
+
+fn key(parts: &[Part]) -> String {
+    let names: Vec<&str> = parts.iter().map(|p| p.name.as_str()).collect();
+    names.join("%")
+}
+
+fn parse_name(name: &str) -> Result<Vec<Part>, Error> {
+    let mut s = Scan::new(name, Dialect::Standard);
+    let parts = s.target()?;
+    if s.i != name.len() {
+        return Err(s.err("the name has extra text"));
+    }
+    Ok(parts)
+}
+
+/// The flat positions (column-major) that an assignment writes, in order.
+fn targets(subs: &[Sub], shape: &[usize], lower: &[i64]) -> Result<Vec<usize>, &'static str> {
+    let rank = shape.len();
+    let mut total: usize = 1;
+    for &n in shape {
+        total = total.checked_mul(n).filter(|&t| t <= 1 << 24).ok_or("the array is too large")?;
+    }
+    if !lower.is_empty() && lower.len() != rank {
+        return Err("the lower bounds do not fit the shape");
+    }
+    if subs.is_empty() {
+        return Ok((0..total).collect());
+    }
+    if subs.len() != rank {
+        return Err("the number of subscripts is not the rank of the array");
+    }
+    let lo = |k: usize| if lower.is_empty() { 1 } else { lower[k] };
+    let mut stride = vec![1usize; rank];
+    for k in 1..rank {
+        stride[k] = stride[k - 1] * shape[k - 1];
+    }
+    let off = |k: usize, i: i64| -> Result<usize, &'static str> {
+        let o = i.checked_sub(lo(k)).ok_or("subscript out of range")?;
+        usize::try_from(o).ok().filter(|&o| o < shape[k]).ok_or("subscript out of range")
+    };
+    if subs.iter().all(|s| matches!(s, Sub::Index(_))) {
+        let mut start = 0;
+        for (k, s) in subs.iter().enumerate() {
+            if let Sub::Index(i) = s {
+                start += off(k, *i)? * stride[k];
+            }
+        }
+        return Ok((start..total).collect());
+    }
+    let mut lists: Vec<Vec<usize>> = Vec::new();
+    for (k, s) in subs.iter().enumerate() {
+        let mut l = Vec::new();
+        match *s {
+            Sub::Index(i) => l.push(off(k, i)?),
+            Sub::Range(a, b, c) => {
+                let step = c.unwrap_or(1);
+                if step == 0 {
+                    return Err("the step of a section is 0");
+                }
+                let a = a.unwrap_or_else(|| lo(k));
+                let n = i64::try_from(shape[k]).map_err(|_| "the array is too large")?;
+                let b = b.unwrap_or_else(|| lo(k) + n - 1);
+                let mut i = a;
+                while (step > 0 && i <= b) || (step < 0 && i >= b) {
+                    l.push(off(k, i)?);
+                    i = i.checked_add(step).ok_or("subscript out of range")?;
+                }
+            }
+        }
+        lists.push(l);
+    }
+    let mut out = Vec::new();
+    let mut idx = vec![0usize; rank];
+    if lists.iter().any(Vec::is_empty) {
+        return Ok(out);
+    }
+    loop {
+        out.push((0..rank).map(|k| lists[k][idx[k]] * stride[k]).sum());
+        let mut k = 0;
+        while k < rank {
+            idx[k] += 1;
+            if idx[k] < lists[k].len() {
+                break;
+            }
+            idx[k] = 0;
+            k += 1;
+        }
+        if k == rank {
+            return Ok(out);
+        }
+    }
+}
+
+fn count_values(a: &Assignment) -> usize {
+    a.values.iter().fold(0usize, |n, v| n.saturating_add(v.repeat))
+}
+
+impl Namelist {
+    /// Reads the groups of a text in the standard dialect.
+    ///
+    /// Text outside the groups is ignored. Names have no case. `! comments` run to the end of the line. Values
+    /// follow the rules of list-directed input: repeat counts `3*1`, null values, text in quotes, logicals, complex.
+    /// A later assignment goes over an earlier one when values are read with the `get_*` functions.
+    ///
+    /// # Errors
+    /// `BadFormat`, `Overflow`, `Limit` or `EndOfInput` with the byte offset of the problem.
+    ///
+    /// # Limits
+    /// At most 7 subscripts and 16 components for a name; a repeat count up to 1e9 (it is not expanded).
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_fortranio::namelist::Namelist;
+    /// let n = Namelist::parse("&Run a = 1, 2*3 /").unwrap();
+    /// assert_eq!(n.get_array::<i64>("a", &[3], 0).unwrap(), [1, 3, 3]);
+    /// ```
+    pub fn parse(text: &str) -> Result<Namelist, Error> {
+        Namelist::parse_with(text, &ParseOptions::default())
+    }
+
+    /// Reads the groups of a text with options (the dialect).
+    ///
+    /// # Errors
+    /// As [`Namelist::parse`].
+    ///
+    /// # Limits
+    /// As [`Namelist::parse`].
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_fortranio::namelist::{Dialect, Namelist, ParseOptions};
+    /// let o = ParseOptions { dialect: Dialect::Datcom };
+    /// let n = Namelist::parse_with(" $A X=1. $ $B Y=2. $\n", &o).unwrap();
+    /// assert_eq!(n.groups.len(), 2);
+    /// ```
+    pub fn parse_with(text: &str, options: &ParseOptions) -> Result<Namelist, Error> {
+        let mut s = Scan::new(text, options.dialect);
+        let mut groups = Vec::new();
+        while let Some(g) = s.group()? {
+            groups.push(g);
+        }
+        Ok(Namelist { groups })
+    }
+
+    /// A copy that has only the groups with this name (no case).
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_fortranio::namelist::Namelist;
+    /// let n = Namelist::parse("&a x=1 / &b x=2 /").unwrap();
+    /// assert_eq!(n.select("B").get_int("x", 0).unwrap(), 2);
+    /// ```
+    #[must_use]
+    pub fn select(&self, group: &str) -> Namelist {
+        let g = group.to_ascii_lowercase();
+        Namelist { groups: self.groups.iter().filter(|x| x.name == g).cloned().collect() }
+    }
+
+    fn all(&self) -> impl Iterator<Item = &Assignment> {
+        self.groups.iter().flat_map(|g| g.assignments.iter())
+    }
+
+    fn scalar<T: NamelistValue>(&self, name: &str, default: T) -> Result<T, Error> {
+        let want = parse_name(name)?;
+        let mut out = default;
+        for a in self.all().filter(|a| a.parts == want) {
+            if let Some(v) = a.values.first() {
+                if v.raw != Raw::Null {
+                    out = T::from_raw(v)?;
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// The last value assigned to `name` as a real, or `default` when there is none. The name can have subscripts
+    /// and components: `"a(3)"`, `"s(2)%y"`; it must be the same as in the text.
+    ///
+    /// # Errors
+    /// `BadFormat` for a bad name; `BadNumber` with the offset of the value when it is not a real.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_fortranio::namelist::Namelist;
+    /// let n = Namelist::parse("&g x=1.5d0 /").unwrap();
+    /// assert_eq!(n.get_real("X", 0.0).unwrap(), 1.5);
+    /// ```
+    pub fn get_real(&self, name: &str, default: f64) -> Result<f64, Error> {
+        self.scalar(name, default)
+    }
+
+    /// As [`Namelist::get_real`], for an integer.
+    ///
+    /// # Errors
+    /// `BadNumber` when the value is not an integer.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_fortranio::namelist::Namelist;
+    /// assert_eq!(Namelist::parse("&g n=7 /").unwrap().get_int("n", 0).unwrap(), 7);
+    /// ```
+    pub fn get_int(&self, name: &str, default: i64) -> Result<i64, Error> {
+        self.scalar(name, default)
+    }
+
+    /// As [`Namelist::get_real`], for a logical (`T`, `.true.`, `f`, `.F.`).
+    ///
+    /// # Errors
+    /// `BadLogical` when the value is not a logical.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_fortranio::namelist::Namelist;
+    /// assert!(Namelist::parse("&g l=.true. /").unwrap().get_logical("l", false).unwrap());
+    /// ```
+    pub fn get_logical(&self, name: &str, default: bool) -> Result<bool, Error> {
+        self.scalar(name, default)
+    }
+
+    /// As [`Namelist::get_real`], for a text (a word with no quotes is a text too).
+    ///
+    /// # Errors
+    /// `Mismatch` when the value is complex.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_fortranio::namelist::Namelist;
+    /// assert_eq!(Namelist::parse("&g c='it''s' /").unwrap().get_text("c", "").unwrap(), "it's");
+    /// ```
+    pub fn get_text(&self, name: &str, default: &str) -> Result<String, Error> {
+        self.scalar(name, default.to_string())
+    }
+
+    /// As [`Namelist::get_real`], for a complex value.
+    ///
+    /// # Errors
+    /// `BadNumber` when the value is not complex.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_fortranio::namelist::Namelist;
+    /// assert_eq!(Namelist::parse("&g z=(1,2) /").unwrap().get_complex("z", (0.0, 0.0)).unwrap(), (1.0, 2.0));
+    /// ```
+    pub fn get_complex(&self, name: &str, default: (f64, f64)) -> Result<(f64, f64), Error> {
+        self.scalar(name, default)
+    }
+
+    /// An array in column-major order, with all lower bounds 1. Every element starts as `default`; the
+    /// assignments to the name are applied in the order of the text, so a later one goes over an earlier one.
+    /// Null values leave the element as it is.
+    ///
+    /// # Errors
+    /// `Limit` with the offset of the value for a subscript out of range or too many values; the errors of the
+    /// type for a value of another type.
+    ///
+    /// # Limits
+    /// At most 2^24 elements. Component names such as `"s%x"` are allowed when only the last part has subscripts.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_fortranio::namelist::Namelist;
+    /// let n = Namelist::parse("&g m(:,2)=1,2 m(1,1)=9 /").unwrap();
+    /// assert_eq!(n.get_array::<i64>("m", &[2, 2], 0).unwrap(), [9, 0, 1, 2]);
+    /// ```
+    pub fn get_array<T: NamelistValue>(&self, name: &str, shape: &[usize], default: T) -> Result<Vec<T>, Error> {
+        self.get_array_from(name, shape, &[], default)
+    }
+
+    /// As [`Namelist::get_array`], with the lower bound of each dimension (an empty slice means 1).
+    ///
+    /// # Errors
+    /// As [`Namelist::get_array`]; `Limit` when `lower` has another length than `shape`.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_fortranio::namelist::Namelist;
+    /// let n = Namelist::parse("&g a(0)=5 /").unwrap();
+    /// assert_eq!(n.get_array_from::<f64>("a", &[3], &[0], 0.0).unwrap(), [5.0, 0.0, 0.0]);
+    /// ```
+    pub fn get_array_from<T: NamelistValue>(&self, name: &str, shape: &[usize], lower: &[i64], default: T) -> Result<Vec<T>, Error> {
+        let want = key(&parse_name(name)?);
+        let total = shape.iter().try_fold(1usize, |t, &n| t.checked_mul(n)).filter(|&t| t <= 1 << 24);
+        let mut out = vec![default; total.ok_or_else(|| Error::new(ErrorKind::Limit, 0, "the array is too large"))?];
+        for a in self.all().filter(|a| key(&a.parts) == want) {
+            let (last, front) = a.parts.split_last().unwrap_or_else(|| unreachable_part());
+            if front.iter().any(|p| !p.subs.is_empty()) {
+                continue;
+            }
+            let pos = targets(&last.subs, shape, lower).map_err(|r| Error::new(ErrorKind::Limit, a.offset, r))?;
+            let mut p = 0;
+            for v in &a.values {
+                if p.saturating_add(v.repeat) > pos.len() {
+                    return Err(Error::new(ErrorKind::Limit, v.offset, "too many values for the array"));
+                }
+                if v.raw == Raw::Null {
+                    p += v.repeat;
+                    continue;
+                }
+                let x = T::from_raw(v)?;
+                for _ in 0..v.repeat {
+                    out[pos[p]] = x.clone();
+                    p += 1;
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
+fn unreachable_part() -> (&'static Part, &'static [Part]) {
+    static EMPTY: [Part; 0] = [];
+    static NONE: Part = Part { name: String::new(), subs: Vec::new() };
+    (&NONE, &EMPTY)
 }
