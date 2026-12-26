@@ -79,14 +79,14 @@ type CaptureData struct {
 
 // CaptureArg is one recorded argument.
 type CaptureArg struct {
-	Name   string
-	Kind   CaptureKind
-	Dir    Dir
+	Name    string
+	Kind    CaptureKind
+	Dir     Dir
 	ElemLen int
-	Lower  []int32
-	Shape  []int
-	Before []byte
-	After  []byte
+	Lower   []int32
+	Shape   []int
+	Before  []byte
+	After   []byte
 }
 
 // Call is one recorded call.
@@ -106,10 +106,14 @@ func (a *CaptureArg) Count() int {
 }
 
 // BeforeData decodes the values before the call.
-func (a *CaptureArg) BeforeData() (CaptureData, error) { return decodeCapture(a.Kind, a.ElemLen, a.Before) }
+func (a *CaptureArg) BeforeData() (CaptureData, error) {
+	return decodeCapture(a.Kind, a.ElemLen, a.Before)
+}
 
 // AfterData decodes the values after the call.
-func (a *CaptureArg) AfterData() (CaptureData, error) { return decodeCapture(a.Kind, a.ElemLen, a.After) }
+func (a *CaptureArg) AfterData() (CaptureData, error) {
+	return decodeCapture(a.Kind, a.ElemLen, a.After)
+}
 
 func capErr(pos int64, reason string) error { return NewError(Mismatch, "case", int(pos), reason) }
 
@@ -495,20 +499,20 @@ func deref(p *float64) float64 {
 
 // ArgReport is the result for one argument over all calls.
 type ArgReport struct {
-	Name             string
-	Calls            int
-	AbsTol, RelTol   float64
-	MaxAbs           float64
-	MaxAbsCall       uint32
-	MaxAbsSubscript  []int64
-	MaxRel           float64
-	MaxRelCall       uint32
-	MaxRelSubscript  []int64
-	Outside          int
-	FirstBadCall     uint32
-	HasFirstBadCall  bool
-	BadOutput        int
-	EqualBits        bool
+	Name            string
+	Calls           int
+	AbsTol, RelTol  float64
+	MaxAbs          float64
+	MaxAbsCall      uint32
+	MaxAbsSubscript []int64
+	MaxRel          float64
+	MaxRelCall      uint32
+	MaxRelSubscript []int64
+	Outside         int
+	FirstBadCall    uint32
+	HasFirstBadCall bool
+	BadOutput       int
+	EqualBits       bool
 }
 
 // Equal tells whether all compared values agree and every output was given.
