@@ -48,3 +48,8 @@ opt-level = 2
 [[example]]
 name = "replay"
 path = "examples/replay/main.rs"
+
+[[example]]
+name = "datcom_stats"
+path = "examples/datcom_stats.rs"
+required-features = ["datcom", "std"]

@@ -8,6 +8,8 @@ extern crate std;
 
 pub mod capture;
 pub mod compare;
+#[cfg(feature = "datcom")]
+pub mod datcom;
 pub mod fixed;
 pub mod format;
 pub mod list;

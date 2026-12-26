@@ -15,6 +15,12 @@ var SpecHeadings = map[string][]string{
 		"## Command",
 		"## Differences from gfortran",
 	},
+	"datcom.md": {
+		"# DATCOM input and output (spec)",
+		"## Input",
+		"## Check (`DatcomDeck::check`)",
+		"## Output",
+	},
 	"format.md": {
 		"# format: rules of the parser",
 		"# format: rules of writing (src/format/write.rs)",

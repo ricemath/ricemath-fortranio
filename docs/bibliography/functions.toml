@@ -324,3 +324,13 @@ method = "docs/methods/capture.md#replay"
 kind = "definition"
 method = "docs/methods/namelist.md#namelist-functions"
 note = "The rules are read from the output of tests/oracle/namelist.f90 and tests/oracle/namelist_write.f90 (gfortran 15.2); no library source was read."
+
+["DatcomDeck::*"]
+kind = "definition"
+method = "docs/methods/datcom.md#datcom-functions"
+note = "The rules are read from the 11 sample outputs of AFFDL-TR-79-3032 and from namelist.pdf (docs/sources/datcom/); no DATCOM reader or port was read."
+
+["DatcomOutput::*"]
+kind = "definition"
+method = "docs/methods/datcom.md#datcom-functions"
+note = "The rules are read from the 11 sample outputs of AFFDL-TR-79-3032 and from namelist.pdf (docs/sources/datcom/); no DATCOM reader or port was read."
