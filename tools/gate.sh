@@ -53,6 +53,7 @@ print(f"crates.io package: {len(paths)} files, {size} bytes")
 EOF
 echo "== bibliography register"
 python3 -I tools/bibliography.py --check
+python3 -I tools/gen_go_tables.py --check
 echo "== release files"
 python3 -I tools/check_release.py
 echo "== oracle"
