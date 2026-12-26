@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Make go/spec_tables.go from the spec/*.md files.
 
 The table lists the headings of each spec file. Usage:
