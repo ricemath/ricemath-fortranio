@@ -6,6 +6,8 @@ export CARGO_NET_OFFLINE=true
 export RUSTUP_AUTO_INSTALL=0
 export PATH="$HOME/.cargo/bin:$HOME/.local/rlang/bin:$PATH"
 command -v gfortran >/dev/null 2>&1 || { echo "ERROR: required tool gfortran is not installed"; exit 1; }
+command -v octave >/dev/null 2>&1 || { echo "ERROR: required tool octave is not installed"; exit 1; }
+command -v mkoctfile >/dev/null 2>&1 || { echo "ERROR: required tool mkoctfile is not installed"; exit 1; }
 echo "== crates.io package: file list and size"
 python3 -I - <<'EOF'
 """crates.io package: only the crate files, the required files, and a small archive."""
@@ -89,5 +91,10 @@ cc -std=c99 -Wall -Wextra -Werror -Icapi/include "$capi_work/example.c" "$target
     -lpthread -ldl -lm -o "$capi_work/example"
 "$capi_work/example" > "$capi_work/example.got"
 cmp "$capi_work/example.got" "$capi_work/example.want" || { echo "docs/c-api.md: example output differs"; exit 1; }
+echo "== MATLAB and Octave package"
+python3 -I tools/gen_matlab.py --check
+mkoctfile --mex -Wall -Icapi/include matlab/src/ricemath_fortranio_mex.c "$target_dir/debug/libricemath_fortranio_capi.a" \
+    -lpthread -ldl -lm -o "$capi_work/ricemath_fortranio_mex.mex"
+octave --no-gui --norc --eval "addpath('matlab/tests'); run_tests('$capi_work', pwd)"
 RUSTDOCFLAGS="-D warnings" nice -n 10 cargo doc --offline --locked -j 2 --no-deps --all-features
 printf '\nGATE GREEN\n'
