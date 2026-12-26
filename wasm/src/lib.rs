@@ -95,7 +95,8 @@ fn take(at: &mut usize, len: usize, arg: &'static str) -> Result<String, E> {
         let s = s.borrow();
         let end = at.checked_add(len).filter(|&n| n <= s.input.len());
         let end = end.ok_or_else(|| bad(arg, "the input is shorter than its length"))?;
-        let t = std::str::from_utf8(&s.input[*at..end]).map_err(|_| bad(arg, "the text is not UTF-8"))?;
+        let t = std::str::from_utf8(&s.input[*at..end])
+            .map_err(|_| bad(arg, "the text is not UTF-8"))?;
         *at = end;
         Ok(t.to_string())
     })
@@ -185,11 +186,18 @@ pub extern "C" fn parse_real_field(len: i32, w: i32, d: i32, scale: i32, blanks_
 
 /// Result: 4 bytes, the `f32`.
 #[unsafe(no_mangle)]
-pub extern "C" fn parse_real_field_f32(len: i32, w: i32, d: i32, scale: i32, blanks_mode: i32) -> i32 {
+pub extern "C" fn parse_real_field_f32(
+    len: i32,
+    w: i32,
+    d: i32,
+    scale: i32,
+    blanks_mode: i32,
+) -> i32 {
     finish((|| {
         let t = take(&mut 0, us("text", len)?, "text")?;
-        let v = number::parse_real_field_f32(&t, us("w", w)?, us("d", d)?, scale, blanks(blanks_mode))
-            .map_err(|x| from_err("text", &x))?;
+        let v =
+            number::parse_real_field_f32(&t, us("w", w)?, us("d", d)?, scale, blanks(blanks_mode))
+                .map_err(|x| from_err("text", &x))?;
         Ok(v.to_le_bytes().to_vec())
     })())
 }
@@ -199,7 +207,8 @@ pub extern "C" fn parse_real_field_f32(len: i32, w: i32, d: i32, scale: i32, bla
 pub extern "C" fn parse_int_field(len: i32, w: i32, blanks_mode: i32) -> i32 {
     finish((|| {
         let t = take(&mut 0, us("text", len)?, "text")?;
-        let v = number::parse_int_field(&t, us("w", w)?, blanks(blanks_mode)).map_err(|x| from_err("text", &x))?;
+        let v = number::parse_int_field(&t, us("w", w)?, blanks(blanks_mode))
+            .map_err(|x| from_err("text", &x))?;
         Ok(v.to_le_bytes().to_vec())
     })())
 }
@@ -280,11 +289,16 @@ fn unescape(s: &str) -> String {
 }
 
 fn escape(s: &str) -> String {
-    s.replace('\\', "\\\\").replace('\n', "\\n").replace('\t', "\\t")
+    s.replace('\\', "\\\\")
+        .replace('\n', "\\n")
+        .replace('\t', "\\t")
 }
 
 fn parse_kind(t: &str) -> Result<Kind, E> {
-    let n = |r: &str| r.parse::<usize>().map_err(|_| bad("kinds", "the text length is not a number"));
+    let n = |r: &str| {
+        r.parse::<usize>()
+            .map_err(|_| bad("kinds", "the text length is not a number"))
+    };
     Ok(match t {
         "i4" => Kind::Int4,
         "i8" => Kind::Int8,
@@ -295,27 +309,47 @@ fn parse_kind(t: &str) -> Result<Kind, E> {
         "l" => Kind::Logical,
         _ => match t.strip_prefix('a') {
             Some(r) => Kind::Text(n(r)?),
-            None => return Err(bad("kinds", &format!("unknown type '{t}'; use i4 i8 r4 r8 c4 c8 l aN"))),
+            None => {
+                return Err(bad(
+                    "kinds",
+                    &format!("unknown type '{t}'; use i4 i8 r4 r8 c4 c8 l aN"),
+                ));
+            }
         },
     })
 }
 
 fn hex32(s: &str, arg: &'static str) -> Result<f32, E> {
-    u32::from_str_radix(s, 16).map(f32::from_bits).map_err(|_| bad(arg, "bad number bits"))
+    u32::from_str_radix(s, 16)
+        .map(f32::from_bits)
+        .map_err(|_| bad(arg, "bad number bits"))
 }
 
 fn hex64(s: &str, arg: &'static str) -> Result<f64, E> {
-    u64::from_str_radix(s, 16).map(f64::from_bits).map_err(|_| bad(arg, "bad number bits"))
+    u64::from_str_radix(s, 16)
+        .map(f64::from_bits)
+        .map_err(|_| bad(arg, "bad number bits"))
 }
 
 fn decode_value(line: &str) -> Result<Value, E> {
     let p: Vec<&str> = line.split('\t').collect();
-    let need = |n: usize| if p.len() == n { Ok(()) } else { Err(bad("values", "a value has the wrong shape")) };
-    let int = |s: &str| s.parse::<i64>().map_err(|_| bad("values", "an integer is not valid"));
+    let need = |n: usize| {
+        if p.len() == n {
+            Ok(())
+        } else {
+            Err(bad("values", "a value has the wrong shape"))
+        }
+    };
+    let int = |s: &str| {
+        s.parse::<i64>()
+            .map_err(|_| bad("values", "an integer is not valid"))
+    };
     match p[0] {
         "i4" => {
             need(2)?;
-            i32::try_from(int(p[1])?).map(Value::Int4).map_err(|_| bad("values", "an i4 value does not fit 32 bits"))
+            i32::try_from(int(p[1])?)
+                .map(Value::Int4)
+                .map_err(|_| bad("values", "an i4 value does not fit 32 bits"))
         }
         "i8" => {
             need(2)?;
@@ -331,11 +365,17 @@ fn decode_value(line: &str) -> Result<Value, E> {
         }
         "c4" => {
             need(3)?;
-            Ok(Value::Complex4(hex32(p[1], "values")?, hex32(p[2], "values")?))
+            Ok(Value::Complex4(
+                hex32(p[1], "values")?,
+                hex32(p[2], "values")?,
+            ))
         }
         "c8" => {
             need(3)?;
-            Ok(Value::Complex8(hex64(p[1], "values")?, hex64(p[2], "values")?))
+            Ok(Value::Complex8(
+                hex64(p[1], "values")?,
+                hex64(p[2], "values")?,
+            ))
         }
         "l" => {
             need(2)?;
@@ -372,16 +412,33 @@ pub extern "C" fn format_read(flen: i32, klen: i32, nrec: i32, rlen: i32) -> i32
         let k = take(&mut at, us("kinds", klen)?, "kinds")?;
         let r = take(&mut at, us("records", rlen)?, "records")?;
         let fmt = Format::parse(&f).map_err(|x| from_err("format", &x))?;
-        let kinds = if k.is_empty() { Vec::new() } else { k.split(',').map(parse_kind).collect::<Result<Vec<_>, _>>()? };
-        let recs: Vec<String> = if nrec == 0 { Vec::new() } else { r.split('\n').map(unescape).collect() };
+        let kinds = if k.is_empty() {
+            Vec::new()
+        } else {
+            k.split(',')
+                .map(parse_kind)
+                .collect::<Result<Vec<_>, _>>()?
+        };
+        let recs: Vec<String> = if nrec == 0 {
+            Vec::new()
+        } else {
+            r.split('\n').map(unescape).collect()
+        };
         if recs.len() != us("nrec", nrec)? {
-            return Err(bad("records", "the record count does not agree with the records"));
+            return Err(bad(
+                "records",
+                "the record count does not agree with the records",
+            ));
         }
         let refs: Vec<&str> = recs.iter().map(String::as_str).collect();
         let mut out = Vec::new();
         read_formatted(&fmt, &refs, &kinds, &mut out).map_err(|x| from_err("records", &x))?;
         let lines: Vec<String> = out.iter().map(encode_value).collect();
-        Ok(lines.iter().flat_map(|l| [l.as_str(), "\n"]).collect::<String>().into_bytes())
+        Ok(lines
+            .iter()
+            .flat_map(|l| [l.as_str(), "\n"])
+            .collect::<String>()
+            .into_bytes())
     })())
 }
 
@@ -394,13 +451,24 @@ pub extern "C" fn format_write(flen: i32, nvals: i32, vlen: i32) -> i32 {
         let f = take(&mut at, us("format", flen)?, "format")?;
         let v = take(&mut at, us("values", vlen)?, "values")?;
         let fmt = Format::parse(&f).map_err(|x| from_err("format", &x))?;
-        let vals: Vec<Value> = if nvals == 0 { Vec::new() } else { v.split('\n').map(decode_value).collect::<Result<_, _>>()? };
+        let vals: Vec<Value> = if nvals == 0 {
+            Vec::new()
+        } else {
+            v.split('\n').map(decode_value).collect::<Result<_, _>>()?
+        };
         if vals.len() != us("nvals", nvals)? {
-            return Err(bad("values", "the value count does not agree with the values"));
+            return Err(bad(
+                "values",
+                "the value count does not agree with the values",
+            ));
         }
         let refs: Vec<_> = vals.iter().map(Value::as_ref).collect();
         let recs = write_formatted(&fmt, &refs).map_err(|x| from_err("values", &x))?;
         let recs: Vec<String> = recs.iter().map(|r| escape(r)).collect();
-        Ok(recs.iter().flat_map(|l| [l.as_str(), "\n"]).collect::<String>().into_bytes())
+        Ok(recs
+            .iter()
+            .flat_map(|l| [l.as_str(), "\n"])
+            .collect::<String>()
+            .into_bytes())
     })())
 }

@@ -20,23 +20,42 @@ const EXPORTED: &[(&str, &str)] = &[
 ];
 
 /// Exports for memory and results; the JavaScript module uses them and does not show them.
-const INTERNAL: &[&str] = &["input", "out_ptr", "out_len", "err_position", "release", "held"];
+const INTERNAL: &[&str] = &[
+    "input",
+    "out_ptr",
+    "out_len",
+    "err_position",
+    "release",
+    "held",
+];
 
 /// (Rust function, reason). A later task adds these.
 const EXCLUDED: &[(&str, &str)] = &[
     ("compare_text", "not in the npm package yet"),
     ("compare_arrays", "not in the npm package yet"),
     ("compare_arrays_f32", "not in the npm package yet"),
-    ("read_formatted_with", "the option PAD=NO is not in the npm package yet"),
-    ("write_formatted_to", "same as write_formatted with a writer; JavaScript has strings"),
+    (
+        "read_formatted_with",
+        "the option PAD=NO is not in the npm package yet",
+    ),
+    (
+        "write_formatted_to",
+        "same as write_formatted with a writer; JavaScript has strings",
+    ),
     ("read_list", "not in the npm package yet"),
     ("read_list_with", "not in the npm package yet"),
     ("write_list", "not in the npm package yet"),
     ("detect_layout", "files are not in the npm package yet"),
     ("parse_layout", "files are not in the npm package yet"),
     ("fixed_columns", "not in the npm package yet"),
-    ("encode_header", "capture files are not in the npm package yet"),
-    ("encode_call", "capture files are not in the npm package yet"),
+    (
+        "encode_header",
+        "capture files are not in the npm package yet",
+    ),
+    (
+        "encode_call",
+        "capture files are not in the npm package yet",
+    ),
     ("replay", "needs a callback; not in the npm package yet"),
     ("reduce", "needs a callback; not in the npm package yet"),
     ("extract", "needs a callback; not in the npm package yet"),
@@ -70,7 +89,9 @@ fn files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
 }
 
 fn name_of(rest: &str) -> String {
-    rest.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect()
+    rest.chars()
+        .take_while(|c| c.is_alphanumeric() || *c == '_')
+        .collect()
 }
 
 #[test]
@@ -84,22 +105,38 @@ fn each_public_function_has_a_javascript_function_and_a_type() {
     let mut found = 0;
     for f in all {
         for line in fs::read_to_string(&f).unwrap().lines() {
-            let Some(rest) = line.strip_prefix("pub fn ") else { continue };
+            let Some(rest) = line.strip_prefix("pub fn ") else {
+                continue;
+            };
             let name = name_of(rest);
             found += 1;
             if let Some((_, ex)) = EXPORTED.iter().find(|(n, _)| *n == name) {
-                assert!(lib.contains(&format!("pub extern \"C\" fn {ex}(")), "{name}: no export {ex}");
+                assert!(
+                    lib.contains(&format!("pub extern \"C\" fn {ex}(")),
+                    "{name}: no export {ex}"
+                );
                 let j = camel(ex);
-                assert!(js.contains(&format!("export function {j}(")), "{name}: no JavaScript function {j}");
-                assert!(dts.contains(&format!("export function {j}(")), "{name}: no type for {j}");
+                assert!(
+                    js.contains(&format!("export function {j}(")),
+                    "{name}: no JavaScript function {j}"
+                );
+                assert!(
+                    dts.contains(&format!("export function {j}(")),
+                    "{name}: no type for {j}"
+                );
             } else {
-                assert!(EXCLUDED.iter().any(|(n, _)| *n == name), "public function {name} has no JavaScript function");
+                assert!(
+                    EXCLUDED.iter().any(|(n, _)| *n == name),
+                    "public function {name} has no JavaScript function"
+                );
             }
         }
     }
     assert!(found >= 27, "{found}");
     for line in lib.lines() {
-        let Some(rest) = line.strip_prefix("pub extern \"C\" fn ") else { continue };
+        let Some(rest) = line.strip_prefix("pub extern \"C\" fn ") else {
+            continue;
+        };
         let name = name_of(rest);
         assert!(
             INTERNAL.contains(&name.as_str()) || EXPORTED.iter().any(|(_, e)| *e == name),
