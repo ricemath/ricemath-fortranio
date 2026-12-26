@@ -2,9 +2,17 @@
 //!
 //! The digits come from the exact decimal value of the binary number ([`crate::number::digits_fixed`]), rounded
 //! here by the rounding mode of the format.
-#![expect(clippy::indexing_slicing, reason = "numeric code over fixed-size buffers; each index follows a checked length")]
-
-#![expect(clippy::many_single_char_names, clippy::too_many_lines, clippy::unused_self, clippy::match_same_arms, reason = "numeric code with the names of the formulas; long match over the format codes; method keeps the shape of its siblings; arms keep the order of the format codes")]
+#![expect(
+    clippy::indexing_slicing,
+    reason = "numeric code over fixed-size buffers; each index follows a checked length"
+)]
+#![expect(
+    clippy::many_single_char_names,
+    clippy::too_many_lines,
+    clippy::unused_self,
+    clippy::match_same_arms,
+    reason = "numeric code with the names of the formulas; long match over the format codes; method keeps the shape of its siblings; arms keep the order of the format codes"
+)]
 
 use super::parse::{Format, Item, Node};
 use crate::number::digits_fixed;
@@ -360,7 +368,10 @@ impl<'a> State<'a> {
         self.fit(build(false), w)
     }
 
-    #[expect(clippy::cognitive_complexity, reason = "one pass over the form letters of the E, D, EN and ES editing")]
+    #[expect(
+        clippy::cognitive_complexity,
+        reason = "one pass over the form letters of the E, D, EN and ES editing"
+    )]
     fn fmt_exp(
         &self,
         x: f64,

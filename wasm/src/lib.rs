@@ -5,16 +5,19 @@
 //! `release()`. A function returns 0 for success, or the error kind (1 or more). On error the result
 //! bytes are `argument NUL reason`, and `err_position()` gives the byte position.
 //! This crate has no `unsafe` block. Only the `no_mangle` attribute of each export is flagged by the lint.
-#![expect(clippy::indexing_slicing, reason = "numeric code over fixed-size buffers; each index follows a checked length")]
+#![expect(
+    clippy::indexing_slicing,
+    reason = "numeric code over fixed-size buffers; each index follows a checked length"
+)]
 #![expect(clippy::similar_names, reason = "paired names of records and values")]
 #![expect(unsafe_code, reason = "kept from before lint standard v1")]
 
+use core::cell::RefCell;
 use ricemath_fortranio::format::Format;
 use ricemath_fortranio::format::read::read_formatted;
 use ricemath_fortranio::format::write::write_formatted;
 use ricemath_fortranio::number::{self, Blanks};
 use ricemath_fortranio::value::{Error, ErrorKind, Kind, Value};
-use core::cell::RefCell;
 
 /// Error kind of an argument that the wrapper cannot decode (not UTF-8, unknown type name).
 pub const BAD_ARGUMENT: i32 = 10;

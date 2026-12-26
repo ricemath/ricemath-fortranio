@@ -1,5 +1,8 @@
 //! Tests of the command line tool.
-#![expect(clippy::unwrap_used, reason = "test code: unwrap, indexing and casts stop a failing test at once")]
+#![expect(
+    clippy::unwrap_used,
+    reason = "test code: unwrap, indexing and casts stop a failing test at once"
+)]
 use std::process::Command;
 
 fn data(name: &str) -> String {

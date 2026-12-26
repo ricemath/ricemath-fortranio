@@ -4,11 +4,24 @@
 //! never let a panic cross the C boundary. On an error the output arguments keep their values; only the optional
 //! detail struct and, for a buffer that is too small, the `needed` count are written. The crate uses `unsafe` only to
 //! read and write the memory that the caller passes; each use has a `// SAFETY:` comment.
-#![expect(clippy::indexing_slicing, reason = "numeric code over fixed-size buffers; each index follows a checked length")]
-#![expect(clippy::cast_possible_truncation, clippy::cast_possible_wrap, clippy::multiple_unsafe_ops_per_block, reason = "C boundary: the casts follow the C types and each unsafe block pairs one read with one write")]
-#![expect(non_camel_case_types, clippy::missing_safety_doc, reason = "C names of the exported types; the safety rules are in the crate docs")]
+#![expect(
+    clippy::indexing_slicing,
+    reason = "numeric code over fixed-size buffers; each index follows a checked length"
+)]
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "C boundary: the casts follow the C types and each unsafe block pairs one read with one write"
+)]
+#![expect(
+    non_camel_case_types,
+    clippy::missing_safety_doc,
+    reason = "C names of the exported types; the safety rules are in the crate docs"
+)]
 
 use core::ffi::c_char;
+use core::panic::AssertUnwindSafe;
 use ricemath_fortranio::capture::{CaseReader, Data, Dir, Tolerances, replay};
 use ricemath_fortranio::compare::{self, Options, Tolerance};
 use ricemath_fortranio::format::Format;
@@ -18,7 +31,6 @@ use ricemath_fortranio::list;
 use ricemath_fortranio::number::{self, Blanks};
 use ricemath_fortranio::unformatted::{Endian, Layout, MarkerSize, RecordWriter, Records};
 use ricemath_fortranio::value::{ErrorKind, Kind, Value, ValueRef};
-use core::panic::AssertUnwindSafe;
 use std::panic::catch_unwind;
 
 /// Success.

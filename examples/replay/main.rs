@@ -1,6 +1,13 @@
 //! Replays the cases recorded from the old routine TINTERP on its Rust port and prints the report.
-#![expect(clippy::expect_used, clippy::print_stdout, reason = "test code: unwrap, indexing and casts stop a failing test at once")]
-#![expect(clippy::pedantic, reason = "test and port code; pedantic style lints are not worth the noise here")]
+#![expect(
+    clippy::expect_used,
+    clippy::print_stdout,
+    reason = "test code: unwrap, indexing and casts stop a failing test at once"
+)]
+#![expect(
+    clippy::pedantic,
+    reason = "test and port code; pedantic style lints are not worth the noise here"
+)]
 //! Run: `cargo run --example replay`. The text of the report is in examples/replay/report.txt.
 mod port;
 

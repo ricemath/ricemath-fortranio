@@ -1,7 +1,14 @@
 //! Reading records with a FORMAT. Rules are in `spec/format.md`.
-#![expect(clippy::indexing_slicing, reason = "numeric code over fixed-size buffers; each index follows a checked length")]
-
-#![expect(clippy::too_many_lines, clippy::cast_possible_truncation, clippy::cast_possible_wrap, reason = "long match over the format codes; checked range before the cast")]
+#![expect(
+    clippy::indexing_slicing,
+    reason = "numeric code over fixed-size buffers; each index follows a checked length"
+)]
+#![expect(
+    clippy::too_many_lines,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    reason = "long match over the format codes; checked range before the cast"
+)]
 
 use super::parse::{Format, Item, Node};
 use super::write::has_data;

@@ -2,9 +2,15 @@
 //!
 //! List-directed output is the choice of each compiler. [`write_list`] copies gfortran 15; to compare its
 //! output with that of another compiler, use the number-aware compare tool, not text equality.
-#![expect(clippy::indexing_slicing, reason = "numeric code over fixed-size buffers; each index follows a checked length")]
-
-#![expect(clippy::cast_sign_loss, clippy::too_many_lines, reason = "checked sign before the cast; long match over the format codes")]
+#![expect(
+    clippy::indexing_slicing,
+    reason = "numeric code over fixed-size buffers; each index follows a checked length"
+)]
+#![expect(
+    clippy::cast_sign_loss,
+    clippy::too_many_lines,
+    reason = "checked sign before the cast; long match over the format codes"
+)]
 
 use crate::number::{
     Blanks, digits_exp, parse_int_field, parse_logical_field, parse_real_free, parse_real_free_f32,

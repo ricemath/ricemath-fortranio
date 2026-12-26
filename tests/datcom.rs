@@ -1,7 +1,13 @@
 //! DATCOM input and output: the 11 samples of the report AFFDL-TR-79-3032 (docs/sources/datcom/).
-#![expect(clippy::cognitive_complexity, reason = "test code: unwrap, indexing and casts stop a failing test at once")]
+#![expect(
+    clippy::cognitive_complexity,
+    reason = "test code: unwrap, indexing and casts stop a failing test at once"
+)]
 #![cfg(all(feature = "datcom", feature = "std"))]
-#![expect(clippy::cast_possible_truncation, reason = "checked range before the cast")]
+#![expect(
+    clippy::cast_possible_truncation,
+    reason = "checked range before the cast"
+)]
 
 use ricemath_fortranio::datcom::{Cell, DatcomDeck, DatcomOutput, Page, Table};
 

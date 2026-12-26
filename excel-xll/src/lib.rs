@@ -2,7 +2,10 @@
 //! for each function of the C library that takes and gives numbers or text. An error gives `#VALUE!` or `#NUM!`;
 //! no panic crosses the boundary to Excel.
 #![expect(clippy::borrow_as_ptr, reason = "kept from before lint standard v1")]
-#![expect(clippy::indexing_slicing, reason = "numeric code over fixed-size buffers; each index follows a checked length")]
+#![expect(
+    clippy::indexing_slicing,
+    reason = "numeric code over fixed-size buffers; each index follows a checked length"
+)]
 use core::panic::AssertUnwindSafe;
 use std::panic::catch_unwind;
 

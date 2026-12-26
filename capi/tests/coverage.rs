@@ -1,5 +1,8 @@
 //! Every public free function of the Rust crate has a C export, or is listed here with the reason it has none.
-#![expect(clippy::unwrap_used, reason = "test code: unwrap, indexing and casts stop a failing test at once")]
+#![expect(
+    clippy::unwrap_used,
+    reason = "test code: unwrap, indexing and casts stop a failing test at once"
+)]
 use std::fs;
 use std::path::Path;
 

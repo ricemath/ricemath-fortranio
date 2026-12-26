@@ -3,8 +3,14 @@
 //! [`CaseReader`] reads one call at a time, so a file never has to fit in memory. [`replay`] gives the inputs of
 //! each call to a closure and compares the outputs with the recorded ones through [`crate::compare`]. No function
 //! panics on any input: an error has a byte position and a reason.
-#![expect(clippy::indexing_slicing, reason = "numeric code over fixed-size buffers; each index follows a checked length")]
-#![expect(clippy::pedantic, reason = "test and port code; pedantic style lints are not worth the noise here")]
+#![expect(
+    clippy::indexing_slicing,
+    reason = "numeric code over fixed-size buffers; each index follows a checked length"
+)]
+#![expect(
+    clippy::pedantic,
+    reason = "test and port code; pedantic style lints are not worth the noise here"
+)]
 
 use crate::compare::{Options, Tolerance, compare_arrays};
 use alloc::format;
@@ -818,7 +824,10 @@ fn numbers(d: &Data) -> Option<Vec<f64>> {
 /// Method: docs/methods/capture.md#replay
 /// ```
 /// <!-- bibliography:end -->
-#[expect(clippy::cognitive_complexity, reason = "one loop over the calls with the report of each argument")]
+#[expect(
+    clippy::cognitive_complexity,
+    reason = "one loop over the calls with the report of each argument"
+)]
 pub fn replay<S: ByteSource, F: FnMut(&Call) -> Vec<(String, Data)>>(
     cases: &mut CaseReader<S>,
     tol: &Tolerances,

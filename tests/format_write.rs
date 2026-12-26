@@ -6,7 +6,6 @@
 use ricemath_fortranio::format::Format;
 use ricemath_fortranio::format::write::{write_formatted, write_formatted_to};
 use ricemath_fortranio::value::{ErrorKind, ValueRef};
-<'_>
 fn w(f: &str, v: &[ValueRef]) -> Vec<String> {
     write_formatted(&Format::parse(f).unwrap(), v).unwrap()
 }
@@ -71,7 +70,7 @@ fn special_values_and_integers() {
 }
 
 #[test]
-fn records_and_reversio<'_>n() {
+fn records_and_reversion() {
     let v: Vec<ValueRef> = (1..=5).map(ValueRef::Int).collect();
     assert_eq!(w("(2I3)", &v), ["  1  2", "  3  4", "  5"]);
     assert_eq!(w("(I2,(I3,1X))", &v), [" 1  2", "  3", "  4", "  5"]);

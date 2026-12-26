@@ -1,11 +1,23 @@
 //! The worksheet functions. Each one takes converted arguments and gives a number, a truth value or a text,
 //! or a `Fail` that becomes `#VALUE!` or `#NUM!`.
-#![expect(clippy::borrow_as_ptr, clippy::cast_sign_loss, clippy::multiple_unsafe_ops_per_block, clippy::unnecessary_wraps, reason = "FFI to Excel: pointers come from references, and each unsafe block makes one C call with its arguments")]
-#![expect(clippy::indexing_slicing, reason = "numeric code over fixed-size buffers; each index follows a checked length")]
+#![expect(
+    clippy::borrow_as_ptr,
+    clippy::cast_sign_loss,
+    clippy::multiple_unsafe_ops_per_block,
+    clippy::unnecessary_wraps,
+    reason = "FFI to Excel: pointers come from references, and each unsafe block makes one C call with its arguments"
+)]
+#![expect(
+    clippy::indexing_slicing,
+    reason = "numeric code over fixed-size buffers; each index follows a checked length"
+)]
 use crate::abi::{
     XLERR_NUM, XLERR_VALUE, XLTYPE_BOOL, XLTYPE_ERR, XLTYPE_INT, XLTYPE_MASK, XLTYPE_MISSING,
     XLTYPE_MULTI, XLTYPE_NIL, XLTYPE_NUM, XLTYPE_STR, Xloper12, into_result,
 };
+use core::cell::RefCell;
+use core::ffi::c_char;
+use core::panic::AssertUnwindSafe;
 use ricemath_fortranio_capi::{
     RM_FORTRANIO_INVALID_INPUT, RM_FORTRANIO_KIND_INT8, RM_FORTRANIO_KIND_LOGICAL,
     RM_FORTRANIO_KIND_REAL8, RM_FORTRANIO_KIND_TEXT, RM_FORTRANIO_LENGTH, RM_FORTRANIO_OVERFLOW,
@@ -15,9 +27,6 @@ use ricemath_fortranio_capi::{
     rm_fortranio_parse_logical_field, rm_fortranio_parse_real_field, rm_fortranio_parse_real_free,
     rm_fortranio_value,
 };
-use core::cell::RefCell;
-use core::ffi::c_char;
-use core::panic::AssertUnwindSafe;
 use std::panic::catch_unwind;
 
 thread_local! {
@@ -205,7 +214,10 @@ fn whole(x: f64, name: &str, lo: f64, hi: f64) -> Res<i64> {
             "a whole number in range is needed",
         ));
     }
-    #[expect(clippy::cast_possible_truncation, reason = "checked range before the cast")]
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "checked range before the cast"
+    )]
     Ok(x as i64)
 }
 
@@ -340,7 +352,10 @@ fn int_field(args: &[Arg]) -> Res<Out> {
             "the integer is too large for a cell",
         ));
     }
-    #[expect(clippy::cast_precision_loss, reason = "count or small value is exact in f64")]
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "count or small value is exact in f64"
+    )]
     Ok(Out::Num(out as f64))
 }
 
@@ -502,7 +517,10 @@ fn format_read(args: &[Arg]) -> Res<Out> {
         match check(s, &d) {
             Ok(()) => {
                 let v = &vals[index - 1];
-                #[expect(clippy::cast_precision_loss, reason = "count or small value is exact in f64")]
+                #[expect(
+                    clippy::cast_precision_loss,
+                    reason = "count or small value is exact in f64"
+                )]
                 return finite(
                     if v.kind == RM_FORTRANIO_KIND_REAL8 {
                         v.re

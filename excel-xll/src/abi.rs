@@ -1,6 +1,9 @@
 //! The Excel XLL types, written from the public description of the add-in interface (64-bit layout).
 //! No file of the Excel SDK is copied.
-#![expect(clippy::multiple_unsafe_ops_per_block, reason = "the free of a result frees its parts in one block")]
+#![expect(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "the free of a result frees its parts in one block"
+)]
 
 /// A number.
 pub const XLTYPE_NUM: u32 = 0x0001;
