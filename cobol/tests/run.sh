@@ -7,10 +7,19 @@ lib=$2
 command -v cobc >/dev/null 2>&1 || { echo "ERROR: required tool cobc is not installed"; exit 1; }
 version=$(cobc --version | sed -n '1s/.* \([0-9][0-9]*\)\..*/\1/p')
 [ "${version:-0}" -ge 3 ] || { echo "ERROR: cobc must be GnuCOBOL 3 or later"; exit 1; }
+# cobc output includes <gmp.h>. When the C compiler does not find it, look in
+# the usual places (the multiarch folder is not always on the search path).
+gmp_flags=""
+if ! printf '#include <gmp.h>\n' | ${CC:-cc} -E -x c - >/dev/null 2>&1; then
+    for d in /usr/include/*-linux-gnu /usr/local/include /opt/homebrew/include; do
+        if [ -f "$d/gmp.h" ]; then gmp_flags="-I $d"; break; fi
+    done
+    [ -n "$gmp_flags" ] || { echo "ERROR: required header gmp.h (libgmp-dev) is not installed"; exit 1; }
+fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 sh "$root/cobol/tests/gen_cases.sh" "$root" "$work"
-cobc -x -free -Wall -Wno-others -fstatic-call -I "$root/cobol/copybooks" \
+cobc -x -free $gmp_flags -Wall -Wno-others -fstatic-call -I "$root/cobol/copybooks" \
     -o "$work/replay" "$root/cobol/tests/replay.cob" "$lib" -lpthread -ldl -lm
 RMFIO_FORMAT_CASES="$work/format.cases" \
 RMFIO_UNFORMATTED_CASES="$work/unformatted.cases" \
@@ -20,7 +29,7 @@ RMFIO_TABLE_B="$root/tests/data/compare/table_b.txt" \
 # The example of the user page must give its printed output.
 awk '/^```cobol$/{f=1;next} /^```$/{f=0} f' "$root/cobol/README.md" > "$work/demo.cob"
 awk '/^Output:$/{o=1} o&&/^```text$/{f=1;next} f&&/^```$/{exit} f' "$root/cobol/README.md" > "$work/demo.want"
-cobc -x -free -fstatic-call -I "$root/cobol/copybooks" \
+cobc -x -free $gmp_flags -fstatic-call -I "$root/cobol/copybooks" \
     -o "$work/demo" "$work/demo.cob" "$lib" -lpthread -ldl -lm
 "$work/demo" > "$work/demo.got"
 cmp "$work/demo.got" "$work/demo.want" || { echo "cobol/README.md: example output differs"; exit 1; }
