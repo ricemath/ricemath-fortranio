@@ -16,11 +16,13 @@ def read(name):
 def main():
     errors = []
     cargo = read("Cargo.toml")
-    version = re.search(r'^version\s*=\s*"([^"]+)"', cargo, re.M).group(1)
-    name = re.search(r'^name\s*=\s*"([^"]+)"', cargo, re.M).group(1)
-    if not re.search(r"^## " + re.escape(version) + r"\b", read("CHANGELOG.md"), re.M):
+    found = [re.search(r"^" + k + r'\s*=\s*"([^"]+)"', cargo, re.MULTILINE) for k in ("version", "name")]
+    if not all(found):
+        sys.exit("release files: Cargo.toml has no name or version")
+    version, name = (m.group(1) for m in found if m)
+    if not re.search(r"^## " + re.escape(version) + r"\b", read("CHANGELOG.md"), re.MULTILINE):
         errors.append(f"CHANGELOG.md has no section '## {version}'")
-    cff = re.search(r'^version:\s*"?([^"\n]+)"?', read("CITATION.cff"), re.M)
+    cff = re.search(r'^version:\s*"?([^"\n]+)"?', read("CITATION.cff"), re.MULTILINE)
     if not cff or cff.group(1).strip() != version:
         errors.append(f"CITATION.cff version is not {version}")
     if f'title: "{name}"' not in read("CITATION.cff"):
@@ -34,7 +36,7 @@ def main():
         errors.append(f"NOTICE does not start with {name}")
     if "version" in read("NOTICE").lower() and version not in read("NOTICE"):
         errors.append(f"NOTICE names another version than {version}")
-    if not re.search(r"^publish\s*=\s*false", cargo, re.M):
+    if not re.search(r"^publish\s*=\s*false", cargo, re.MULTILINE):
         errors.append("Cargo.toml: publish = false was removed; the owner does that at release")
     if errors:
         sys.exit("release files: " + "; ".join(errors))

@@ -12,6 +12,7 @@ those tests before it runs this check, so the largest error of a case that passe
 import json
 import os
 import sys
+from pathlib import Path
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 DATA = os.path.join(ROOT, "tests", "data")
@@ -72,8 +73,7 @@ def main():
         print("validation report written")
     elif sys.argv[1:] == ["--check"]:
         try:
-            with open(OUT, encoding="utf-8") as handle:
-                have = handle.read()
+            have = Path(OUT).read_text(encoding="utf-8")
         except OSError:
             sys.exit("validation report: docs/validation-report.json is missing")
         if have != text:
