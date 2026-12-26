@@ -3,3 +3,4 @@ Plan: port compare, unformatted, capture to go/ from src/; tests replay tests/da
 compare.go written (committed next); next capture.go, unformatted.go, tests
 capture.go+test done & committed; now unformatted.go
 unformatted.go done+tested+committed; next coverage_test, README, CHANGELOG, gate
+Go gate green; running full tools/gate.sh
