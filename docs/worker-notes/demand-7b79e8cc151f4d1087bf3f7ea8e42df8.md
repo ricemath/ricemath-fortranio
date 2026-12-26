@@ -13,3 +13,5 @@ Plan:
 - Running `refurb`, `ruff`, and Python unit tests next.
 - `refurb python/`, `ruff check python/`, and all 14 Python unit tests passed in 1.737s.
 - Running `./tools/gate.sh` now.
+- `./tools/gate.sh` exited 0 with `GATE GREEN`.
+- Final commit prepared with `python/tests/test_replay.py` and worker notes.
