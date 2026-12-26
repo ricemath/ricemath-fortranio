@@ -8,3 +8,6 @@ Plan:
    - Check for any duplicate of `parse_real_free_f32` and ensure reuse.
 3. Run `tools/gate.sh` (and ruff/mypy/complexipy/refurb if installed locally) and verify `GATE GREEN`.
 4. Commit all changes cleanly.
+
+- Refactored `test_numread_fixture` in `python/tests/test_replay.py` into small per-kind handler methods dispatched via a dict, and replaced `list(init_buf)` with `init_buf.copy()`.
+- Running `refurb`, `ruff`, and Python unit tests next.

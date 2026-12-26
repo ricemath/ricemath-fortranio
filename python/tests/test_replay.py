@@ -65,6 +65,10 @@ def _same_val(a: object, b: object, is_f32: bool = False) -> bool:
     return a == b
 
 
+def _blank_mode(code: str) -> str:
+    return "zero" if code == "Z" else "null"
+
+
 class TestFixtureReplay(unittest.TestCase):
     def _assert_real_line(
         self, fn: Callable[..., float], args: tuple[object, ...], last: str, big: bool, line: str
@@ -93,63 +97,63 @@ class TestFixtureReplay(unittest.TestCase):
         else:
             self.assertEqual(fn(*args), want, line)
 
+    def _check_numread_free(self, p: list[str], line: str) -> None:
+        big = p[0] == "FREE"
+        fn = fio.parse_real_free if big else fio.parse_real_free_f32
+        self._assert_real_line(fn, (p[1],), p[-1], big, line)
+
+    def _check_numread_field(self, p: list[str], line: str) -> None:
+        args = (p[5], int(p[3]), int(p[4]), int(p[2]), _blank_mode(p[1]))
+        self._assert_real_line(fio.parse_real_field, args, p[-1], True, line)
+
+    def _check_numread_int(self, p: list[str], line: str) -> None:
+        last = p[-1]
+        want = None if last == "ERR" else int(last)
+        args = (p[3], int(p[2]), _blank_mode(p[1]))
+        self._assert_scalar_line(fio.parse_int_field, args, want, last, line)
+
+    def _check_numread_radix(self, p: list[str], line: str) -> None:
+        last = p[-1]
+        want = None if last == "ERR" else int(last, 16)
+        args = (p[3], int(p[2]), int(p[1]))
+        self._assert_scalar_line(fio.parse_radix_field, args, want, last, line)
+
+    def _check_numread_logical(self, p: list[str], line: str) -> None:
+        last = p[-1]
+        self._assert_scalar_line(
+            fio.parse_logical_field, (p[2], int(p[1])), last == "T", last, line
+        )
+
+    def _check_numread_fixed(self, p: list[str], line: str) -> None:
+        got = fio.digits_fixed(_from_bits(p[1], ">d"), int(p[2]))
+        self.assertEqual(got, p[3].removesuffix("."), line)
+
+    def _check_numread_exp(self, p: list[str], line: str) -> None:
+        mant, want_exp = p[3].split("E")
+        got = fio.digits_exp(_from_bits(p[1], ">d"), int(p[2]))
+        self.assertEqual(got, (mant.replace(".", ""), int(want_exp)), line)
+
     def test_numread_fixture(self) -> None:
         lines = [
             ln for ln in (DATA_DIR / "numread.out").read_text(encoding="utf-8").splitlines() if ln
         ]
         self.assertGreater(len(lines), 1000)
+        handlers: dict[str, Callable[[list[str], str], None]] = {
+            "FREE": self._check_numread_free,
+            "FREE4": self._check_numread_free,
+            "FIELD": self._check_numread_field,
+            "INT": self._check_numread_int,
+            "RADIX": self._check_numread_radix,
+            "LOGICAL": self._check_numread_logical,
+            "FIXED": self._check_numread_fixed,
+            "EXP": self._check_numread_exp,
+        }
         for line in lines:
             p = line.split("|")
-            kind, last = p[0], p[-1]
-            if kind in ("FREE", "FREE4"):
-                big = kind == "FREE"
-                fn = fio.parse_real_free if big else fio.parse_real_free_f32
-                self._assert_real_line(fn, (p[1],), last, big, line)
-            elif kind == "FIELD":
-                self._assert_real_line(
-                    fio.parse_real_field,
-                    (p[5], int(p[3]), int(p[4]), int(p[2]), "zero" if p[1] == "Z" else "null"),
-                    last,
-                    True,
-                    line,
-                )
-            elif kind == "INT":
-                self._assert_scalar_line(
-                    fio.parse_int_field,
-                    (p[3], int(p[2]), "zero" if p[1] == "Z" else "null"),
-                    None if last == "ERR" else int(last),
-                    last,
-                    line,
-                )
-            elif kind == "RADIX":
-                self._assert_scalar_line(
-                    fio.parse_radix_field,
-                    (p[3], int(p[2]), int(p[1])),
-                    None if last == "ERR" else int(last, 16),
-                    last,
-                    line,
-                )
-            elif kind == "LOGICAL":
-                self._assert_scalar_line(
-                    fio.parse_logical_field,
-                    (p[2], int(p[1])),
-                    last == "T",
-                    last,
-                    line,
-                )
-            elif kind == "FIXED":
-                self.assertEqual(
-                    fio.digits_fixed(_from_bits(p[1], ">d"), int(p[2])), p[3].removesuffix("."), line
-                )
-            elif kind == "EXP":
-                mant, want_exp = p[3].split("E")
-                self.assertEqual(
-                    fio.digits_exp(_from_bits(p[1], ">d"), int(p[2])),
-                    (mant.replace(".", ""), int(want_exp)),
-                    line,
-                )
-            else:
+            handler = handlers.get(p[0])
+            if handler is None:
                 self.fail(f"unexpected numread kind: {line}")
+            handler(p, line)
 
     def test_fmtwrite_fixture(self) -> None:
         lines = [
@@ -175,7 +179,9 @@ class TestFixtureReplay(unittest.TestCase):
                 with self.assertRaises(fio.FortranioError, msg=f"{fmt} | {spec}"):
                     fio.write_formatted(f"({fmt})", vals, kinds)
             else:
-                self.assertEqual(fio.write_formatted(f"({fmt})", vals, kinds), want, f"{fmt} | {spec}")
+                self.assertEqual(
+                    fio.write_formatted(f"({fmt})", vals, kinds), want, f"{fmt} | {spec}"
+                )
 
     def test_listout_fixture(self) -> None:
         cases: list[tuple[str, list[str]]] = []
@@ -234,7 +240,7 @@ class TestFixtureReplay(unittest.TestCase):
             inp, kind, status, vals = line.split("|", 3)
             text = "\n".join(f"{r:<40}" for r in inp.split("~"))
             kinds, init_buf = kind_specs[kind]
-            out_buf = list(init_buf)
+            out_buf = init_buf.copy()
             if kind == "A":
                 padded = f"{vals:<32}"
                 want: list[object] = [padded[i * 11 + 2 : i * 11 + 10] for i in range(3)]
@@ -251,7 +257,9 @@ class TestFixtureReplay(unittest.TestCase):
             if ok_got:
                 is_f32 = kind in ("R4", "C4")
                 for g, w in zip(out_buf, want, strict=True):
-                    self.assertTrue(_same_val(g, w, is_f32), f"{inp} {kind}: want {want} got {out_buf}")
+                    self.assertTrue(
+                        _same_val(g, w, is_f32), f"{inp} {kind}: want {want} got {out_buf}"
+                    )
 
     def test_compare_and_capture_fixtures(self) -> None:
         # Compare fixture contains NaN: equal with nan_equal=True, unequal with nan_equal=False.
