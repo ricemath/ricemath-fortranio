@@ -18,6 +18,21 @@ from ._core import (
 from ._lib import FortranioError
 
 
+def _numpy_dtype(dtype: Any, endian: str) -> tuple[Any, Any]:
+    if dtype is None:
+        return None, None
+    try:
+        import numpy as np
+    except ImportError as exc:
+        raise ImportError(
+            "NumPy is required when dtype is given to read_unformatted()"
+        ) from exc
+    np_dtype = np.dtype(dtype)
+    if np_dtype.byteorder in ("=", "|") and np_dtype.itemsize > 1:
+        np_dtype = np_dtype.newbyteorder("<" if endian == "little" else ">")
+    return np, np_dtype
+
+
 def read_unformatted(
     path: str | os.PathLike[str],
     dtype: Any = None,
@@ -41,49 +56,24 @@ def read_unformatted(
     """
     raw = Path(path).read_bytes()
     if marker is None or endian is None:
-        found = detect_layout(raw, len(raw))
-        if marker is not None:
-            found = [(m, e) for (m, e) in found if m == marker]
-        if endian is not None:
-            found = [(m, e) for (m, e) in found if e == endian]
-        if len(found) == 0:
-            raise FortranioError(
-                "invalid_input",
-                "path",
-                "could not detect sequential unformatted layout",
+        found = [
+            (m, e)
+            for (m, e) in detect_layout(raw, len(raw))
+            if (marker is None or m == marker) and (endian is None or e == endian)
+        ]
+        if len(found) != 1:
+            msg = (
+                "could not detect sequential unformatted layout"
+                if not found
+                else f"ambiguous unformatted layout ({found}); specify marker and endian"
             )
-        if len(found) > 1:
-            raise FortranioError(
-                "invalid_input",
-                "path",
-                f"ambiguous unformatted layout ({found}); specify marker and endian",
-            )
+            raise FortranioError("invalid_input", "path", msg)
         marker, endian = found[0]
 
-    np_mod: Any = None
-    np_dtype: Any = None
-    if dtype is not None:
-        try:
-            import numpy as np
-        except ImportError as exc:
-            raise ImportError(
-                "NumPy is required when dtype is given to read_unformatted()"
-            ) from exc
-        np_mod = np
-        np_dtype = np.dtype(dtype)
-        if np_dtype.byteorder in ("=", "|") and np_dtype.itemsize > 1:
-            prefix = "<" if endian == "little" else ">"
-            np_dtype = np_dtype.newbyteorder(prefix)
-
+    np_mod, np_dtype = _numpy_dtype(dtype, endian)
     with Records(raw, marker=marker, endian=endian) as reader:
-        while True:
-            rec = reader.next_record()
-            if rec is None:
-                break
-            if np_mod is not None:
-                yield np_mod.frombuffer(rec, dtype=np_dtype).copy()
-            else:
-                yield rec
+        for rec in reader:
+            yield np_mod.frombuffer(rec, dtype=np_dtype).copy() if np_mod is not None else rec
 
 
 # ---- Namelist ----
@@ -220,6 +210,62 @@ class Namelist(MutableMapping[str, Any]):
     def __str__(self) -> str:
         return self.to_fortran()
 
+    @staticmethod
+    def _find_group_end(cleaned: str, start: int, gname: str) -> tuple[int, int]:
+        in_q: str | None = None
+        i = start
+        n = len(cleaned)
+        while i < n:
+            ch = cleaned[i]
+            if in_q is not None:
+                if ch == in_q and i + 1 < n and cleaned[i + 1] == in_q:
+                    i += 2
+                    continue
+                if ch == in_q:
+                    in_q = None
+            elif ch in ("'", '"'):
+                in_q = ch
+            elif ch == "/":
+                return i, i + 1
+            elif ch in ("$", "&") and cleaned[i + 1 : i + 4].upper() == "END":
+                return i, i + 4
+            i += 1
+        raise FortranioError(
+            "invalid_input", "text", f"unterminated namelist group &{gname}", start
+        )
+
+    @classmethod
+    def _parse_group_body(cls, gname: str, body: str) -> Namelist:
+        nml = cls(gname)
+        tokens = [mt.group(0) for mt in _TOKEN_RE.finditer(body) if mt.lastgroup != "sep"]
+        t_idx = 0
+        while t_idx < len(tokens):
+            key = tokens[t_idx]
+            if t_idx + 1 >= len(tokens) or tokens[t_idx + 1] != "=":
+                raise FortranioError(
+                    "invalid_input", "text", f"expected '=' after {key!r} in &{gname}"
+                )
+            t_idx += 2
+            vals: list[Any] = []
+            while t_idx < len(tokens) and not (
+                t_idx + 1 < len(tokens) and tokens[t_idx + 1] == "="
+            ):
+                tok = tokens[t_idx]
+                t_idx += 1
+                is_rep = (
+                    "*" in tok
+                    and not tok.startswith(("'", '"', "("))
+                    and tok.split("*", 1)[0].isdigit()
+                )
+                rep, val_s = (int(tok.split("*", 1)[0]), tok.split("*", 1)[1]) if is_rep else (1, tok)
+                if rep <= 0:
+                    raise FortranioError(
+                        "invalid_input", "text", "namelist repeat count must be positive"
+                    )
+                vals.extend([_parse_namelist_scalar(val_s)] * rep)
+            nml[key] = vals[0] if len(vals) == 1 else vals
+        return nml
+
     @classmethod
     def parse_all(cls, text: str) -> dict[str, Namelist]:
         """Parse all Fortran NAMELIST groups from ``text`` into a dict keyed by group name."""
@@ -228,77 +274,14 @@ class Namelist(MutableMapping[str, Any]):
         cleaned = _strip_namelist_comments(text)
         groups: dict[str, Namelist] = {}
         pos = 0
-        n = len(cleaned)
-        while pos < n:
+        while pos < len(cleaned):
             m = re.search(r"[&$]([A-Za-z_][A-Za-z0-9_]*)", cleaned[pos:])
             if not m:
                 break
             gname = m.group(1)
             body_start = pos + m.end()
-            # Find closing / or $END outside quotes
-            in_q: str | None = None
-            i = body_start
-            body_end = -1
-            while i < n:
-                ch = cleaned[i]
-                if in_q is not None:
-                    if ch == in_q:
-                        if i + 1 < n and cleaned[i + 1] == in_q:
-                            i += 2
-                            continue
-                        in_q = None
-                elif ch in ("'", '"'):
-                    in_q = ch
-                elif ch == "/":
-                    body_end = i
-                    pos = i + 1
-                    break
-                elif ch in ("$", "&") and cleaned[i + 1 : i + 4].upper() == "END":
-                    body_end = i
-                    pos = i + 4
-                    break
-                i += 1
-            if body_end < 0:
-                raise FortranioError(
-                    "invalid_input", "text", f"unterminated namelist group &{gname}", body_start
-                )
-            body = cleaned[body_start:body_end]
-            nml = cls(gname)
-            tokens = [
-                mt.group(0)
-                for mt in _TOKEN_RE.finditer(body)
-                if mt.lastgroup != "sep"
-            ]
-            t_idx = 0
-            while t_idx < len(tokens):
-                key = tokens[t_idx]
-                if t_idx + 1 >= len(tokens) or tokens[t_idx + 1] != "=":
-                    raise FortranioError(
-                        "invalid_input", "text", f"expected '=' after {key!r} in &{gname}"
-                    )
-                t_idx += 2
-                vals: list[Any] = []
-                while t_idx < len(tokens):
-                    if t_idx + 1 < len(tokens) and tokens[t_idx + 1] == "=":
-                        break
-                    tok = tokens[t_idx]
-                    t_idx += 1
-                    if (
-                        "*" in tok
-                        and not tok.startswith(("'", '"', "("))
-                        and tok.split("*", 1)[0].isdigit()
-                    ):
-                        rep_s, val_s = tok.split("*", 1)
-                        rep = int(rep_s)
-                        if rep <= 0:
-                            raise FortranioError(
-                                "invalid_input", "text", "namelist repeat count must be positive"
-                            )
-                        val = _parse_namelist_scalar(val_s)
-                        vals.extend([val] * rep)
-                    else:
-                        vals.append(_parse_namelist_scalar(tok))
-                nml[key] = vals[0] if len(vals) == 1 else vals
+            body_end, pos = cls._find_group_end(cleaned, body_start, gname)
+            nml = cls._parse_group_body(gname, cleaned[body_start:body_end])
             groups[nml.name] = nml
         return groups
 
