@@ -53,6 +53,8 @@ print(f"crates.io package: {len(paths)} files, {size} bytes")
 EOF
 echo "== bibliography register"
 python3 -I tools/bibliography.py --check
+echo "== release files"
+python3 -I tools/check_release.py
 echo "== oracle"
 sh tools/check_oracle.sh
 nice -n 10 cargo fmt --all --check
@@ -61,6 +63,8 @@ for features in "" "std" "std,datcom"; do
     nice -n 10 cargo clippy --offline --locked -j 2 --all-targets --features "$features" -- -D warnings
     nice -n 10 cargo test --offline --locked -j 2 --features "$features"
 done
+echo "== validation report"
+python3 -I tools/validation_report.py --check
 echo "== example: capture and replay"
 sh tools/check_example.sh
 echo "== command line tool"
@@ -93,8 +97,17 @@ cc -std=c99 -Wall -Wextra -Werror -Icapi/include "$capi_work/example.c" "$target
 cmp "$capi_work/example.got" "$capi_work/example.want" || { echo "docs/c-api.md: example output differs"; exit 1; }
 echo "== MATLAB and Octave package"
 python3 -I tools/gen_matlab.py --check
-mkoctfile --mex -Wall -Icapi/include matlab/src/ricemath_fortranio_mex.c "$target_dir/debug/libricemath_fortranio_capi.a" \
+CFLAGS="-fno-lto" LDFLAGS="-fno-lto" mkoctfile --mex -Wall -Icapi/include matlab/src/ricemath_fortranio_mex.c "$target_dir/debug/libricemath_fortranio_capi.a" \
     -lpthread -ldl -lm -o "$capi_work/ricemath_fortranio_mex.mex"
 octave --no-gui --norc --eval "addpath('matlab/tests'); run_tests('$capi_work', pwd)"
+echo "== npm package (WebAssembly)"
+nice -n 10 cargo clippy --offline --locked -j 2 -p ricemath-fortranio-wasm --all-targets -- -D warnings
+nice -n 10 cargo test --offline --locked -j 2 -p ricemath-fortranio-wasm
+nice -n 10 cargo build --offline --locked -j 2 -p ricemath-fortranio-wasm --target wasm32-unknown-unknown --release
+cp "$target_dir/wasm32-unknown-unknown/release/ricemath_fortranio_wasm.wasm" wasm/js/fortranio.wasm
+command -v tsc >/dev/null 2>&1 || { echo "ERROR: required tool tsc is not installed"; exit 1; }
+tsc -p wasm/js/tsconfig.json
+node wasm/js/test/replay.mjs
+node wasm/js/test/readme.mjs
 RUSTDOCFLAGS="-D warnings" nice -n 10 cargo doc --offline --locked -j 2 --no-deps --all-features
 printf '\nGATE GREEN\n'
