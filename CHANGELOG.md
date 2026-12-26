@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The GitHub gate runs for pushes to `main`, `dev-*`, `release/**` and tags, and for pull requests, not for each task branch; runs of one ref cancel each other, except tags and release branches.
+
 ## 0.1.0
 
 First release. Not yet published.
