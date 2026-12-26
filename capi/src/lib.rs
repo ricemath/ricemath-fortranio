@@ -4,13 +4,16 @@
 //! never let a panic cross the C boundary. On an error the output arguments keep their values; only the optional
 //! detail struct and, for a buffer that is too small, the `needed` count are written. The crate uses `unsafe` only to
 //! read and write the memory that the caller passes; each use has a `// SAFETY:` comment.
-#![allow(clippy::missing_safety_doc, clippy::too_many_arguments)]
+#![allow(
+    non_camel_case_types,
+    clippy::missing_safety_doc,
+    clippy::too_many_arguments
+)]
 
 use core::ffi::c_char;
 use ricemath_fortranio::capture::{CaseReader, Data, Dir, Tolerances, replay};
 use ricemath_fortranio::compare::{self, Options, Tolerance};
 use ricemath_fortranio::format::Format;
-use ricemath_fortranio::format::parse::parse as parse_format;
 use ricemath_fortranio::format::read::read_formatted;
 use ricemath_fortranio::format::write::write_formatted;
 use ricemath_fortranio::list;
@@ -142,7 +145,8 @@ fn from_err(arg: &'static str, x: &ricemath_fortranio::value::Error) -> E {
 
 fn fill(dst: &mut [c_char], s: &str) {
     let mut n = 0;
-    for (d, b) in dst.iter_mut().zip(s.bytes()).take(dst.len() - 1) {
+    let room = dst.len() - 1;
+    for (d, b) in dst.iter_mut().zip(s.bytes()).take(room) {
         *d = b as c_char;
         n += 1;
     }
@@ -150,7 +154,7 @@ fn fill(dst: &mut [c_char], s: &str) {
 }
 
 /// Runs `f`, turns a panic into `INTERNAL` and fills the optional detail on an error.
-unsafe fn run(detail: *mut rm_fortranio_detail, f: impl FnOnce() -> R) -> i32 {
+fn run(detail: *mut rm_fortranio_detail, f: impl FnOnce() -> R) -> i32 {
     let r = catch_unwind(AssertUnwindSafe(f))
         .unwrap_or_else(|_| Err(e(RM_FORTRANIO_INTERNAL, "", "internal error")));
     match r {
@@ -249,15 +253,13 @@ pub unsafe extern "C" fn rm_fortranio_parse_real_free(
     out: *mut f64,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            nn!(out, "out");
-            let t = text!(text, len, "text");
-            let v = number::parse_real_free(t).map_err(|x| from_err("text", &x))?;
-            put!(out, v);
-            Ok(())
-        })
-    }
+    run(detail, || {
+        nn!(out, "out");
+        let t = text!(text, len, "text");
+        let v = number::parse_real_free(t).map_err(|x| from_err("text", &x))?;
+        put!(out, v);
+        Ok(())
+    })
 }
 
 /// Reads a real number in list-directed form (single).
@@ -268,15 +270,13 @@ pub unsafe extern "C" fn rm_fortranio_parse_real_free_f32(
     out: *mut f32,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            nn!(out, "out");
-            let t = text!(text, len, "text");
-            let v = number::parse_real_free_f32(t).map_err(|x| from_err("text", &x))?;
-            put!(out, v);
-            Ok(())
-        })
-    }
+    run(detail, || {
+        nn!(out, "out");
+        let t = text!(text, len, "text");
+        let v = number::parse_real_free_f32(t).map_err(|x| from_err("text", &x))?;
+        put!(out, v);
+        Ok(())
+    })
 }
 
 /// Reads an `Fw.d` field (double). `blanks`: 0 null, else zero. `scale` is the `P` factor.
@@ -291,16 +291,14 @@ pub unsafe extern "C" fn rm_fortranio_parse_real_field(
     out: *mut f64,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            nn!(out, "out");
-            let t = text!(text, len, "text");
-            let v = number::parse_real_field(t, w, d, scale, blanks(blanks_zero))
-                .map_err(|x| from_err("text", &x))?;
-            put!(out, v);
-            Ok(())
-        })
-    }
+    run(detail, || {
+        nn!(out, "out");
+        let t = text!(text, len, "text");
+        let v = number::parse_real_field(t, w, d, scale, blanks(blanks_zero))
+            .map_err(|x| from_err("text", &x))?;
+        put!(out, v);
+        Ok(())
+    })
 }
 
 /// Reads an `Fw.d` field (single).
@@ -315,16 +313,14 @@ pub unsafe extern "C" fn rm_fortranio_parse_real_field_f32(
     out: *mut f32,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            nn!(out, "out");
-            let t = text!(text, len, "text");
-            let v = number::parse_real_field_f32(t, w, d, scale, blanks(blanks_zero))
-                .map_err(|x| from_err("text", &x))?;
-            put!(out, v);
-            Ok(())
-        })
-    }
+    run(detail, || {
+        nn!(out, "out");
+        let t = text!(text, len, "text");
+        let v = number::parse_real_field_f32(t, w, d, scale, blanks(blanks_zero))
+            .map_err(|x| from_err("text", &x))?;
+        put!(out, v);
+        Ok(())
+    })
 }
 
 /// Reads an `Iw` field (Rust `i64`, C `int64_t`).
@@ -337,16 +333,14 @@ pub unsafe extern "C" fn rm_fortranio_parse_int_field(
     out: *mut i64,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            nn!(out, "out");
-            let t = text!(text, len, "text");
-            let v = number::parse_int_field(t, w, blanks(blanks_zero))
-                .map_err(|x| from_err("text", &x))?;
-            put!(out, v);
-            Ok(())
-        })
-    }
+    run(detail, || {
+        nn!(out, "out");
+        let t = text!(text, len, "text");
+        let v =
+            number::parse_int_field(t, w, blanks(blanks_zero)).map_err(|x| from_err("text", &x))?;
+        put!(out, v);
+        Ok(())
+    })
 }
 
 /// Reads a `Bw`, `Ow` or `Zw` field; `radix` is 2, 8 or 16.
@@ -360,16 +354,14 @@ pub unsafe extern "C" fn rm_fortranio_parse_radix_field(
     out: *mut u64,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            nn!(out, "out");
-            let t = text!(text, len, "text");
-            let v = number::parse_radix_field(t, w, radix, blanks(blanks_zero))
-                .map_err(|x| from_err("text", &x))?;
-            put!(out, v);
-            Ok(())
-        })
-    }
+    run(detail, || {
+        nn!(out, "out");
+        let t = text!(text, len, "text");
+        let v = number::parse_radix_field(t, w, radix, blanks(blanks_zero))
+            .map_err(|x| from_err("text", &x))?;
+        put!(out, v);
+        Ok(())
+    })
 }
 
 /// Reads an `Lw` field; the result is 1 or 0.
@@ -381,15 +373,13 @@ pub unsafe extern "C" fn rm_fortranio_parse_logical_field(
     out: *mut i32,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            nn!(out, "out");
-            let t = text!(text, len, "text");
-            let v = number::parse_logical_field(t, w).map_err(|x| from_err("text", &x))?;
-            put!(out, i32::from(v));
-            Ok(())
-        })
-    }
+    run(detail, || {
+        nn!(out, "out");
+        let t = text!(text, len, "text");
+        let v = number::parse_logical_field(t, w).map_err(|x| from_err("text", &x))?;
+        put!(out, i32::from(v));
+        Ok(())
+    })
 }
 
 /// Exact digits of `x` with `d` places after the point, zero ended, in a caller buffer.
@@ -402,12 +392,10 @@ pub unsafe extern "C" fn rm_fortranio_digits_fixed(
     needed: *mut usize,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            let s = number::digits_fixed(x, d);
-            put_bytes(out.cast(), cap, needed, s.as_bytes(), true)
-        })
-    }
+    run(detail, || {
+        let s = number::digits_fixed(x, d);
+        put_bytes(out.cast(), cap, needed, s.as_bytes(), true)
+    })
 }
 
 /// `n` significant digits of `x` and the decimal exponent, zero ended.
@@ -421,15 +409,13 @@ pub unsafe extern "C" fn rm_fortranio_digits_exp(
     exponent: *mut i32,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            nn!(exponent, "exponent");
-            let (s, ex) = number::digits_exp(x, n);
-            put_bytes(out.cast(), cap, needed, s.as_bytes(), true)?;
-            put!(exponent, ex);
-            Ok(())
-        })
-    }
+    run(detail, || {
+        nn!(exponent, "exponent");
+        let (s, ex) = number::digits_exp(x, n);
+        put_bytes(out.cast(), cap, needed, s.as_bytes(), true)?;
+        put!(exponent, ex);
+        Ok(())
+    })
 }
 
 /// Replaces tabs by blanks to the next multiple of 8 columns, zero ended.
@@ -442,13 +428,11 @@ pub unsafe extern "C" fn rm_fortranio_expand_tabs(
     needed: *mut usize,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            let t = text!(text, len, "text");
-            let s = ricemath_fortranio::fixed::expand_tabs(t);
-            put_bytes(out.cast(), cap, needed, s.as_bytes(), true)
-        })
-    }
+    run(detail, || {
+        let t = text!(text, len, "text");
+        let s = ricemath_fortranio::fixed::expand_tabs(t);
+        put_bytes(out.cast(), cap, needed, s.as_bytes(), true)
+    })
 }
 
 // ---- tagged values ----
@@ -520,7 +504,11 @@ fn kinds_out(p: *mut rm_fortranio_value, n: usize) -> R<(Vec<rm_fortranio_value>
 /// Stores read values after all of them are known to be good.
 fn values_store(p: *mut rm_fortranio_value, old: &[rm_fortranio_value], got: &[Value]) -> R {
     if got.len() != old.len() {
-        return Err(e(RM_FORTRANIO_INTERNAL, "values", "count of values differs"));
+        return Err(e(
+            RM_FORTRANIO_INTERNAL,
+            "values",
+            "count of values differs",
+        ));
     }
     for (k, (o, g)) in old.iter().zip(got).enumerate() {
         let mut v = *o;
@@ -543,7 +531,8 @@ fn values_store(p: *mut rm_fortranio_value, old: &[rm_fortranio_value], got: &[V
                     let mut b = t.as_bytes().to_vec();
                     b.resize(v.text_len, b' ');
                     // SAFETY: the text pointer was checked to be non-null; the caller promises `text_len` bytes.
-                    let dst = unsafe { core::slice::from_raw_parts_mut(v.text.cast::<u8>(), v.text_len) };
+                    let dst =
+                        unsafe { core::slice::from_raw_parts_mut(v.text.cast::<u8>(), v.text_len) };
                     dst.copy_from_slice(&b);
                 }
             }
@@ -564,15 +553,13 @@ pub unsafe extern "C" fn rm_fortranio_format_parse(
     out: *mut *mut rm_fortranio_format,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            nn!(out, "out");
-            let t = text!(text, len, "text");
-            let f = parse_format(t).map_err(|x| from_err("text", &x))?;
-            put!(out, Box::into_raw(Box::new(rm_fortranio_format(f))));
-            Ok(())
-        })
-    }
+    run(detail, || {
+        nn!(out, "out");
+        let t = text!(text, len, "text");
+        let f = Format::parse(t).map_err(|x| from_err("text", &x))?;
+        put!(out, Box::into_raw(Box::new(rm_fortranio_format(f))));
+        Ok(())
+    })
 }
 
 /// Frees a parsed FORMAT. A null handle is allowed.
@@ -595,23 +582,21 @@ pub unsafe extern "C" fn rm_fortranio_format_read(
     n: usize,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            nn!(handle, "handle");
-            let t = text!(records, len, "records");
-            let (old, kinds) = kinds_out(values, n)?;
-            let recs: Vec<&str> = if t.is_empty() {
-                Vec::new()
-            } else {
-                t.strip_suffix('\n').unwrap_or(t).split('\n').collect()
-            };
-            let mut got = Vec::new();
-            // SAFETY: the handle is non-null and came from `rm_fortranio_format_parse`.
-            let f = unsafe { &(*handle).0 };
-            read_formatted(f, &recs, &kinds, &mut got).map_err(|x| from_err("records", &x))?;
-            values_store(values, &old, &got)
-        })
-    }
+    run(detail, || {
+        nn!(handle, "handle");
+        let t = text!(records, len, "records");
+        let (old, kinds) = kinds_out(values, n)?;
+        let recs: Vec<&str> = if t.is_empty() {
+            Vec::new()
+        } else {
+            t.strip_suffix('\n').unwrap_or(t).split('\n').collect()
+        };
+        let mut got = Vec::new();
+        // SAFETY: the handle is non-null and came from `rm_fortranio_format_parse`.
+        let f = unsafe { &(*handle).0 };
+        read_formatted(f, &recs, &kinds, &mut got).map_err(|x| from_err("records", &x))?;
+        values_store(values, &old, &got)
+    })
 }
 
 /// Writes values with a FORMAT. The records are joined, each ended by a newline, and zero ended.
@@ -625,22 +610,20 @@ pub unsafe extern "C" fn rm_fortranio_format_write(
     needed: *mut usize,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            nn!(handle, "handle");
-            let vin = values_in(values, n)?;
-            let r = refs(&vin)?;
-            // SAFETY: the handle is non-null and came from `rm_fortranio_format_parse`.
-            let f = unsafe { &(*handle).0 };
-            let recs = write_formatted(f, &r).map_err(|x| from_err("values", &x))?;
-            let mut s = String::new();
-            for r in recs {
-                s.push_str(&r);
-                s.push('\n');
-            }
-            put_bytes(out.cast(), cap, needed, s.as_bytes(), true)
-        })
-    }
+    run(detail, || {
+        nn!(handle, "handle");
+        let vin = values_in(values, n)?;
+        let r = refs(&vin)?;
+        // SAFETY: the handle is non-null and came from `rm_fortranio_format_parse`.
+        let f = unsafe { &(*handle).0 };
+        let recs = write_formatted(f, &r).map_err(|x| from_err("values", &x))?;
+        let mut s = String::new();
+        for r in recs {
+            s.push_str(&r);
+            s.push('\n');
+        }
+        put_bytes(out.cast(), cap, needed, s.as_bytes(), true)
+    })
 }
 
 // ---- list-directed ----
@@ -656,39 +639,37 @@ pub unsafe extern "C" fn rm_fortranio_list_read(
     defaulted: *mut u8,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            let t = text!(text, len, "text");
-            let (old, kinds) = kinds_out(values, n)?;
-            // The Rust reader fills the slice in place; it starts from the zero of each kind.
-            let mut got: Vec<Value> = kinds
-                .iter()
-                .map(|k| match k {
-                    Kind::Int4 => Value::Int4(0),
-                    Kind::Int8 => Value::Int(0),
-                    Kind::Real4 => Value::Real4(0.0),
-                    Kind::Real8 => Value::Real8(0.0),
-                    Kind::Complex4 => Value::Complex4(0.0, 0.0),
-                    Kind::Complex8 => Value::Complex8(0.0, 0.0),
-                    Kind::Logical => Value::Logical(false),
-                    Kind::Text(w) => Value::Text(" ".repeat(*w)),
-                })
-                .collect();
-            let opts = list::ListOptions {
-                decimal_comma: decimal_comma != 0,
-            };
-            let set = list::read_list_with(t, &kinds, &mut got, &opts)
-                .map_err(|x| from_err("text", &x))?;
-            values_store(values, &old, &got)?;
-            if !defaulted.is_null() {
-                for (k, s) in set.iter().take(n).enumerate() {
-                    // SAFETY: the caller promises `n` writable bytes at `defaulted`.
-                    unsafe { *defaulted.add(k) = u8::from(!*s) };
-                }
+    run(detail, || {
+        let t = text!(text, len, "text");
+        let (old, kinds) = kinds_out(values, n)?;
+        // The Rust reader fills the slice in place; it starts from the zero of each kind.
+        let mut got: Vec<Value> = kinds
+            .iter()
+            .map(|k| match k {
+                Kind::Int4 => Value::Int4(0),
+                Kind::Int8 => Value::Int(0),
+                Kind::Real4 => Value::Real4(0.0),
+                Kind::Real8 => Value::Real8(0.0),
+                Kind::Complex4 => Value::Complex4(0.0, 0.0),
+                Kind::Complex8 => Value::Complex8(0.0, 0.0),
+                Kind::Logical => Value::Logical(false),
+                Kind::Text(w) => Value::Text(" ".repeat(*w)),
+            })
+            .collect();
+        let opts = list::ListOptions {
+            decimal_comma: decimal_comma != 0,
+        };
+        let set =
+            list::read_list_with(t, &kinds, &mut got, &opts).map_err(|x| from_err("text", &x))?;
+        values_store(values, &old, &got)?;
+        if !defaulted.is_null() {
+            for (k, s) in set.iter().take(n).enumerate() {
+                // SAFETY: the caller promises `n` writable bytes at `defaulted`.
+                unsafe { *defaulted.add(k) = u8::from(!*s) };
             }
-            Ok(())
-        })
-    }
+        }
+        Ok(())
+    })
 }
 
 /// Writes values in list-directed form. Records end with a newline; the text is zero ended.
@@ -702,18 +683,16 @@ pub unsafe extern "C" fn rm_fortranio_list_write(
     needed: *mut usize,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            let vin = values_in(values, n)?;
-            let r = refs(&vin)?;
-            let mut s = String::new();
-            for l in list::write_list(&r, line_length) {
-                s.push_str(&l);
-                s.push('\n');
-            }
-            put_bytes(out.cast(), cap, needed, s.as_bytes(), true)
-        })
-    }
+    run(detail, || {
+        let vin = values_in(values, n)?;
+        let r = refs(&vin)?;
+        let mut s = String::new();
+        for l in list::write_list(&r, line_length) {
+            s.push_str(&l);
+            s.push('\n');
+        }
+        put_bytes(out.cast(), cap, needed, s.as_bytes(), true)
+    })
 }
 
 // ---- unformatted records ----
@@ -722,12 +701,24 @@ fn layout(marker: i32, endian: i32) -> R<Layout> {
     let marker = match marker {
         4 => MarkerSize::Four,
         8 => MarkerSize::Eight,
-        _ => return Err(e(RM_FORTRANIO_INVALID_INPUT, "marker", "marker size must be 4 or 8")),
+        _ => {
+            return Err(e(
+                RM_FORTRANIO_INVALID_INPUT,
+                "marker",
+                "marker size must be 4 or 8",
+            ));
+        }
     };
     let endian = match endian {
         0 => Endian::Little,
         1 => Endian::Big,
-        _ => return Err(e(RM_FORTRANIO_INVALID_INPUT, "endian", "endian must be 0 or 1")),
+        _ => {
+            return Err(e(
+                RM_FORTRANIO_INVALID_INPUT,
+                "endian",
+                "endian must be 0 or 1",
+            ));
+        }
     };
     Ok(Layout { marker, endian })
 }
@@ -742,20 +733,18 @@ pub unsafe extern "C" fn rm_fortranio_records_new(
     out: *mut *mut rm_fortranio_records,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            nn!(out, "out");
-            let d: &[u8] = slice!(data, len, "data");
-            let layout = layout(marker, endian)?;
-            let r = rm_fortranio_records {
-                data: d.to_vec(),
-                layout,
-                pos: 0,
-            };
-            put!(out, Box::into_raw(Box::new(r)));
-            Ok(())
-        })
-    }
+    run(detail, || {
+        nn!(out, "out");
+        let d: &[u8] = slice!(data, len, "data");
+        let layout = layout(marker, endian)?;
+        let r = rm_fortranio_records {
+            data: d.to_vec(),
+            layout,
+            pos: 0,
+        };
+        put!(out, Box::into_raw(Box::new(r)));
+        Ok(())
+    })
 }
 
 /// Frees a reader. A null handle is allowed.
@@ -778,36 +767,34 @@ pub unsafe extern "C" fn rm_fortranio_records_next(
     has_record: *mut i32,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            nn!(handle, "handle");
-            nn!(has_record, "has_record");
-            // SAFETY: the handle is non-null and came from `rm_fortranio_records_new`.
-            let h = unsafe { &mut *handle };
-            let mut it = Records::new(&h.data[h.pos..], h.layout);
-            match it.next() {
-                None => {
-                    nn!(needed, "needed");
-                    put!(needed, 0);
-                    put!(has_record, 0);
-                }
-                Some(Err(x)) => {
-                    return Err(E {
-                        kind: RM_FORTRANIO_INVALID_INPUT,
-                        arg: "data",
-                        reason: x.reason,
-                        position: (h.pos as u64) + x.position,
-                    });
-                }
-                Some(Ok(rec)) => {
-                    put_bytes(out, cap, needed, &rec, false)?;
-                    h.pos += it.position();
-                    put!(has_record, 1);
-                }
+    run(detail, || {
+        nn!(handle, "handle");
+        nn!(has_record, "has_record");
+        // SAFETY: the handle is non-null and came from `rm_fortranio_records_new`.
+        let h = unsafe { &mut *handle };
+        let mut it = Records::new(&h.data[h.pos..], h.layout);
+        match it.next() {
+            None => {
+                nn!(needed, "needed");
+                put!(needed, 0);
+                put!(has_record, 0);
             }
-            Ok(())
-        })
-    }
+            Some(Err(x)) => {
+                return Err(E {
+                    kind: RM_FORTRANIO_INVALID_INPUT,
+                    arg: "data",
+                    reason: x.reason,
+                    position: (h.pos as u64) + x.position,
+                });
+            }
+            Some(Ok(rec)) => {
+                put_bytes(out, cap, needed, &rec, false)?;
+                h.pos += it.position();
+                put!(has_record, 1);
+            }
+        }
+        Ok(())
+    })
 }
 
 /// Opens a writer.
@@ -818,14 +805,15 @@ pub unsafe extern "C" fn rm_fortranio_writer_new(
     out: *mut *mut rm_fortranio_writer,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            nn!(out, "out");
-            let l = layout(marker, endian)?;
-            put!(out, Box::into_raw(Box::new(rm_fortranio_writer(RecordWriter::new(l)))));
-            Ok(())
-        })
-    }
+    run(detail, || {
+        nn!(out, "out");
+        let l = layout(marker, endian)?;
+        put!(
+            out,
+            Box::into_raw(Box::new(rm_fortranio_writer(RecordWriter::new(l))))
+        );
+        Ok(())
+    })
 }
 
 /// Frees a writer. A null handle is allowed.
@@ -845,15 +833,13 @@ pub unsafe extern "C" fn rm_fortranio_writer_write(
     len: usize,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            nn!(handle, "handle");
-            let d: &[u8] = slice!(data, len, "data");
-            // SAFETY: the handle is non-null and came from `rm_fortranio_writer_new`.
-            unsafe { (*handle).0.write_record(d) };
-            Ok(())
-        })
-    }
+    run(detail, || {
+        nn!(handle, "handle");
+        let d: &[u8] = slice!(data, len, "data");
+        // SAFETY: the handle is non-null and came from `rm_fortranio_writer_new`.
+        unsafe { (*handle).0.write_record(d) };
+        Ok(())
+    })
 }
 
 /// Copies the bytes written so far to a caller buffer (no zero byte).
@@ -865,14 +851,12 @@ pub unsafe extern "C" fn rm_fortranio_writer_bytes(
     needed: *mut usize,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            nn!(handle, "handle");
-            // SAFETY: the handle is non-null and came from `rm_fortranio_writer_new`.
-            let b = unsafe { (*handle).0.as_bytes() };
-            put_bytes(out, cap, needed, b, false)
-        })
-    }
+    run(detail, || {
+        nn!(handle, "handle");
+        // SAFETY: the handle is non-null and came from `rm_fortranio_writer_new`.
+        let b = unsafe { (*handle).0.as_bytes() };
+        put_bytes(out, cap, needed, b, false)
+    })
 }
 
 // ---- compare ----
@@ -891,7 +875,13 @@ fn options(o: *const rm_fortranio_compare_options) -> Options {
     r
 }
 
-fn report(rep: &compare::Report, out: *mut c_char, cap: usize, needed: *mut usize, equal: *mut i32) -> R {
+fn report(
+    rep: &compare::Report,
+    out: *mut c_char,
+    cap: usize,
+    needed: *mut usize,
+    equal: *mut i32,
+) -> R {
     nn!(equal, "equal");
     put_bytes(out.cast(), cap, needed, rep.to_text().as_bytes(), true)?;
     put!(equal, i32::from(rep.equal));
@@ -912,14 +902,12 @@ pub unsafe extern "C" fn rm_fortranio_compare_text(
     equal: *mut i32,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            let ta = text!(a, a_len, "a");
-            let tb = text!(b, b_len, "b");
-            let rep = compare::compare_text(ta, tb, &options(opts));
-            report(&rep, out, cap, needed, equal)
-        })
-    }
+    run(detail, || {
+        let ta = text!(a, a_len, "a");
+        let tb = text!(b, b_len, "b");
+        let rep = compare::compare_text(ta, tb, &options(opts));
+        report(&rep, out, cap, needed, equal)
+    })
 }
 
 /// Compares two arrays of doubles of the given shape (column-major).
@@ -937,16 +925,14 @@ pub unsafe extern "C" fn rm_fortranio_compare_arrays(
     equal: *mut i32,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            let va: &[f64] = slice!(a, n, "a");
-            let vb: &[f64] = slice!(b, n, "b");
-            let sh: &[usize] = slice!(shape, ndim, "shape");
-            let rep = compare::compare_arrays(va, vb, sh, &options(opts))
-                .map_err(|x| from_err("shape", &x))?;
-            report(&rep, out, cap, needed, equal)
-        })
-    }
+    run(detail, || {
+        let va: &[f64] = slice!(a, n, "a");
+        let vb: &[f64] = slice!(b, n, "b");
+        let sh: &[usize] = slice!(shape, ndim, "shape");
+        let rep = compare::compare_arrays(va, vb, sh, &options(opts))
+            .map_err(|x| from_err("shape", &x))?;
+        report(&rep, out, cap, needed, equal)
+    })
 }
 
 /// Compares two arrays of floats of the given shape.
@@ -964,16 +950,14 @@ pub unsafe extern "C" fn rm_fortranio_compare_arrays_f32(
     equal: *mut i32,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            let va: &[f32] = slice!(a, n, "a");
-            let vb: &[f32] = slice!(b, n, "b");
-            let sh: &[usize] = slice!(shape, ndim, "shape");
-            let rep = compare::compare_arrays_f32(va, vb, sh, &options(opts))
-                .map_err(|x| from_err("shape", &x))?;
-            report(&rep, out, cap, needed, equal)
-        })
-    }
+    run(detail, || {
+        let va: &[f32] = slice!(a, n, "a");
+        let vb: &[f32] = slice!(b, n, "b");
+        let sh: &[usize] = slice!(shape, ndim, "shape");
+        let rep = compare::compare_arrays_f32(va, vb, sh, &options(opts))
+            .map_err(|x| from_err("shape", &x))?;
+        report(&rep, out, cap, needed, equal)
+    })
 }
 
 // ---- replay ----
@@ -992,41 +976,38 @@ pub unsafe extern "C" fn rm_fortranio_replay_report(
     equal: *mut i32,
     detail: *mut rm_fortranio_detail,
 ) -> i32 {
-    unsafe {
-        run(detail, || {
-            nn!(equal, "equal");
-            let d: &[u8] = slice!(cases, len, "cases");
-            let mut src = d;
-            let mut reader = CaseReader::new(&mut src).map_err(|x| E {
-                kind: RM_FORTRANIO_INVALID_INPUT,
-                arg: "cases",
-                reason: x.reason,
-                position: x.position,
-            })?;
-            let tol = Tolerances {
-                default: Tolerance {
-                    abs: Some(abs_tol),
-                    rel: Some(rel_tol),
-                },
-                args: Vec::new(),
-            };
-            let rep = replay(&mut reader, &tol, |call| {
-                call.args
-                    .iter()
-                    .filter(|a| a.dir != Dir::In)
-                    .filter_map(|a| a.after_data().ok().map(|x: Data| (a.name.clone(), x)))
-                    .collect()
-            })
-            .map_err(|x| E {
-                kind: RM_FORTRANIO_INVALID_INPUT,
-                arg: "cases",
-                reason: x.reason,
-                position: x.position,
-            })?;
-            nn!(needed, "needed");
-            put_bytes(out.cast(), cap, needed, rep.to_text().as_bytes(), true)?;
-            put!(equal, i32::from(rep.equal()));
-            Ok(())
+    run(detail, || {
+        nn!(equal, "equal");
+        let d: &[u8] = slice!(cases, len, "cases");
+        let mut reader = CaseReader::new(d).map_err(|x| E {
+            kind: RM_FORTRANIO_INVALID_INPUT,
+            arg: "cases",
+            reason: x.reason,
+            position: x.position,
+        })?;
+        let tol = Tolerances {
+            default: Tolerance {
+                abs: Some(abs_tol),
+                rel: Some(rel_tol),
+            },
+            args: Vec::new(),
+        };
+        let rep = replay(&mut reader, &tol, |call| {
+            call.args
+                .iter()
+                .filter(|a| a.dir != Dir::In)
+                .filter_map(|a| a.after_data().ok().map(|x: Data| (a.name.clone(), x)))
+                .collect()
         })
-    }
+        .map_err(|x| E {
+            kind: RM_FORTRANIO_INVALID_INPUT,
+            arg: "cases",
+            reason: x.reason,
+            position: x.position,
+        })?;
+        nn!(needed, "needed");
+        put_bytes(out.cast(), cap, needed, rep.to_text().as_bytes(), true)?;
+        put!(equal, i32::from(rep.equal()));
+        Ok(())
+    })
 }
