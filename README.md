@@ -16,3 +16,5 @@ Copyright (c) 2026 Kevin J. Rice.
 ## C
 
 A C interface is in `capi/`. Build it with `cargo build --release -p ricemath-fortranio-capi`, include `capi/include/ricemath_fortranio.h` and link `libricemath_fortranio_capi.a`. See `docs/c-api.md` for each function and a complete example.
+
+A MATLAB and Octave package is in `matlab/`. See `matlab/README.md` for how to install it, one complete example, and each function.
