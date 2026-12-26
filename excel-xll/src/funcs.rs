@@ -157,7 +157,7 @@ pub unsafe fn read_arg(p: *const Xloper12) -> Arg {
     }
 }
 
-fn arg_of<'a>(args: &'a [Arg], i: usize) -> &'a Arg {
+fn arg_of(args: &[Arg], i: usize) -> &Arg {
     args.get(i).unwrap_or(&Arg::Missing)
 }
 

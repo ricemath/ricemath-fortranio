@@ -35,8 +35,8 @@ pub unsafe fn register_all(call: Callback) -> usize {
         let arity = def.args.len();
         let type_text: String = "Q".repeat(arity + 1);
         let names: Vec<&str> = def.args.iter().map(|a| a.0).collect();
-        let mut items: Vec<Xloper12> = Vec::new();
-        items.push(registration_text(def.export));
+        let mut items: Vec<Xloper12> = vec![Xloper12::empty(abi::XLTYPE_NIL)];
+        items[0] = registration_text(def.export);
         items.push(registration_text(&type_text));
         items.push(registration_text(def.name));
         items.push(registration_text(&names.join(",")));
