@@ -15,10 +15,8 @@ func TestFormatEdges(t *testing.T) {
 		t.Fatalf("parse: %v %v", f, err)
 	}
 	f2, err := ParseFormat("3Habc, 'a''b', -1P, BN, DC, RU, T2, TL1, TR1, /, :")
-	if err != nil || f2.String() != "('abc','a''b',-1P,BN,DC,RU,T2,TL1,TR1,/,':')"[:len(f2.String())] {
-		if err != nil {
-			t.Fatalf("parse2: %v", err)
-		}
+	if err != nil {
+		t.Fatalf("parse2: %v", err)
 	}
 	if f2.String() != "('abc','a''b',-1P,BN,DC,RU,T2,TL1,TR1,/,:"+")" {
 		t.Errorf("norm2: %q", f2.String())
