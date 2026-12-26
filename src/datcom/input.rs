@@ -249,7 +249,12 @@ impl DatcomDeck {
                     Some((k, a)) => (k, a.trim_start().to_string()),
                     None => (t, String::new()),
                 };
-                let kw = kw.to_ascii_uppercase();
+                let mut kw = kw.to_ascii_uppercase();
+                let mut arg = arg;
+                if kw.starts_with("NACA") {
+                    kw = String::from("NACA");
+                    arg = t.to_string();
+                }
                 if !KEYWORDS.contains(&kw.as_str()) {
                     return Err(err(no, &format!("card {no}: unknown card {kw}")));
                 }
