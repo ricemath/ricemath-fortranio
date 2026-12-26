@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 export RUSTUP_AUTO_INSTALL=0
 export PATH="$HOME/.cargo/bin:$HOME/.local/rlang/bin:$PATH"
+export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+export PATH="$HOME/perl5/bin:$PATH"
 command -v gfortran >/dev/null 2>&1 || { echo "ERROR: required tool gfortran is not installed"; exit 1; }
 echo "== crates.io package: file list and size"
 python3 -I - <<'EOF'
@@ -111,6 +113,17 @@ command -v tsc >/dev/null 2>&1 || { echo "ERROR: required tool tsc is not instal
 tsc -p wasm/js/tsconfig.json
 node wasm/js/test/replay.mjs
 node wasm/js/test/readme.mjs
+echo "== Perl package (FFI::Platypus over the C library)"
+for tool in perl perlcritic podchecker prove; do
+    command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool $tool is not installed"; exit 1; }
+done
+perl -MFFI::Platypus -e1 2>/dev/null || { echo "ERROR: required Perl module FFI::Platypus is not installed"; exit 1; }
+for file in perl/lib/Math/RiceMath/FortranIo.pm perl/lib/Math/RiceMath/FortranIo/Error.pm; do
+    perl -Iperl/lib -c "$file"
+    podchecker "$file"
+done
+perlcritic --profile perl/.perlcriticrc perl/lib
+RICEMATH_FORTRANIO_LIB="$target_dir/debug/libricemath_fortranio_capi.so" prove -Iperl/lib perl/t
 RUSTDOCFLAGS="-D warnings" nice -n 10 cargo doc --offline --locked -j 2 --no-deps --all-features
 echo "== Ada port"
 command -v gprbuild >/dev/null 2>&1 || { echo "ERROR: required tool gprbuild is not installed"; exit 1; }
