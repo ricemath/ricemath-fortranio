@@ -1,6 +1,6 @@
 //! NAMELIST read, write and check, compared with the output of tests/oracle/namelist.f90 and
 //! tests/oracle/namelist_write.f90 (gfortran).
-#![allow(clippy::pedantic)]
+#![allow(clippy::pedantic, clippy::type_complexity)]
 
 use ricemath_fortranio::namelist::*;
 
