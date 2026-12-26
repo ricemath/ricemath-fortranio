@@ -14,7 +14,7 @@ NF == 4 && $3 == "1" && $2 ~ /^(I4|R8):/ && $2 !~ /;/ && $4 !~ /\*/ && length($4
     if (n % 40 != 0) next
     split($2, v, ":")
     val = (v[1] == "R8") ? le(v[2]) : v[2]
-    flag = ($1 ~ /^[IF][0-9]/ && $1 !~ /\.0$/ && $1 !~ /^F0/) ? "Y" : "N"
+    flag = ($1 ~ /^[IF][1-9]/ && $1 !~ /\.0$/) ? "Y" : "N"
     printf "%-24s%-2s%s%-20s%s\n", $1, substr(v[1], 1, 2), flag, val, $4
 }' "$root/tests/data/fmtwrite.out" > "$out/format.cases"
 # One F line per unformatted variant (marker, endian, file bytes in hex),

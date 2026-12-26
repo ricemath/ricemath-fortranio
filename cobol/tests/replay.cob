@@ -55,7 +55,7 @@ COPY RMFIOOPT.
 *> hex helpers
 01  HEX-IN                       PIC X(2000).
 01  HEX-LEN                      BINARY-LONG.
-01  BYTES                        PIC X(1000).
+01  RAW-BYTES                        PIC X(1000).
 01  BYTE-LEN                     BINARY-DOUBLE UNSIGNED.
 01  HEX-OUT                      PIC X(2000).
 01  HX                           BINARY-LONG.
@@ -179,7 +179,7 @@ ONE-FORMAT-CASE.
         MOVE CF-VALUE TO HEX-IN
         MOVE 16 TO HEX-LEN
         PERFORM HEX-TO-BYTES
-        MOVE BYTES(1:8) TO RMV-RE-BYTES
+        MOVE RAW-BYTES(1:8) TO RMV-RE-BYTES
     END-IF
     MOVE "format_write" TO WHAT
     CALL "rm_fortranio_format_write" USING
@@ -304,7 +304,7 @@ CHECK-GROUP.
     ADD 1 TO VARIANTS-DONE
     MOVE "records_new" TO WHAT
     CALL "rm_fortranio_records_new" USING
-        BY REFERENCE BYTES
+        BY REFERENCE RAW-BYTES
         BY VALUE BYTE-LEN
         BY VALUE UN-MARKER
         BY VALUE UN-ENDIAN
@@ -329,7 +329,7 @@ CHECK-GROUP.
         ADD 1 TO CHECKS
         IF RC = 0 AND HAS-RECORD = 1
             ADD 1 TO RECORDS-DONE
-            MOVE REC-BUF TO BYTES
+            MOVE REC-BUF TO RAW-BYTES
             MOVE REC-NEEDED TO BYTE-LEN
             PERFORM BYTES-TO-HEX
             IF HEX-OUT NOT = EXPECT-HEX(EXPECT-I)
@@ -546,7 +546,7 @@ TEST-ERRORS.
     MOVE 0 TO UN-ENDIAN
     MOVE 0 TO BYTE-LEN
     CALL "rm_fortranio_records_new" USING
-        BY REFERENCE BYTES
+        BY REFERENCE RAW-BYTES
         BY VALUE BYTE-LEN
         BY VALUE UN-MARKER
         BY VALUE UN-ENDIAN
@@ -594,8 +594,8 @@ TEST-ERRORS.
 *> Hex helpers
 *> ---------------------------------------------------------------
 HEX-TO-BYTES.
-    *> HEX-IN (HEX-LEN digits) to BYTES (BYTE-LEN bytes).
-    MOVE LOW-VALUES TO BYTES
+    *> HEX-IN (HEX-LEN digits) to RAW-BYTES (BYTE-LEN bytes).
+    MOVE LOW-VALUES TO RAW-BYTES
     COMPUTE BYTE-LEN = HEX-LEN / 2
     PERFORM VARYING HEX-I FROM 1 BY 1 UNTIL HEX-I > BYTE-LEN
         COMPUTE HX = HEX-I * 2 - 1
@@ -606,7 +606,7 @@ HEX-TO-BYTES.
         PERFORM HEX-DIGIT
         MOVE HEX-V TO LO
         COMPUTE BYTE-ORD = HI * 16 + LO
-        MOVE FUNCTION CHAR(BYTE-ORD + 1) TO BYTES(HEX-I:1)
+        MOVE FUNCTION CHAR(BYTE-ORD + 1) TO RAW-BYTES(HEX-I:1)
     END-PERFORM.
 
 HEX-DIGIT.
@@ -618,10 +618,10 @@ HEX-DIGIT.
     END-PERFORM.
 
 BYTES-TO-HEX.
-    *> BYTES (BYTE-LEN bytes) to HEX-OUT.
+    *> RAW-BYTES (BYTE-LEN bytes) to HEX-OUT.
     MOVE SPACES TO HEX-OUT
     PERFORM VARYING HEX-I FROM 1 BY 1 UNTIL HEX-I > BYTE-LEN
-        COMPUTE BYTE-ORD = FUNCTION ORD(BYTES(HEX-I:1)) - 1
+        COMPUTE BYTE-ORD = FUNCTION ORD(RAW-BYTES(HEX-I:1)) - 1
         COMPUTE HI = BYTE-ORD / 16
         COMPUTE LO = BYTE-ORD - HI * 16
         COMPUTE HX = HEX-I * 2 - 1

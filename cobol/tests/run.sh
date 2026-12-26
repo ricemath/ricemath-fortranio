@@ -10,7 +10,7 @@ version=$(cobc --version | sed -n '1s/.* \([0-9][0-9]*\)\..*/\1/p')
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 sh "$root/cobol/tests/gen_cases.sh" "$root" "$work"
-cobc -x -free -Wall -fstatic-call -I "$root/cobol/copybooks" \
+cobc -x -free -Wall -Wno-others -fstatic-call -I "$root/cobol/copybooks" \
     -o "$work/replay" "$root/cobol/tests/replay.cob" "$lib" -lpthread -ldl -lm
 RMFIO_FORMAT_CASES="$work/format.cases" \
 RMFIO_UNFORMATTED_CASES="$work/unformatted.cases" \
