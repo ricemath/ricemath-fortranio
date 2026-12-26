@@ -286,6 +286,53 @@ assert_eq!(Data::Int(vec![1]).to_bytes(Kind::I4).unwrap(), vec![1, 0, 0, 0]);
 Write a case file from Rust, and decode the bytes of an argument as numbers. Errors: data that does not fit its kind.
 Sources: `encode_header`: definition, docs/methods/capture.md#encode_header; `encode_call`: definition, docs/methods/capture.md#encode_call; `Data::to_bytes`: definition, docs/methods/capture.md#data-to_bytes; `Arg::before_data`: definition, docs/methods/capture.md#arg-before_data; `Arg::after_data`: definition, docs/methods/capture.md#arg-after_data. <!-- bibliography -->
 
+## NAMELIST groups (`ricemath_fortranio::namelist`)
+
+### `Namelist::parse`, `Namelist::parse_with`, `Namelist::select`
+```rust
+use ricemath_fortranio::namelist::Namelist;
+let n = Namelist::parse("&Run a(2)=5, t=.true. /").unwrap();
+assert_eq!(n.groups[0].name, "run");
+```
+Reads `&name ... /`, `$name ... $end` and `&name ... &end`; names have no case; `! comments`; repeat counts, null values, text in
+quotes, logicals and complex values as in list-directed input. `parse_with` takes `ParseOptions { dialect: Dialect::Datcom }` for
+DATCOM cards. `select` keeps the groups with one name. Errors: kind `BadFormat`, `Overflow`, `Limit` or `EndOfInput` with the byte
+offset. Limits: 7 subscripts, 16 components, repeat count up to 1e9 (not expanded).
+Sources: `Namelist::parse`: definition, docs/methods/namelist.md#namelist-functions; `Namelist::parse_with`: definition, docs/methods/namelist.md#namelist-functions; `Namelist::select`: definition, docs/methods/namelist.md#namelist-functions. <!-- bibliography -->
+
+### `get_real`, `get_int`, `get_logical`, `get_text`, `get_complex`, `get_array`, `get_array_from`
+```rust
+use ricemath_fortranio::namelist::Namelist;
+let n = Namelist::parse("&g x=1.5 m(:,2)=1,2 /").unwrap();
+assert_eq!(n.get_real("x", 0.0).unwrap(), 1.5);
+assert_eq!(n.get_array::<i64>("m", &[2, 2], 0).unwrap(), [0, 0, 1, 2]);
+```
+Typed values; the last assignment wins, a missing name gives the default. Arrays are column-major; `get_array_from` takes the lower
+bounds. Errors: the type is wrong (`BadNumber`, `BadLogical`), or a subscript is out of range or there are too many values
+(`Limit`), with the offset of the value. Limits: 2^24 elements.
+
+### `Namelist::write`
+```rust
+use ricemath_fortranio::namelist::{Form, Namelist, WriteOptions};
+let n = Namelist::parse("&g j=1,1,1 /").unwrap();
+let o = WriteOptions { form: Form::Gfortran, ..WriteOptions::default() };
+assert_eq!(n.write(&o), "&G\n J= 3*1          ,\n /\n");
+```
+The plain form (the default) keeps the values as read and reads back to the same values; `Form::Gfortran` is the form of gfortran.
+Errors: none. Limits: long lines are not broken.
+Sources: `Namelist::write`: definition, docs/methods/namelist.md#namelist-functions. <!-- bibliography -->
+
+### `Namelist::check`
+```rust
+use ricemath_fortranio::namelist::{Entry, Namelist, Schema, Type};
+let e = Entry { name: "mach".into(), ty: Type::Real, shape: vec![], min: Some(0.0), max: Some(10.0), unit: String::new() };
+let f = Namelist::parse("&g mahc=1 /").unwrap().check(&Schema { entries: vec![e] });
+assert_eq!(f[0].nearest.as_deref(), Some("mach"));
+```
+Reports unknown names (with the nearest known name), wrong types, too many values and values outside of the limits in one list, with
+line and column. Errors: none. Limits: edit distance against each entry.
+Sources: `Namelist::check`: definition, docs/methods/namelist.md#namelist-functions. <!-- bibliography -->
+
 ## Small helpers
 
 These functions are short. Each has an example in its documentation comment that the tests run. None of them can panic.
