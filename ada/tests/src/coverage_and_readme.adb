@@ -67,11 +67,12 @@ begin
    Collect (Root & "/ada/src", "", ".ads", False, Ada_Specs);
    Collect (Root & "/ada/tests/src", "", ".adb", False, Replays);
    Collect (Root & "/tests/data", "", "", True, Fixtures);
+   --  VERSION records the compiler version; it holds no result.
    declare
       Page    : constant String := Read (Root & "/ada/README.md");
       Gone    : constant String := Coverage_Checks.Missing (To_String (Rust), To_String (Ada_Specs), Page);
       Total   : constant String := Coverage_Checks.Rust_Public_Functions (To_String (Rust));
-      Unused  : constant String := Coverage_Checks.Unnamed_Fixtures (To_String (Fixtures), To_String (Replays), Page);
+      Unused  : constant String := Coverage_Checks.Unnamed_Fixtures (To_String (Fixtures), To_String (Replays), Page & "`VERSION`");
       Fake    : constant String :=
         Coverage_Checks.Missing ("pub fn no_such_function(x: u8) {}" & ASCII.LF, To_String (Ada_Specs), Page);
    begin
