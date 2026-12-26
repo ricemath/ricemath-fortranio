@@ -8,6 +8,8 @@ export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$HOME/.local/rlang/bin:$PATH"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 export PATH="$HOME/perl5/bin:$PATH"
 command -v gfortran >/dev/null 2>&1 || { echo "ERROR: required tool gfortran is not installed"; exit 1; }
+command -v octave >/dev/null 2>&1 || { echo "ERROR: required tool octave is not installed"; exit 1; }
+command -v mkoctfile >/dev/null 2>&1 || { echo "ERROR: required tool mkoctfile is not installed"; exit 1; }
 echo "== crates.io package: file list and size"
 python3 -I - <<'EOF'
 """crates.io package: only the crate files, the required files, and a small archive."""
@@ -96,6 +98,11 @@ cc -std=c99 -Wall -Wextra -Werror -Icapi/include "$capi_work/example.c" "$target
     -lpthread -ldl -lm -o "$capi_work/example"
 "$capi_work/example" > "$capi_work/example.got"
 cmp "$capi_work/example.got" "$capi_work/example.want" || { echo "docs/c-api.md: example output differs"; exit 1; }
+echo "== MATLAB and Octave package"
+python3 -I tools/gen_matlab.py --check
+CFLAGS="-fno-lto" LDFLAGS="-fno-lto" mkoctfile --mex -Wall -Icapi/include matlab/src/ricemath_fortranio_mex.c "$target_dir/debug/libricemath_fortranio_capi.a" \
+    -lpthread -ldl -lm -o "$capi_work/ricemath_fortranio_mex.mex"
+octave --no-gui --norc --eval "addpath('matlab/tests'); run_tests('$capi_work', pwd)"
 echo "== Excel add-in"
 nice -n 10 cargo fmt --all --check
 nice -n 10 cargo clippy --offline --locked -j 2 -p ricemath-fortranio-xll --all-targets -- -D warnings
@@ -171,6 +178,18 @@ javac --release 22 -Xlint:all -Werror -cp "$java_work/main" -d "$java_work/readm
 java --enable-native-access=ALL-UNNAMED -Dricemath.fortranio.lib="$java_lib" \
     -cp "$java_work/main:$java_work/readme" Example > "$java_work/readme/example.got"
 cmp "$java_work/readme/example.got" "$java_work/readme/example.want" || { echo "java/README.md: example output differs"; exit 1; }
+echo "== C# package (RiceMath.FortranIo over the C library)"
+command -v dotnet >/dev/null 2>&1 || { echo "ERROR: required tool dotnet is not installed"; exit 1; }
+export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_CLI_HOME="${TMPDIR:-/tmp}/dotnet-home-$$"
+for project in csharp/src csharp/tests; do
+    dotnet restore "$project" --source "$target_dir/csharp/no-package-source"
+done
+dotnet build csharp/tests --no-restore -warnaserror
+for project in csharp/src csharp/tests; do
+    dotnet format "$project" --verify-no-changes --no-restore
+done
+RICEMATH_FORTRANIO_LIB="$target_dir/debug/libricemath_fortranio_capi.so" \
+    dotnet "$target_dir/csharp/bin/RiceMath.FortranIo.Tests/Debug/net10.0/RiceMath.FortranIo.Tests.dll"
 echo "== R package (.Call wrappers over the C library)"
 for tool in Rscript R; do
     command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool $tool is not installed"; exit 1; }
@@ -199,4 +218,7 @@ python3 -I tools/gen_ada_tables.py --check
         exit 1
     fi
 )
+echo "== Go port"
+sh tools/gate_go.sh
+sh tools/test_gate_go.sh
 printf '\nGATE GREEN\n'
