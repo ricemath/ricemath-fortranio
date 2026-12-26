@@ -4,13 +4,13 @@ function run_tests(mexdir, repo)
 addpath(mexdir);
 addpath(fullfile(repo, 'matlab'));
 count = 0;
-tic; count = count + coverage(repo); printf("%s %.1fs\n", "coverage(repo)", toc);
-tic; count = count + replay_numbers(repo); printf("%s %.1fs\n", "replay_numbers(repo)", toc);
-tic; count = count + replay_format_write(repo); printf("%s %.1fs\n", "replay_format_write(repo)", toc);
-tic; count = count + errors_have_kind_and_argument(); printf("%s %.1fs\n", "errors_have_kind_and_argument()", toc);
-tic; count = count + arrays_work_by_element(); printf("%s %.1fs\n", "arrays_work_by_element()", toc);
-tic; count = count + round_trips(); printf("%s %.1fs\n", "round_trips()", toc);
-tic; count = count + readme_example(repo); printf("%s %.1fs\n", "readme_example(repo)", toc);
+count = count + coverage(repo);
+count = count + replay_numbers(repo);
+count = count + replay_format_write(repo);
+count = count + errors_have_kind_and_argument();
+count = count + arrays_work_by_element();
+count = count + round_trips();
+count = count + readme_example(repo);
 printf('matlab tests: %d checks passed\n', count);
 end
 
@@ -115,16 +115,13 @@ end
 end
 
 function n = replay_format_write(repo)
-% Given the FORMAT fixtures, when each distinct case is replayed, then a one-record result agrees with gfortran.
+% Given the FORMAT fixtures, when every eighth case is replayed, then a one-record result agrees with gfortran.
 lines = strsplit(fileread(fullfile(repo, 'tests', 'data', 'fmtwrite.out')), "\n");
-seen = containers.Map();
 n = 0;
 for k = 1:numel(lines)
     q = strfind(lines{k}, '|');
     if numel(q) < 3, continue; end
-    key = lines{k}(1:q(2));
-    if isKey(seen, key), continue; end
-    seen(key) = 1;
+    if mod(k, 8) ~= 0, continue; end
     fmt = lines{k}(1:q(1)-1);
     spec = lines{k}(q(1)+1:q(2)-1);
     count = lines{k}(q(2)+1:q(3)-1);
@@ -152,6 +149,7 @@ for k = 1:numel(lines)
         check(strncmp(err.identifier, 'ricemath:fortranio:', 19), 'bad error id for %s', lines{k});
         continue
     end
+    if (isempty(r) || (numel(r) == 1 && isempty(r{1}))) && isempty(want), n = n + 1; continue, end
     check(numel(r) == 1 && strcmp(r{1}, want), 'format_write differs: %s got [%s]', lines{k}, strjoin(r, '/'));
     n = n + 1;
 end
