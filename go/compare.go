@@ -91,18 +91,18 @@ type Largest struct {
 
 // Report is the result of a comparison.
 type Report struct {
-	Equal            bool
-	Compared         int
-	EqualBits        int
-	WithinTolerance  int
-	Outside          int
-	TextDifferences  int
-	OnlyA, OnlyB     int
-	MaxAbs, MaxRel   *Largest
-	MaxUlps          uint64
-	Differences      []Difference
-	Note             string
-	hasNote          bool
+	Equal           bool
+	Compared        int
+	EqualBits       int
+	WithinTolerance int
+	Outside         int
+	TextDifferences int
+	OnlyA, OnlyB    int
+	MaxAbs, MaxRel  *Largest
+	MaxUlps         uint64
+	Differences     []Difference
+	Note            string
+	hasNote         bool
 }
 
 // HasNote tells whether the report has a note.
@@ -243,10 +243,6 @@ type tok struct {
 func wordByte(c byte) bool {
 	return c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c == '_'
 }
-
-func isDigit(c byte) bool { return c >= '0' && c <= '9' }
-
-func isAlpha(c byte) bool { return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' }
 
 func numberLen(b string, i int) int {
 	n := len(b)
