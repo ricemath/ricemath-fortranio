@@ -66,7 +66,7 @@ package body Replay_Unformatted is
          Count := Count + 1;
          Replay_Engine.Check (Rec = Data ("DATA S" & Ada.Strings.Fixed.Trim (Natural'Image (Count), Ada.Strings.Left)),
                               Name & " record" & Natural'Image (Count));
-         Writer.Write_Record (Rec);
+         U.Write_Record (Writer, Rec);
       end loop;
       Replay_Engine.Check (Count = 6, Name & " record count");
       Replay_Engine.Check (U.As_Bytes (Writer) = File, Name & " writer");
@@ -86,27 +86,27 @@ package body Replay_Unformatted is
       --  items of the records, read back
       declare
          R : U.Record_Reader := U.New_Reader (Data ("DATA S3"), Item.Byte_Order);
-         A : constant Long_Long_Integer := R.Get_Int (4);
-         X : constant U.Real_Array := R.Get_Real_Array (3, 8);
+         A : constant Long_Long_Integer := U.Get_Int (R, 4);
+         X : constant U.Real_Array := U.Get_Real_Array (R, 3, 8);
       begin
-         R.Finish;
+         U.Finish (R);
          Replay_Engine.Check (A = 42 and then X (1) = 1.5 and then X (2) = -2.25 and then X (3) = 1.0E100,
                               Name & " items S3");
       end;
       declare
          R : U.Record_Reader := U.New_Reader (Data ("DATA S6"), Item.Byte_Order);
-         La : constant Boolean := R.Get_Logical (4);
-         Lb : constant Boolean := R.Get_Logical (4);
+         La : constant Boolean := U.Get_Logical (R, 4);
+         Lb : constant Boolean := U.Get_Logical (R, 4);
          Re, Im : Real;
          I2 : Long_Long_Integer;
          I1 : Long_Long_Integer;
          I8 : Long_Long_Integer;
       begin
-         R.Get_Complex (4, Re, Im);
-         I2 := R.Get_Int (2);
-         I1 := R.Get_Int (1);
-         I8 := R.Get_Int (8);
-         R.Finish;
+         U.Get_Complex (R, 4, Re, Im);
+         I2 := U.Get_Int (R, 2);
+         I1 := U.Get_Int (R, 1);
+         I8 := U.Get_Int (R, 8);
+         U.Finish (R);
          Replay_Engine.Check (La and then not Lb and then Re = 1.0 and then Im = -2.0 and then I2 = -3
                               and then I1 = -1 and then I8 = 1_234_567_890_123, Name & " items S6");
       end;
@@ -115,20 +115,20 @@ package body Replay_Unformatted is
       declare
          E : U.Record_Encoder := U.New_Encoder (Item.Byte_Order);
       begin
-         E.Put_Int (42, 4);
-         E.Put_Real_Array ([1.5, -2.25, 1.0E100], 8);
-         Replay_Engine.Check (E.Encoded_Bytes = Data ("DATA S3"), Name & " encoder S3");
+         U.Put_Int (E, 42, 4);
+         U.Put_Real_Array (E, [1.5, -2.25, 1.0E100], 8);
+         Replay_Engine.Check (U.Encoded_Bytes (E) = Data ("DATA S3"), Name & " encoder S3");
          E := U.New_Encoder (Item.Byte_Order);
-         E.Put_Logical (4, True);
-         E.Put_Logical (4, False);
-         E.Put_Complex (1.0, -2.0, 4);
-         E.Put_Int (-3, 2);
-         E.Put_Int (-1, 1);
-         E.Put_Int (1_234_567_890_123, 8);
-         Replay_Engine.Check (E.Encoded_Bytes = Data ("DATA S6"), Name & " encoder S6");
+         U.Put_Logical (E, 4, True);
+         U.Put_Logical (E, 4, False);
+         U.Put_Complex (E, 1.0, -2.0, 4);
+         U.Put_Int (E, -3, 2);
+         U.Put_Int (E, -1, 1);
+         U.Put_Int (E, 1_234_567_890_123, 8);
+         Replay_Engine.Check (U.Encoded_Bytes (E) = Data ("DATA S6"), Name & " encoder S6");
          E := U.New_Encoder (Item.Byte_Order);
-         E.Put_Text ("ABCDEFGHIJKLMNOPQRSTUVW", 20);
-         Replay_Engine.Check (E.Encoded_Bytes = Data ("DATA S1"), Name & " encoder S1");
+         U.Put_Text (E, "ABCDEFGHIJKLMNOPQRSTUVW", 20);
+         Replay_Engine.Check (U.Encoded_Bytes (E) = Data ("DATA S1"), Name & " encoder S1");
       end;
 
       --  direct file: 3 records of 16 bytes
@@ -153,11 +153,11 @@ package body Replay_Unformatted is
       --  stream file: 4-byte integer, 8-byte real, 3 characters
       declare
          R : U.Record_Reader := U.New_Reader (Data ("FILE STR"), Item.Byte_Order);
-         I : constant Long_Long_Integer := R.Get_Int (4);
-         X : constant Real := R.Get_Real (8);
-         T : constant String := R.Get_Text (3);
+         I : constant Long_Long_Integer := U.Get_Int (R, 4);
+         X : constant Real := U.Get_Real (R, 8);
+         T : constant String := U.Get_Text (R, 3);
       begin
-         R.Finish;
+         U.Finish (R);
          Replay_Engine.Check (I = 7 and then X = 2.5 and then T = "xyz", Name & " stream");
       end;
    end Replay;
