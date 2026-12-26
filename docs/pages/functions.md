@@ -333,6 +333,39 @@ Reports unknown names (with the nearest known name), wrong types, too many value
 line and column. Errors: none. Limits: edit distance against each entry.
 Sources: `Namelist::check`: definition, docs/methods/namelist.md#namelist-functions. <!-- bibliography -->
 
+## DATCOM input and output (`ricemath_fortranio::datcom`, feature `datcom`)
+
+### `DatcomDeck::parse`, `DatcomDeck::write`, `DatcomDeck::resolved`, `DatcomDeck::check`
+```rust
+use ricemath_fortranio::datcom::DatcomDeck;
+let d = DatcomDeck::parse(" $FLTCON NMACH=1.0, MACH(1)=0.6$\nCASEID A TEST\nNEXT CASE\n").unwrap();
+assert_eq!(d.cases.len(), 1);
+assert!(DatcomDeck::parse(&d.write()).unwrap() == d);
+```
+A deck is a list of cases. A case has namelist groups (`$FLTCON ... $`, read in the `Datcom` dialect of `namelist`) and control cards
+(`CASEID`, `SAVE`, `DIM`, `DERIV`, `DUMP`, `BUILD`, `PLOT`, `NEXT CASE`, `TRIM`, `PART`, `DAMP`, NACA cards). `write` starts a group in
+column 2 and keeps each line to 80 columns. `resolved(i)` gives the groups in force for case `i` (`SAVE` keeps them for the next case).
+`check` gives all problems with the card number: unknown names, arrays over the limit of namelist.pdf, counts that do not agree (`NMACH`
+and `MACH`, `NALPHA` and `ALSCHD`, `NX` and `X`), a case with no `$FLTCON` or no `$SYNTHS`, and whole numbers with no point.
+Errors of `parse`: kind `Mismatch` (unknown card, group that does not end) or `Limit` (over 16 MiB); the position is the line number.
+Limits: the groups `WGPLNF`, `WGSCHR`, `HTPLNF`, `HTSCHR`, `VTPLNF`, `VTSCHR` are not in namelist.pdf, so their names are not checked.
+Numbers are kept as text, so a deck is written as it was read.
+Sources: definition, docs/methods/datcom.md#datcom-functions.
+
+### `DatcomOutput::parse`, `DatcomOutput::case_titles`, `DatcomOutput::to_csv`, `DatcomOutput::to_json`
+```rust
+use ricemath_fortranio::datcom::{Cell, DatcomOutput};
+let o = DatcomOutput::parse("1   AUTOMATED STABILITY AND CONTROL METHODS\n  X\n  Y\n  Z\n0 ALPHA     CD\n0\n    1.0    0.5\n    NDM    0.5\n").unwrap();
+assert_eq!(o.pages[0].tables[0].rows[1][0], Cell::Ndm);
+```
+Reads the printer text: a page for each `1` in column 1 (or title line), with the title lines, the flight condition and reference
+dimensions with units, and the tables by column name (`ALPHA`, `CD`, `CL`, `CM`, `CN`, `CA`, `XCP`, `CLA`, `CMA`, `CYB`, `CNB`, `CLB`, the
+control and hypersonic flap tables). A cell is `Cell::Num`, `Ndm`, `Na`, `Stars`, `Blank` (no value), `Same` (a derivative column
+that is blank under a printed value: the derivative of the row above) or `Text`; never a 0 that the text did not have. Pages that the
+reader does not know (the echo of the cards, the `BD(` and `IOM(` dumps) are in `unknown` with their first and last line.
+`to_csv` and `to_json` write the tables. Errors: kind `Limit` for more than 2 million lines; other text never fails. No aerodynamics is
+calculated. Sources: definition, docs/methods/datcom.md#datcom-functions.
+
 ## Small helpers
 
 These functions are short. Each has an example in its documentation comment that the tests run. None of them can panic.
