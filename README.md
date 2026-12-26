@@ -55,4 +55,5 @@ A Python package (`pyrmathfortranio`, Python 3.10+, no runtime dependencies) is 
 
 A Perl package (`Math::RiceMath::FortranIo`, FFI::Platypus over the C library) is in `perl/`. Build the C library as above, set `RICEMATH_FORTRANIO_LIB` to the path of the shared library, and see `perl/README.md` for each function and an example.
 
+A Java package (`com.ricemath.fortranio`, Java 22 or later, Foreign Function and Memory API, no other package) is in `java/`. Build the C library as above, set the system property `ricemath.fortranio.lib` or `RICEMATH_FORTRANIO_LIB` to the path of the shared library, and see `java/README.md` for each function and an example.
 A Fortran package (fpm, `iso_c_binding`) is in `fortran/`. It binds compare and replay of the C library and includes the capture module `rm_capture`. See `fortran/README.md`.
