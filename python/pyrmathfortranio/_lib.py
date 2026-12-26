@@ -84,7 +84,7 @@ class CValue(ctypes.Structure):
         ("i", ctypes.c_int64),
         ("re", ctypes.c_double),
         ("im", ctypes.c_double),
-        ("text", ctypes.c_char_p),
+        ("text", ctypes.c_void_p),
         ("text_len", ctypes.c_size_t),
     ]
 
