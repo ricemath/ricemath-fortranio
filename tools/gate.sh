@@ -53,6 +53,7 @@ print(f"crates.io package: {len(paths)} files, {size} bytes")
 EOF
 echo "== bibliography register"
 python3 -I tools/bibliography.py --check
+python3 -I tools/gen_go_tables.py --check
 echo "== release files"
 python3 -I tools/check_release.py
 echo "== oracle"
@@ -122,6 +123,10 @@ fi
 if command -v mypy >/dev/null 2>&1; then
     mypy --config-file python/pyproject.toml python/pyrmathfortranio
 fi
+echo "== Fortran package (fpm over the C library)"
+command -v fpm >/dev/null 2>&1 || { echo "ERROR: required tool fpm is not installed"; exit 1; }
+(cd fortran && nice -n 10 fpm test --flag "-Wall -Wextra -std=f2008" \
+    --link-flag "-Wl,--whole-archive $target_dir/debug/libricemath_fortranio_capi.a -Wl,--no-whole-archive -lpthread -ldl -lm")
 echo "== Perl package (FFI::Platypus over the C library)"
 for tool in perl perlcritic podchecker prove; do
     command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool $tool is not installed"; exit 1; }
@@ -166,5 +171,32 @@ javac --release 22 -Xlint:all -Werror -cp "$java_work/main" -d "$java_work/readm
 java --enable-native-access=ALL-UNNAMED -Dricemath.fortranio.lib="$java_lib" \
     -cp "$java_work/main:$java_work/readme" Example > "$java_work/readme/example.got"
 cmp "$java_work/readme/example.got" "$java_work/readme/example.want" || { echo "java/README.md: example output differs"; exit 1; }
+echo "== R package (.Call wrappers over the C library)"
+for tool in Rscript R; do
+    command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool $tool is not installed"; exit 1; }
+done
+Rscript -e 'if (!requireNamespace("testthat", quietly = TRUE)) quit(status = 1)' 2>/dev/null || { echo "ERROR: required R package testthat is not installed"; exit 1; }
+r_work=$(mktemp -d)
+trap 'rm -rf "$capi_work" "$java_work" "$r_work"' EXIT
+cp -R r "$r_work/pkg"
+mkdir "$r_work/lib"
+RICEMATH_FORTRANIO_INCLUDE="$PWD/capi/include" RICEMATH_FORTRANIO_LIBDIR="$target_dir/debug" \
+    R CMD INSTALL --no-test-load -l "$r_work/lib" "$r_work/pkg"
+R_LIBS="$r_work/lib" RICEMATH_FORTRANIO_DATA="$PWD/tests/data" \
+    Rscript -e 'library(testthat); test_dir("r/tests/testthat", package = "rmricefortranio", stop_on_failure = TRUE)'
+Rscript -e 'tools::checkRd("r/man/fortranio.Rd")'
 RUSTDOCFLAGS="-D warnings" nice -n 10 cargo doc --offline --locked -j 2 --no-deps --all-features
+echo "== Ada port"
+command -v gprbuild >/dev/null 2>&1 || { echo "ERROR: required tool gprbuild is not installed"; exit 1; }
+python3 -I tools/gen_ada_tables.py --check
+(
+    cd ada
+    gprbuild -q -p -P tests/ricemath_fortranio_tests.gpr
+    ./bin/replay_numbers_and_format ../tests/data
+    ./bin/errors_numbers_and_format
+    if gprbuild -q -p -P tests/negative.gpr >/dev/null 2>&1; then
+        echo "ada: a source with a warning must fail to build"
+        exit 1
+    fi
+)
 printf '\nGATE GREEN\n'
