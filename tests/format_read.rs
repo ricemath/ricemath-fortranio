@@ -1,5 +1,4 @@
 //! Reading records with a FORMAT.
-#![allow(clippy::pedantic)]
 
 use ricemath_fortranio::fixed::fixed_columns;
 use ricemath_fortranio::format::Format;

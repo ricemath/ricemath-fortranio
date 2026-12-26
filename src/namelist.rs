@@ -2,11 +2,15 @@
 //!
 //! The parser has no type information. It keeps for each assignment the name, the subscripts and the raw values with
 //! their positions; the `get_*` functions give typed values. Line and column numbers start at 1; a column counts bytes.
-
-#![allow(
+#![expect(
+    clippy::indexing_slicing,
+    reason = "numeric code over fixed-size buffers; each index follows a checked length"
+)]
+#![expect(
     clippy::many_single_char_names,
     clippy::too_many_lines,
-    clippy::format_push_string
+    clippy::format_push_string,
+    reason = "numeric code with the names of the formulas; long match over the format codes; text is built by push; no extra allocation matters"
 )]
 
 use crate::number::parse_real_free;
@@ -162,7 +166,10 @@ impl NamelistValue for i64 {
         }
     }
     fn number(&self) -> Option<f64> {
-        #[allow(clippy::cast_precision_loss)]
+        #[expect(
+            clippy::cast_precision_loss,
+            reason = "count or small value is exact in f64"
+        )]
         Some(*self as f64)
     }
 }

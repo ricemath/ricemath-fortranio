@@ -2,11 +2,14 @@
 //!
 //! List-directed output is the choice of each compiler. [`write_list`] copies gfortran 15; to compare its
 //! output with that of another compiler, use the number-aware compare tool, not text equality.
-
-#![allow(
-    clippy::cast_possible_truncation,
+#![expect(
+    clippy::indexing_slicing,
+    reason = "numeric code over fixed-size buffers; each index follows a checked length"
+)]
+#![expect(
     clippy::cast_sign_loss,
-    clippy::too_many_lines
+    clippy::too_many_lines,
+    reason = "checked sign before the cast; long match over the format codes"
 )]
 
 use crate::number::{

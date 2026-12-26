@@ -1,12 +1,18 @@
 //! Writing with FORMAT: examples of the rules, errors, limits and a fuzz test with a fixed seed.
 //! The examples were also made with gfortran 15 (see tests/oracle/fmtwrite.f90 for the full comparison).
-#![allow(clippy::pedantic)]
+#![expect(
+    clippy::std_instead_of_core,
+    reason = "test code: unwrap, indexing and casts stop a failing test at once"
+)]
+#![expect(
+    clippy::pedantic,
+    reason = "test and port code; pedantic style lints are not worth the noise here"
+)]
 
 use ricemath_fortranio::format::Format;
 use ricemath_fortranio::format::write::{write_formatted, write_formatted_to};
 use ricemath_fortranio::value::{ErrorKind, ValueRef};
-
-fn w(f: &str, v: &[ValueRef]) -> Vec<String> {
+fn w(f: &str, v: &[ValueRef<'_>]) -> Vec<String> {
     write_formatted(&Format::parse(f).unwrap(), v).unwrap()
 }
 
@@ -71,7 +77,7 @@ fn special_values_and_integers() {
 
 #[test]
 fn records_and_reversion() {
-    let v: Vec<ValueRef> = (1..=5).map(ValueRef::Int).collect();
+    let v: Vec<ValueRef<'_>> = (1..=5).map(ValueRef::Int).collect();
     assert_eq!(w("(2I3)", &v), ["  1  2", "  3  4", "  5"]);
     assert_eq!(w("(I2,(I3,1X))", &v), [" 1  2", "  3", "  4", "  5"]);
     assert_eq!(w("(I3,/)", &v[..1]), ["  1", ""]);

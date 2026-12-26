@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Lint standard v1: workspace lint tables, `tools/lint/` (Clippy settings, ruff settings, `check_lints.py`, baselines) and a gate step. Each old `allow` is now an `expect` with a reason. No result of a function changes.
 - The gate builds the crate for `thumbv7em-none-eabihf` with no default features, so a use of the standard library fails it; the gate fails when that target is not installed.
 - Compiled files (`r/src/wrap.o`) are no longer tracked by git; their kinds are in `.gitignore`, the R package build makes them, and the gate fails when git tracks one.
 - Ada port (`ada/`): a test fails when a public function of the Rust crate has no Ada function and no reason on `ada/README.md`; the gate builds and runs the example of the page and compares its output; the user page is complete.

@@ -2,6 +2,12 @@
 //!
 //! Use: `cargo run --features std --example unformatted_records -- FILE "i4, 3*r8" [4le|4be|8le|8be]`
 //! Without the third argument the layout of the markers is detected.
+#![expect(
+    clippy::indexing_slicing,
+    clippy::print_stderr,
+    clippy::print_stdout,
+    reason = "test code: unwrap, indexing and casts stop a failing test at once"
+)]
 use ricemath_fortranio::unformatted::{
     Detection, Endian, FileRecords, Layout, MarkerSize, RecordReader, detect_layout, parse_layout,
 };

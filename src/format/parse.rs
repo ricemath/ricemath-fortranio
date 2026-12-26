@@ -2,8 +2,16 @@
 //!
 //! Rules are in `spec/format.md`. Limits: at most 8 nested groups, every number (repeat count, width, digits,
 //! shift) at most 100000.
-
-#![allow(clippy::too_many_lines, clippy::unused_self, missing_docs)]
+#![expect(
+    clippy::indexing_slicing,
+    reason = "numeric code over fixed-size buffers; each index follows a checked length"
+)]
+#![expect(
+    clippy::too_many_lines,
+    clippy::unused_self,
+    missing_docs,
+    reason = "long match over the format codes; method keeps the shape of its siblings; internal parser items"
+)]
 
 use crate::value::{Error, ErrorKind};
 use alloc::string::String;

@@ -1,9 +1,11 @@
 //! The DATCOM input deck: parse, write, resolve `SAVE` and check.
-
-#![allow(
-    clippy::many_single_char_names,
-    clippy::too_many_lines,
-    clippy::format_push_string
+#![expect(
+    clippy::indexing_slicing,
+    reason = "numeric code over fixed-size buffers; each index follows a checked length"
+)]
+#![expect(
+    clippy::format_push_string,
+    reason = "text is built by push; no extra allocation matters"
 )]
 
 use super::schema::GROUPS;
@@ -518,7 +520,10 @@ fn check_count(g: &Group, counter: &str, array: &str, add: &mut impl FnMut(usize
     if let (Some(c), Some(a)) = (c, a) {
         let alt = counter == "NMACH" && g.vars.iter().any(|v| v.name == "VINF");
         if let Some(n) = number(c) {
-            #[allow(clippy::cast_precision_loss)]
+            #[expect(
+                clippy::cast_precision_loss,
+                reason = "count or small value is exact in f64"
+            )]
             if (n - count(a) as f64).abs() > 0.0 && !alt {
                 add(
                     c.card.0,

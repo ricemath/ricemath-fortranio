@@ -1,6 +1,9 @@
 //! Number-aware compare: forms written by gfortran (tests/oracle/compare.f90), hand-made pairs in
 //! tests/data/compare/, edge cases, a fixed-seed fuzz test and a size test.
-#![allow(clippy::pedantic)]
+#![expect(
+    clippy::pedantic,
+    reason = "test and port code; pedantic style lints are not worth the noise here"
+)]
 
 use ricemath_fortranio::compare::{
     DiffKind, Options, Rules, compare_arrays, compare_arrays_f32, compare_text,

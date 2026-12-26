@@ -1,5 +1,8 @@
 //! Tests for Format::parse: parts of each edit descriptor, the normal form, errors and limits.
-#![allow(clippy::pedantic)]
+#![expect(
+    clippy::pedantic,
+    reason = "test and port code; pedantic style lints are not worth the noise here"
+)]
 
 use ricemath_fortranio::format::{Format, Item, Node};
 use ricemath_fortranio::value::ErrorKind;

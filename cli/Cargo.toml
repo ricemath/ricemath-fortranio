@@ -13,3 +13,6 @@ path = "src/main.rs"
 
 [dependencies]
 ricemath-fortranio = { path = "..", features = ["std"] }
+
+[lints]
+workspace = true

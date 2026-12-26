@@ -6,6 +6,10 @@
 //!
 //! No function panics on any input. An [`UnformattedError`] has a kind, a byte position and a reason; errors
 //! of sequential files also have the record number (counted from 1).
+#![expect(
+    clippy::indexing_slicing,
+    reason = "numeric code over fixed-size buffers; each index follows a checked length"
+)]
 
 use alloc::borrow::Cow;
 use alloc::string::String;
