@@ -1,4 +1,5 @@
 //! Compare two outputs by their numbers, with tolerances. The rules are in spec/compare.md.
+#![expect(clippy::indexing_slicing, reason = "numeric code over fixed-size buffers; each index follows a checked length")]
 #![expect(clippy::pedantic, reason = "test and port code; pedantic style lints are not worth the noise here")]
 
 use crate::number::parse_real_free;

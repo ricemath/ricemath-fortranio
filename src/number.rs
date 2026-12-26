@@ -3,6 +3,7 @@
 //!
 //! The rules are in `spec/number.md`. All reading functions return a value or an [`Error`] with a position. None of
 //! them panics. The digits of the output functions come from exact integer arithmetic, with ties to the even digit.
+#![expect(clippy::indexing_slicing, reason = "numeric code over fixed-size buffers; each index follows a checked length")]
 
 #![expect(clippy::many_single_char_names, clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::too_many_lines, clippy::format_push_string, reason = "numeric code with the names of the formulas; checked range before the cast; checked sign before the cast; long match over the format codes; text is built by push; no extra allocation matters")]
 

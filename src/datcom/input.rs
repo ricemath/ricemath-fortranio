@@ -1,6 +1,7 @@
 //! The DATCOM input deck: parse, write, resolve `SAVE` and check.
+#![expect(clippy::indexing_slicing, reason = "numeric code over fixed-size buffers; each index follows a checked length")]
 
-#![expect(clippy::many_single_char_names, clippy::too_many_lines, clippy::format_push_string, reason = "numeric code with the names of the formulas; long match over the format codes; text is built by push; no extra allocation matters")]
+#![expect(clippy::format_push_string, reason = "text is built by push; no extra allocation matters")]
 
 use super::schema::GROUPS;
 use crate::namelist::{Dialect, Namelist, ParseOptions, Raw, Sub};
