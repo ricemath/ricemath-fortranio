@@ -15,6 +15,10 @@ package body Replay_List is
 
    package L renames Ricemath_Fortranio.List;
 
+   use type Interfaces.Unsigned_64;
+   use type L.Kind;
+   use type Format.Record_Vectors.Vector;
+
    function Bits8 (Text : String) return Real is
      (Number.From_Bits (Interfaces.Unsigned_64'Value ("16#" & Text & "#")));
    function Bits4 (Text : String) return Real is
@@ -66,14 +70,20 @@ package body Replay_List is
    begin
       while I <= Lines.Last_Index loop
          declare
-            Spec_Text : constant String := Lines (I) (Lines (I)'First + 1 .. Lines (I)'Last);
+            Header    : constant String := Lines (I);
+            Spec_Text : constant String := Header (Header'First + 1 .. Header'Last);
             Parts     : constant Line_Vector := Items (Spec_Text);
             Values    : L.Value_Array (1 .. Natural (Parts.Length));
             Want      : Format.Record_Vectors.Vector;
          begin
             I := I + 1;
-            while I <= Lines.Last_Index and then (Lines (I)'Length = 0 or else Lines (I) (Lines (I)'First) /= '#') loop
-               Want.Append (To_Unbounded_String (Lines (I)));
+            while I <= Lines.Last_Index loop
+               declare
+                  Row : constant String := Lines (I);
+               begin
+                  exit when Row'Length > 0 and then Row (Row'First) = '#';
+                  Want.Append (To_Unbounded_String (Row));
+               end;
                I := I + 1;
             end loop;
             for K in Values'Range loop
@@ -89,8 +99,6 @@ package body Replay_List is
       or else (not Number.Is_Finite (A) and then not Number.Is_Finite (B)
                and then (Number.To_Bits (A) and 16#000F_FFFF_FFFF_FFFF#) /= 0
                and then (Number.To_Bits (B) and 16#000F_FFFF_FFFF_FFFF#) /= 0));
-
-   use type Interfaces.Unsigned_64;
 
    function Same (A, B : L.Value) return Boolean is
      (A.Kind = B.Kind and then A.Int = B.Int and then Same (A.Re, B.Re) and then Same (A.Im, B.Im)
