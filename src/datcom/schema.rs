@@ -1,0 +1,21 @@
+//! The names of the DATCOM namelists with their array limits. Made by tools/gen_datcom_schema.py from
+//! docs/sources/datcom/namelist.pdf; do not edit by hand.
+
+/// The groups: name, then (variable, number of elements) pairs; 1 is a scalar.
+pub(crate) const GROUPS: &[(&str, &[(&str, usize)])] = &[
+    ("ASYFLP", &[("DELTAL", 9), ("DELTAR", 9), ("DELTAD", 9), ("DELTAS", 9), ("XSOC", 9), ("HSOC", 9), ("STYPE", 1), ("XSPRME", 1), ("NDELTA", 1), ("CHRDFI", 1), ("CHRDFO", 1), ("SPANFI", 1), ("SPANFO", 1), ("PHETE", 1)]),
+    ("BODY", &[("NX", 1), ("X", 20), ("S", 20), ("P", 20), ("R", 20), ("ZU", 20), ("ZL", 20), ("BNOSE", 1), ("BTAIL", 1), ("BLN", 1), ("BLA", 1), ("DS", 1), ("ITYPE", 1), ("METHOD", 1), ("ELLIP", 1)]),
+    ("CONTAB", &[("TTYPE", 1), ("CFITC", 1), ("CFOTC", 1), ("CFITT", 1), ("CFOTT", 1), ("BITC", 1), ("BOTC", 1), ("BITT", 1), ("BOTT", 1), ("B1", 1), ("B2", 1), ("B3", 1), ("B4", 1), ("D1", 1), ("D2", 1), ("D3", 1), ("GCMAX", 1), ("KS", 1), ("RL", 1), ("BGR", 1), ("DELR", 1)]),
+    ("EXPR", &[("CDB", 20), ("CLB", 20), ("CMB", 20), ("CLAB", 20), ("CMAB", 20), ("CDW", 20), ("CLW", 20), ("CMW", 20), ("CLAW", 20), ("CMAW", 20), ("CDH", 20), ("CLH", 20), ("CMH", 20), ("CLAH", 20), ("CMAH", 20), ("CDWB", 20), ("CLWB", 20), ("CMWB", 20), ("CLAWB", 20), ("CMAWB", 20), ("QOQINF", 20), ("EPSLON", 20), ("DEODA", 20), ("CDV", 20), ("ALPOW", 1), ("ALPLW", 1), ("ALPOH", 1), ("ALPLH", 1), ("ACLMW", 1), ("CLMW", 1), ("ACLMH", 1), ("CLMH", 1)]),
+    ("FLTCON", &[("NMACH", 1), ("MACH", 20), ("VINF", 20), ("NALPHA", 1), ("ALSCHD", 20), ("RNNUB", 20), ("NALT", 1), ("ALT", 20), ("PINF", 20), ("TINF", 20), ("HYPERS", 1), ("STMACH", 1), ("TSMACH", 1), ("TR", 1), ("WT", 1), ("GAMMA", 1), ("LOOP", 1)]),
+    ("GRNDEF", &[("NGH", 1), ("GRDHT", 10)]),
+    ("HYPEFF", &[("ALITD", 1), ("XHL", 1), ("TWOTI", 1), ("CF", 1), ("LAMNR", 1), ("HNDLTA", 1), ("HDELTA", 10)]),
+    ("JETPWR", &[("AIETLJ", 1), ("NENGSJ", 1), ("THSTCJ", 1), ("JIALOC", 1), ("JEVLOC", 1), ("JEALOC", 1), ("JINLTA", 1), ("JEANGL", 1), ("JEVELO", 1), ("AMBTMP", 1), ("JESTMP", 1), ("JELLOC", 1), ("JETOTP", 1), ("AMBSTP", 1), ("JERAD", 1)]),
+    ("LARWB", &[("ZB", 1), ("SREF", 1), ("DELTEP", 1), ("SFRONT", 1), ("AR", 1), ("R3LEOB", 1), ("DELTAL", 1), ("L", 1), ("SWET", 1), ("PERBAS", 1), ("SBASE", 1), ("HB", 1), ("BB", 1), ("BLF", 1), ("XCG", 1), ("THETAD", 1), ("ROUNDN", 1), ("SBS", 1), ("SBSLB", 1), ("XCENSB", 1), ("XCENW", 1)]),
+    ("OPTINS", &[("ROUGFC", 1), ("SREF", 1), ("CBARR", 1), ("BLREF", 1)]),
+    ("PROPWR", &[("AIETLP", 1), ("NENGSP", 1), ("THSTCP", 1), ("PHALOC", 1), ("PHVLOC", 1), ("PRPRAD", 1), ("ENGFCT", 1), ("BWAPR3", 1), ("BWAPR6", 1), ("BWAPR9", 1), ("NOPBPE", 1), ("BAPR75", 1), ("CROT", 1), ("YP", 1)]),
+    ("SYMFLP", &[("CHRDFI", 1), ("CHRDFO", 1), ("SPANFI", 1), ("SPANFO", 1), ("NDELTA", 1), ("PHETEP", 1), ("PHETE", 1), ("FTYPE", 1), ("NTYPE", 1), ("CB", 1), ("TC", 1), ("DELTA", 1), ("CPRMEI", 1), ("CPRMEO", 1), ("SCLD", 1), ("SCMD", 1), ("CMU", 1), ("DELJET", 1), ("JETFLP", 1), ("EFFJET", 1)]),
+    ("SYNTHS", &[("XCG", 1), ("ZCG", 1), ("XW", 1), ("ZW", 1), ("ALIW", 1), ("XH", 1), ("ZH", 1), ("ALIH", 1), ("XV", 1), ("VERTUP", 1), ("HINAX", 1), ("XVF", 1), ("SCALE", 1), ("ZV", 1), ("ZVF", 1), ("YV", 1), ("YF", 1), ("PHIV", 1), ("PHIF", 1)]),
+    ("TRNJET", &[("NT", 1), ("TIME", 10), ("FC", 10), ("ALPHA", 10), ("LAMNRJ", 1), ("ME", 1), ("ISP", 1), ("SPAN", 1), ("PHE", 1), ("GP", 1), ("CC", 1), ("LFP", 1)]),
+    ("TVTPAN", &[("BVP", 1), ("BV", 1), ("BDV", 1), ("BH", 1), ("SV", 1), ("VPHITE", 1), ("VLP", 1), ("ZP", 1), ("CHRDTP", 1), ("SSPNOP", 1), ("SSPNE", 1), ("SSPN", 1), ("CHRDBP", 1), ("CHRDR", 1), ("SAVSI", 1), ("SAVSO", 1), ("CHSTAT", 1), ("TWISTA", 1), ("SSPNDD", 1), ("DHDADI", 1), ("DHDADO", 1), ("TYPE", 1), ("SHB", 1), ("SEXT", 1), ("RLPH", 1), ("SVWB", 1), ("SVB", 1), ("SVHB", 1), ("TOVC", 1), ("DELTAY", 1), ("XOVC", 1), ("CLI", 1), ("ALPHAI", 1), ("CLALPA", 20), ("CLMAX", 20), ("CAMBER", 1), ("CM0", 1), ("CMO", 1), ("XOVCO", 1), ("LERI", 1), ("LERO", 1), ("TOVCO", 1), ("CMOT", 1), ("CM0T", 1), ("TCEFF", 1), ("KSHARP", 1), ("CLMAXL", 1), ("SLOPE", 6), ("CLAMO", 1), ("CLAM0", 1), ("ARCL", 1), ("XAC", 1), ("DWASH", 1), ("YCM", 1), ("CLD", 1), ("TYPEIN", 1), ("NPTS", 1), ("XCORD", 50), ("YUPPER", 50), ("YLOWER", 50), ("MEAN", 50), ("THICK", 50), ("ALPHAO", 1), ("ALPHA0", 1)]),
+];
