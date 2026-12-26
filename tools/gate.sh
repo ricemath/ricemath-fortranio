@@ -62,6 +62,10 @@ echo "== release files"
 python3 -I tools/check_release.py
 echo "== oracle"
 sh tools/check_oracle.sh
+echo "== lint standard v1"
+command -v ruff >/dev/null 2>&1 || { echo "ERROR: required tool ruff is not installed"; exit 1; }
+python3 -I tools/lint/check_lints.py
+ruff check --no-cache --config tools/lint/ruff-baseline.toml tools tests
 nice -n 10 cargo fmt --all --check
 for features in "" "std" "std,datcom"; do
     echo "== features: ${features:-none}"
