@@ -1,0 +1,133 @@
+{
+  "reference": "gfortran 15.2.0",
+  "error_rule": "exact: bit patterns for numbers, whole text for output; a case that differs fails the tests",
+  "total_cases": 22389,
+  "functions": [
+    {
+      "function": "capture::replay",
+      "fixtures": [
+        "capture.out"
+      ],
+      "cases": 2,
+      "largest_error": 0
+    },
+    {
+      "function": "compare::compare_text",
+      "fixtures": [
+        "compare.out"
+      ],
+      "cases": 16,
+      "largest_error": 0
+    },
+    {
+      "function": "format::write::write_formatted",
+      "fixtures": [
+        "fmtwrite.out"
+      ],
+      "cases": 20099,
+      "largest_error": 0
+    },
+    {
+      "function": "list::read_list",
+      "fixtures": [
+        "listin.out"
+      ],
+      "cases": 488,
+      "largest_error": 0
+    },
+    {
+      "function": "list::write_list",
+      "fixtures": [
+        "listout.out"
+      ],
+      "cases": 144,
+      "largest_error": 0
+    },
+    {
+      "function": "number::digits_exp",
+      "fixtures": [
+        "numread.out"
+      ],
+      "cases": 412,
+      "largest_error": 0
+    },
+    {
+      "function": "number::digits_fixed",
+      "fixtures": [
+        "numread.out"
+      ],
+      "cases": 412,
+      "largest_error": 0
+    },
+    {
+      "function": "number::parse_int_field",
+      "fixtures": [
+        "numread.out"
+      ],
+      "cases": 15,
+      "largest_error": 0
+    },
+    {
+      "function": "number::parse_logical_field",
+      "fixtures": [
+        "numread.out"
+      ],
+      "cases": 13,
+      "largest_error": 0
+    },
+    {
+      "function": "number::parse_radix_field",
+      "fixtures": [
+        "numread.out"
+      ],
+      "cases": 12,
+      "largest_error": 0
+    },
+    {
+      "function": "number::parse_real_field",
+      "fixtures": [
+        "numread.out"
+      ],
+      "cases": 36,
+      "largest_error": 0
+    },
+    {
+      "function": "number::parse_real_free",
+      "fixtures": [
+        "numread.out"
+      ],
+      "cases": 334,
+      "largest_error": 0
+    },
+    {
+      "function": "number::parse_real_free_f32",
+      "fixtures": [
+        "numread.out"
+      ],
+      "cases": 328,
+      "largest_error": 0
+    },
+    {
+      "function": "unformatted::RecordReader",
+      "fixtures": [
+        "unfmt_m4be.out",
+        "unfmt_m4le.out",
+        "unfmt_m8be.out",
+        "unfmt_m8le.out"
+      ],
+      "cases": 36,
+      "largest_error": 0
+    },
+    {
+      "function": "unformatted::detect_layout",
+      "fixtures": [
+        "unfmt_m4be.out",
+        "unfmt_m4le.out",
+        "unfmt_m8be.out",
+        "unfmt_m8le.out"
+      ],
+      "cases": 42,
+      "largest_error": 0
+    }
+  ]
+}

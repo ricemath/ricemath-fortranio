@@ -51,6 +51,8 @@ print(f"crates.io package: {len(paths)} files, {size} bytes")
 EOF
 echo "== bibliography register"
 python3 -I tools/bibliography.py --check
+echo "== release files"
+python3 -I tools/check_release.py
 echo "== oracle"
 sh tools/check_oracle.sh
 nice -n 10 cargo fmt --all --check
@@ -59,6 +61,8 @@ for features in "" "std" "std,datcom"; do
     nice -n 10 cargo clippy --offline --locked -j 2 --all-targets --features "$features" -- -D warnings
     nice -n 10 cargo test --offline --locked -j 2 --features "$features"
 done
+echo "== validation report"
+python3 -I tools/validation_report.py --check
 echo "== example: capture and replay"
 sh tools/check_example.sh
 echo "== command line tool"
