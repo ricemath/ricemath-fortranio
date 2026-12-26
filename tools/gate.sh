@@ -68,6 +68,11 @@ for features in "" "std" "std,datcom"; do
     nice -n 10 cargo clippy --offline --locked -j 2 --all-targets --features "$features" -- -D warnings
     nice -n 10 cargo test --offline --locked -j 2 --features "$features"
 done
+echo "== no_std build for a target without the standard library"
+if ! rustup target list --installed 2>/dev/null | grep -qx thumbv7em-none-eabihf; then
+    echo "ERROR: required rust target thumbv7em-none-eabihf is not installed"; exit 1
+fi
+nice -n 10 cargo build --offline --locked -j 2 --lib --no-default-features --target thumbv7em-none-eabihf
 echo "== validation report"
 python3 -I tools/validation_report.py --check
 echo "== example: capture and replay"
