@@ -10,6 +10,7 @@ package Ricemath_Fortranio.Unformatted is
    package Byte_Vectors is new Ada.Containers.Vectors (Natural, Interfaces.Unsigned_8);
    subtype Byte_Vector is Byte_Vectors.Vector;
    use type Byte_Vectors.Vector;
+   use type Interfaces.Unsigned_8;
 
    type Endian is (Little, Big);
    type Marker_Size is (Four, Eight);
@@ -60,7 +61,7 @@ package Ricemath_Fortranio.Unformatted is
    procedure Flush_To (Writer : in out Record_Writer; Target : in out Byte_Vector);
    --  Appends the bytes written so far to Target and empties the writer.
 
-   type Detection (Count : Natural := 0) is record
+   type Detection (Count : Natural) is record
       Layouts : Layout_Array (1 .. Count);
    end record;
    --  Count 0: no layout fits; 1: one layout; more: several fit.
@@ -121,6 +122,7 @@ package Ricemath_Fortranio.Unformatted is
    end record;
 
    package Spec_Vectors is new Ada.Containers.Vectors (Natural, Field_Spec);
+   use type List.Value;
    package Value_Vectors is new Ada.Containers.Vectors (Natural, List.Value);
 
    function Parse_Layout (Text : String) return Spec_Vectors.Vector;
