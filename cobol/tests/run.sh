@@ -16,6 +16,13 @@ if ! printf '#include <gmp.h>\n' | ${CC:-cc} -E -x c - >/dev/null 2>&1; then
     done
     [ -n "$gmp_flags" ] || { echo "ERROR: required header gmp.h (libgmp-dev) is not installed"; exit 1; }
 fi
+# The same for libcob.h, when the install of cobc does not put it on the path.
+if ! printf '#include <libcob.h>\n' | ${CC:-cc} -E -x c - $gmp_flags >/dev/null 2>&1; then
+    cobc_dir=$(dirname "$(command -v cobc)")
+    for d in "$cobc_dir/../include" /usr/local/include /usr/include /opt/homebrew/include /opt/skybuild-tools/gnucobol-3.2/include; do
+        if [ -f "$d/libcob.h" ]; then gmp_flags="$gmp_flags -I $d"; break; fi
+    done
+fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 sh "$root/cobol/tests/gen_cases.sh" "$root" "$work"
