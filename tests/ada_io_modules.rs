@@ -113,7 +113,9 @@ fn each_rust_function_has_an_ada_function() {
 #[test]
 fn page_names_complete_modules_and_no_missing_part_2_module() {
     let page = fs::read_to_string("ada/README.md").unwrap();
-    assert!(page.contains("Numbers, FORMAT, list-directed, namelist, unformatted and compare are complete"));
+    assert!(page.contains(
+        "Numbers, FORMAT, list-directed, namelist, unformatted and compare are complete"
+    ));
     assert!(page.contains("`Ricemath_Fortranio.Namelist`"));
     assert!(page.contains("`Ricemath_Fortranio.Compare`"));
     assert!(page.contains("No module of part 2 is missing"));
