@@ -566,7 +566,7 @@ SEXP C_replay_report(SEXP cases, SEXP abs_tol, SEXP rel_tol) {
     return R_NilValue;
 }
 
-#define CALLDEF(name, n) {#name, (DL_FUNC)&name, n}
+#define CALLDEF(name, n) {&#name[2], (DL_FUNC)&name, n}
 static const R_CallMethodDef calls[] = {
     CALLDEF(C_parse_real_free, 2), CALLDEF(C_parse_real_field, 6), CALLDEF(C_parse_int_field, 3),
     CALLDEF(C_parse_radix_field, 4), CALLDEF(C_parse_logical_field, 2), CALLDEF(C_digits_fixed, 2),
