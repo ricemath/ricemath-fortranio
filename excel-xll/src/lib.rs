@@ -99,7 +99,7 @@ mod host {
         ) -> *mut core::ffi::c_void;
     }
     /// The call-back that Excel offers to its add-ins.
-    pub fn callback() -> Option<Callback> {
+    pub(crate) fn callback() -> Option<Callback> {
         // SAFETY: both functions are part of Windows; the name is zero ended.
         unsafe {
             let h = GetModuleHandleW(core::ptr::null());
