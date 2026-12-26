@@ -8,7 +8,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PKG = ROOT / "matlab" / "+ricemath" / "+fortranio"
-G = "ricemath_fortranio_mex"
 KINDS = "'int4', 'int8', 'real4', 'real8', 'complex4', 'complex8', 'logical' or 'text:W'"
 
 # name, one line, [(input, plain words with unit)], outputs, errors, example lines, example result, body
@@ -16,13 +15,12 @@ F = []
 
 
 def add(name, line, inputs, outputs, example, result, body, errors=None):
-    F.append(dict(name=name, line=line, inputs=inputs, outputs=outputs, example=example, result=result,
-                  body=body, errors=errors or "ricemath:fortranio:invalid_input when the text is not valid for the field; "
-                  "the message has the argument name and the position of the first bad character."))
+    F.append({"name": name, "line": line, "inputs": inputs, "outputs": outputs, "example": example, "result": result,
+              "body": body, "errors": errors or "ricemath:fortranio:invalid_input when the text is not valid for the field; "
+                  "the message has the argument name and the position of the first bad character."})
 
 
 T = "text (character row or cell array of them; no unit)"
-FREE_NOTE = "A number as list-directed input reads it, for example 1.5, .5, 1E3, 1D3, 1.5+3, inf or nan."
 add("parse_real_free", "Read a real number in list-directed form, as a double.",
     [("text", T)], "x: double, same size as text.",
     "x = ricemath.fortranio.parse_real_free('1.5-3')", "x = 1.5000e-03",
@@ -38,7 +36,7 @@ for suffix, cls in (("", "double"), ("_f32", "single")):
         f"x: {cls}, same size as text.",
         "x = ricemath.fortranio.parse_real_field('  1234', 6, 2)" if not suffix else
         "x = ricemath.fortranio.parse_real_field_f32('  1234', 6, 2)",
-        "x = 12.340" if not suffix else "x = 12.340",
+        "x = 12.340",
         f"if nargin < 4, scale = 0; end\nif nargin < 5, blanks_zero = false; end\n"
         f"x = ricemath.fortranio.internal.each('parse_real_field{suffix}', '{cls}', text, 'text', w, d, scale, blanks_zero);")
 F[-2]["sig"] = "text, w, d, scale, blanks_zero"
@@ -131,7 +129,7 @@ for suffix, cls in (("", "double"), ("_f32", "single")):
         [("a", f"{cls} array"), ("b", f"{cls} array of the size of a"), OPT],
         "[equal, report]: equal is true when all elements agree; report lists the differences.",
         "eq = ricemath.fortranio.compare_arrays([1 2 3], [1 2 3.5])", "eq = 0",
-        "if nargin < 3, options = []; end\n[equal, report] = ricemath_fortranio_mex('compare_arrays%s', a, b, ricemath.fortranio.internal.options(options));" % suffix)
+        f"if nargin < 3, options = []; end\n[equal, report] = ricemath_fortranio_mex('compare_arrays{suffix}', a, b, ricemath.fortranio.internal.options(options));")
 add("replay_report", "Replay recorded calls against their recorded outputs.",
     [("cases", "recorded cases as text or a uint8 array"), ("abs_tol", "absolute tolerance (optional, default 0)"),
      ("rel_tol", "relative tolerance (optional, default 0)")],
@@ -146,7 +144,6 @@ for f in F:
     f["outvars"] = outs.strip()
     if f["name"] in NO_ERR:
         f["errors"] = "ricemath:fortranio:invalid_input when an argument is not of the stated class or size; the message has the argument name."
-    f["outsig"] = outs if "," in outs else outs
 
 
 def mfile(f):
