@@ -2,6 +2,7 @@ with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with Ada.Command_Line;
+with Ricemath_Fortranio.Compare;
 with Ricemath_Fortranio.List;
 with Ricemath_Fortranio.Namelist;
 with Ricemath_Fortranio.Unformatted;
@@ -263,6 +264,56 @@ begin
       Expect_Nml ("layout zero repeat", Zero_Repeat'Access, "BADLAYOUT", "text");
       Expect_Nml ("layout big repeat", Big_Repeat'Access, "LIMIT", "text");
       Expect_Nml ("layout repeat not a number", Not_Number'Access, "BADLAYOUT", "text");
+   end;
+   declare
+      package CM renames Ricemath_Fortranio.Compare;
+
+      procedure Rules_Text (Text, Name, Error_Kind : String) is
+         procedure Run is
+            R : constant CM.Rules := CM.Parse_Rules (Text);
+         begin
+            if R.Columns.Is_Empty then
+               Touched := True;
+            end if;
+         end Run;
+      begin
+         Expect_Nml (Name, Run'Access, Error_Kind, "text");
+      end Rules_Text;
+
+      procedure Shape_Call (Name, Error_Kind : String; Left, Right : CM.Real_Array; Shape : CM.Shape_Array;
+                            Single : Boolean := False) is
+         procedure Run is
+            R : constant CM.Report :=
+              (if Single then CM.Compare_Arrays_F32 (Left, Right, Shape) else CM.Compare_Arrays (Left, Right, Shape));
+         begin
+            if R.Equal then
+               Touched := True;
+            end if;
+         end Run;
+      begin
+         Expect_Nml (Name, Run'Access, Error_Kind, "shape");
+      end Shape_Call;
+
+      None : constant CM.Real_Array (1 .. 0) := [];
+   begin
+      Rules_Text ("nothing", "rules unknown", "MISMATCH");
+      Rules_Text ("ignore", "rules ignore alone", "MISMATCH");
+      Rules_Text ("ignore line", "rules ignore line without pattern", "MISMATCH");
+      Rules_Text ("ignore from x", "rules ignore from without to", "MISMATCH");
+      Rules_Text ("column x", "rules column not a number", "MISMATCH");
+      Rules_Text ("column 0", "rules column zero", "MISMATCH");
+      Rules_Text ("column 1 abs", "rules truncated tolerance", "BADNUMBER");
+      Rules_Text ("column 1 abs -1", "rules negative tolerance", "BADNUMBER");
+      Rules_Text ("after abs 1", "rules after without pattern", "MISMATCH");
+      Rules_Text ("column 1 foo 2", "rules unknown word", "MISMATCH");
+      Shape_Call ("array length", "MISMATCH", [1.0, 2.0], [1.0, 2.0], [3]);
+      Shape_Call ("array empty", "MISMATCH", None, None, [1 .. 0 => 0]);
+      Shape_Call ("array one side short", "MISMATCH", [1.0, 2.0], [1.0], [2]);
+      Shape_Call ("array shape overflow", "LIMIT", [1.0], [1.0], [Natural'Last, 2]);
+      Shape_Call ("array f32 length", "MISMATCH", [1.0], [1.0, 2.0], [1], True);
+      if not CM.Parse_Rules ("").Columns.Is_Empty then
+         Failures := Failures + 1;
+      end if;
    end;
    if Failures > 0 then
       Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
