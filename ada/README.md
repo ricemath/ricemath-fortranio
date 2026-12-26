@@ -113,8 +113,9 @@ Bytes are a `Byte_Vector`. A layout is the marker size (4 or 8 bytes) and the by
 - `Difference_Count`, `To_Text`, `To_Json`: read the report.
 
 ## Not ported
-These parts of the Rust library have no Ada function. The reason: the Ada library has the modules above, and each
-other module is left out whole. Use the Rust library for them.
+Numbers, FORMAT, list-directed, namelist, unformatted and compare are complete. No module of part 2 is missing.
+The Ada library has these modules whole, up to a limit of 3000 added lines. Each other module is left out whole.
+These parts of the Rust library have no Ada function. Use the Rust library for them.
 - Reading records with a FORMAT: `read_formatted`, `read_formatted_with`.
 - Card columns: `fixed_columns`, `expand_tabs`, and the function `trim` of the crate root.
 - Capture and replay of a Fortran routine (`capture`): `encode_header`, `encode_call`, `to_bytes`, `before_data`,
