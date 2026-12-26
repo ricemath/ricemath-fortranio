@@ -118,15 +118,23 @@ function n = replay_format_write(repo)
 % Given the FORMAT fixtures, when every eighth case is replayed, then a one-record result agrees with gfortran.
 lines = strsplit(fileread(fullfile(repo, 'tests', 'data', 'fmtwrite.out')), "\n");
 n = 0;
-for k = 1:numel(lines)
+k = 0;
+group = 0;
+while k < numel(lines)
+    k = k + 1;
     q = strfind(lines{k}, '|');
     if numel(q) < 3, continue; end
-    if mod(k, 8) ~= 0, continue; end
-    fmt = lines{k}(1:q(1)-1);
-    spec = lines{k}(q(1)+1:q(2)-1);
-    count = lines{k}(q(2)+1:q(3)-1);
-    want = lines{k}(q(3)+1:end);
-    if ~strcmp(count, '1'), continue; end
+    key = lines{k}(1:q(2));
+    want = {lines{k}(q(3)+1:end)};
+    while k < numel(lines) && strncmp(lines{k+1}, key, numel(key)) && next_index(lines{k+1}, numel(key)) == numel(want) + 1
+        k = k + 1;
+        q2 = strfind(lines{k}, '|');
+        want{end+1} = lines{k}(q2(3)+1:end);
+    end
+    group = group + 1;
+    if mod(group, 8) ~= 0, continue; end
+    fmt = key(1:q(1)-1);
+    spec = key(q(1)+1:q(2)-1);
     vals = {};
     if ~strcmp(spec, 'NONE')
         items = strsplit(spec, ';');
@@ -149,8 +157,9 @@ for k = 1:numel(lines)
         check(strncmp(err.identifier, 'ricemath:fortranio:', 19), 'bad error id for %s', lines{k});
         continue
     end
-    if (isempty(r) || (numel(r) == 1 && isempty(r{1}))) && isempty(want), n = n + 1; continue, end
-    check(numel(r) == 1 && strcmp(r{1}, want), 'format_write differs: %s got [%s]', lines{k}, strjoin(r, '/'));
+    r = strip_empty(r(:).');
+    want = strip_empty(want);
+    check(isequal(r, want), 'format_write differs: %s got [%s]', lines{k}, strjoin(r, '/'));
     n = n + 1;
 end
 check(n > 50, 'only %d format fixtures', n);
@@ -225,4 +234,18 @@ want = regexp(text, 'Output:\n\n```text\n(.*?)```', 'tokens', 'once'){1};
 got = evalc(code);
 check(strcmp(strtrim(strrep(got, "\n\n", "\n")), strtrim(strrep(want, "\n\n", "\n"))), 'README output differs:\n%s', got);
 n = 1;
+end
+
+function i = next_index(line, keylen)
+% Index of a record of a fixture line: the digits after the key (they end before the next bar).
+rest = line(keylen + 1:end);
+q = strfind(rest, '|');
+i = str2double(rest(1:q(1)-1));
+end
+
+function c = strip_empty(c)
+% Fortran may end the output with empty records; the Rust result may not.
+while ~isempty(c) && isempty(c{end})
+    c(end) = [];
+end
 end
