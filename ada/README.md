@@ -16,9 +16,15 @@ A native Ada 2022 port of the number and FORMAT parts of ricemath-fortranio. No 
 
 ## Left out
 The whole port has at most 3000 added lines, so the modules are finished in this order and the rest is named here.
-Numbers, FORMAT and list-directed are complete. Not ported, for the 3000-line limit (the Rust modules `unformatted.rs`
-and `compare.rs` alone are over 3000 lines): reading with a FORMAT (`format::read`), namelist (`namelist.rs`, 1493 lines; the port is already about 2200 lines, so it does not fit in the 3000-line limit), unformatted records
-and compare. Each follows in a later task, in that order; no earlier module is left incomplete.
+Numbers, FORMAT and list-directed are complete. Not ported, because of the 3000-line limit (the port is already about
+2900 lines, and each Rust module below is larger than the room left):
+- reading with a FORMAT (`format::read`);
+- namelist (`namelist.rs`, 1493 lines), the next module in the order;
+- unformatted records (`unformatted.rs`, 1832 lines);
+- compare (`compare.rs`, 1325 lines).
+
+Each follows in a later task, in that order. No earlier module in the order is left incomplete. The fixtures
+`namelist*.out`, `unfmt_*.out` and `compare*` of `tests/data/` are not replayed until their module exists.
 
 ## Build and test
 ```sh
