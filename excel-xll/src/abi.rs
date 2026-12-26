@@ -78,7 +78,10 @@ impl Xloper12 {
     /// A value without content of the given type.
     #[must_use]
     pub fn empty(xltype: u32) -> Self {
-        Self { val: Val { pad: [0; 3] }, xltype }
+        Self {
+            val: Val { pad: [0; 3] },
+            xltype,
+        }
     }
     /// A number.
     #[must_use]

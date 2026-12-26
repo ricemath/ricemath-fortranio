@@ -87,7 +87,10 @@ mod host {
     use super::Callback;
     unsafe extern "system" {
         fn GetModuleHandleW(name: *const u16) -> *mut core::ffi::c_void;
-        fn GetProcAddress(module: *mut core::ffi::c_void, name: *const u8) -> *mut core::ffi::c_void;
+        fn GetProcAddress(
+            module: *mut core::ffi::c_void,
+            name: *const u8,
+        ) -> *mut core::ffi::c_void;
     }
     /// The call-back that Excel offers to its add-ins.
     pub fn callback() -> Option<Callback> {
@@ -95,7 +98,11 @@ mod host {
         unsafe {
             let h = GetModuleHandleW(core::ptr::null());
             let p = GetProcAddress(h, c"MdCallBack12".as_ptr().cast());
-            if p.is_null() { None } else { Some(core::mem::transmute::<*mut core::ffi::c_void, Callback>(p)) }
+            if p.is_null() {
+                None
+            } else {
+                Some(core::mem::transmute::<*mut core::ffi::c_void, Callback>(p))
+            }
         }
     }
 }
