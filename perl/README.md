@@ -1,0 +1,122 @@
+# Math::RiceMath::FortranIo
+
+Read and write numbers and records as a Fortran program does, from Perl.
+The code is the Rust library `ricemath-fortranio`, called through its C library with FFI::Platypus.
+
+## What it does
+
+- Reads a number from Fortran text: `1.5D3`, `1.5+3`, `inf`, and fixed fields with blanks, scale factor and `BN`/`BZ`.
+- Gives the digits of a number, rounded as gfortran rounds (ties go to the even digit).
+- Reads and writes records with a FORMAT such as `(I5,F8.3,A)`, and in list-directed form.
+- Reads and writes the records of unformatted sequential files (4 or 8 byte markers, both byte orders).
+- Compares two texts or two arrays by their numbers, with a tolerance.
+- Replays recorded calls of an old routine against their recorded results.
+
+## Install
+
+You need Perl 5.20 or newer, the module FFI::Platypus, and the shared C library `ricemath_fortranio_capi`
+(`libricemath_fortranio_capi.so` on Linux).
+
+```sh
+cpanm --installdeps .
+perl Makefile.PL && make && make test && make install
+```
+
+Tell the module where the C library is: set the environment variable `RICEMATH_FORTRANIO_LIB` to its full path.
+Without it, the module looks for the library in the library path of the system.
+
+## Example
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::FortranIo qw(parse_real_free digits_fixed compare_text);
+
+print parse_real_free('1.5D3'), "\n";
+print digits_fixed( 0.125, 2 ), "\n";
+
+my $format = Math::RiceMath::FortranIo::Format->parse('(I5,F8.3,A)');
+my ($record) = $format->write( [ [ i4 => 42 ], [ r8 => 3.14159 ], [ a => 'pi' ] ] );
+print "$record\n";
+
+my ( $equal, $report ) = compare_text( "1.0\n", "1.0000001\n", { rel_tol => 1e-3 } );
+print $equal ? "equal\n" : "different\n";
+
+eval { parse_real_free('abc') };
+if ( ref $@ ) {
+    print join( ' ', $@->kind, $@->name, $@->position ), "\n";
+}
+```
+
+Output:
+
+```text
+1500
+0.12
+   42   3.142pi
+equal
+invalid-input text 0
+```
+
+## Errors
+
+A function that gets input that the library rejects dies with an object of the class
+`Math::RiceMath::FortranIo::Error`. It has these methods:
+
+- `kind`: `invalid-input`, `length`, `overflow`, `null-pointer` or `internal`.
+- `name`: the name of the argument, for example `text`, `w`, `values`.
+- `reason`: a sentence.
+- `position`: the byte offset in the input text (0 when there is no place).
+
+Print the object to get one line: `invalid-input: argument 'text': unknown word, expected inf, infinity or nan`.
+Use `eval { ... }` and look at `$@`.
+
+## Values
+
+Text is Perl text. The library gets it as UTF-8. Records of a file are byte strings.
+A value for a FORMAT or a list is `[ type, value ]`. Types: `i4`, `i8` (integers), `r4`, `r8` (reals),
+`c4`, `c8` (complex, value `[ re, im ]`), `l` (logical), `a` (text).
+To read, give a list of types; a text has its width: `a10`.
+Fields have a width `w` in characters. Numbers have no physical unit: the library does not measure anything.
+
+## Functions
+
+Import the functions you need, or all of them with `:all`.
+
+| Function | Inputs | Result |
+|---|---|---|
+| `parse_real_free` | text | real number (double) |
+| `parse_real_free_f32` | text | real number rounded to single |
+| `parse_real_field` | text, w, d, scale (0), blanks (`'null'` or `'zero'`) | real number (double) |
+| `parse_real_field_f32` | same | real number rounded to single |
+| `parse_int_field` | text, w, blanks | 64-bit integer |
+| `parse_radix_field` | text, w, radix (2, 8 or 16), blanks | unsigned 64-bit integer |
+| `parse_logical_field` | text, w | 1 or 0 |
+| `digits_fixed` | x, d (places after the point) | text of the exact digits |
+| `digits_exp` | x, n (significant digits) | digits as text, decimal exponent |
+| `expand_tabs` | text | text with tabs changed to blanks (stops every 8 columns) |
+| `trim` | text | text without the blanks at its end |
+| `list_read` | text, types, `decimal_comma => 1` (optional) | array reference of values, array reference of 1/0 (value left unset) |
+| `list_write` | values, line length (80) | text; each record ends with a newline |
+| `compare_text` | a, b, options | 1 or 0 for equal, report text |
+| `compare_arrays` | a, b (array references of numbers), shape, options | 1 or 0 for equal, report text |
+| `compare_arrays_f32` | same, as single numbers | 1 or 0 for equal, report text |
+| `replay_report` | bytes of a case file, abs_tol, rel_tol | 1 or 0 for equal, report text |
+| `Format->parse` | text of the FORMAT | a Format object |
+| `Format->read` | records (text with newlines), types | list of values |
+| `Format->write` | values | list of records |
+| `Records->new` | bytes, `marker => 4 or 8`, `endian => 'little' or 'big'` | a reader object |
+| `Records->next` | none | the next record as bytes, or `undef` at the end |
+| `Writer->new` | `marker`, `endian` | a writer object |
+| `Writer->write` | bytes of one record | the writer |
+| `Writer->bytes` | none | the bytes written so far |
+
+The options of a comparison are `abs_tol`, `rel_tol` (the largest allowed difference), `printed_digits`,
+`nan_equal` and `exact_blanks`. Without options the numbers must be equal. The shape of an array is the list of its
+sizes, column-major. The functions `fixed_columns`, `detect_layout`, `parse_layout`, `DirectFile` and the
+capture writers of the Rust library are not in the C library yet, so they are not in this package.
+
+## Release notes
+
+0.001: first version. All functions of the C library have a Perl function. The tests replay the gfortran fixtures of
+the library and check each result bit for bit.
