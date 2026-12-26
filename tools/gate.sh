@@ -122,6 +122,10 @@ fi
 if command -v mypy >/dev/null 2>&1; then
     mypy --config-file python/pyproject.toml python/pyrmathfortranio
 fi
+echo "== Fortran package (fpm over the C library)"
+command -v fpm >/dev/null 2>&1 || { echo "ERROR: required tool fpm is not installed"; exit 1; }
+(cd fortran && nice -n 10 fpm test --flag "-Wall -Wextra -std=f2008" \
+    --link-flag "-Wl,--whole-archive $target_dir/debug/libricemath_fortranio_capi.a -Wl,--no-whole-archive -lpthread -ldl -lm")
 echo "== Perl package (FFI::Platypus over the C library)"
 for tool in perl perlcritic podchecker prove; do
     command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool $tool is not installed"; exit 1; }
