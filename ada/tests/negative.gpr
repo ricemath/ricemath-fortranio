@@ -1,0 +1,10 @@
+with "../switches.gpr";
+project Negative is
+   for Languages use ("Ada");
+   for Source_Dirs use ("negative");
+   for Object_Dir use "../obj/negative";
+   for Main use ("unused_variable.adb");
+   package Compiler is
+      for Default_Switches ("Ada") use Switches.Compiler_Switches;
+   end Compiler;
+end Negative;

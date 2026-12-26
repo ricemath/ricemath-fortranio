@@ -1,0 +1,24 @@
+# Builds and tests the Python wheels on each platform, on a version tag or by hand.
+# It only builds and tests; it uploads nothing to a package index.
+name: wheels
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    uses: ./.github/workflows/platform-wheels.yml
+    with:
+      package-kind: ctypes
+      python-package: pyrmathfortranio
+      library-stem: ricemath_fortranio_capi
+      c-library-package: ricemath-fortranio-capi
+      c-library-dir: capi
+      replay-package: ricemath-fortranio
+      replay-results-variable: RICEMATH_FORTRANIO_REPLAY_RESULTS
+      test-command: python -m unittest discover -s python/tests -v
