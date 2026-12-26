@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
+
+First release. Not yet published.
 
 - Seed: the function `trim`, the rules and the offline gate.
 - Numbers in Fortran text (`number`: free and field reading, exact digits with ties to even) and the FORMAT parser (`format`), with a gfortran oracle.
@@ -12,3 +14,4 @@
 - Capture and replay (`capture`: case file `rmcase 1`, `CaseReader`, `replay`, `reduce`, `extract`; `fortran-capture/rm_capture.f90`; example in `examples/replay/`; page `docs/pages/port-a-routine.md`), with a gfortran oracle.
 - C interface (capi/, crate ricemath-fortranio-capi): numbers, FORMAT, list-directed, unformatted records, compare and replay report; header capi/include/ricemath_fortranio.h written by tools/gen_capi.py; see docs/c-api.md.
 - Ada port (`ada/`, part 1): numbers, FORMAT parse and write, generated tables, replay program for `tests/data/`, and an Ada step in the gate.
+- npm package (wasm/, `@ricemath/fortranio`): WebAssembly build without wasm-bindgen, ES module with types, number readers, digits, FORMAT read and write, errors as `FortranioError`; replayed against the gfortran fixtures under Node. Not published.
