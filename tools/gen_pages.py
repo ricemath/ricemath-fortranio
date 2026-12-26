@@ -54,7 +54,8 @@ def language_line(root: pathlib.Path = ROOT) -> str:
             found = [p for p in pages if (root / p).is_file()]
             parts.append(f"[{name}]({BASE}{found[0] if found else pages[-1]})")
         else:
-            parts.append(f"[{name} (under construction)]({BASE}docs/pages/under-construction.md#{anchor})")
+            target = f"{BASE}docs/pages/under-construction.md#{anchor}"
+            parts.append(f"[{name} (under construction)]({target})")
     return "**Languages:** " + " | ".join(parts)
 
 
@@ -63,7 +64,11 @@ def strip_page(text: str) -> str:
     cut = text.find("\n" + FOOTER_START)
     if cut >= 0:
         text = text[:cut]
-    lines = [line for line in text.split("\n") if line != MARK and not line.startswith("**Languages:**")]
+    lines = [
+        line
+        for line in text.split("\n")
+        if line != MARK and not line.startswith("**Languages:**")
+    ]
     return "\n".join(lines).strip("\n") + "\n"
 
 

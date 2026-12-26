@@ -3,6 +3,7 @@
 Run `python3 -I tools/gen_matlab.py` to write them, and `python3 -I tools/gen_matlab.py --check` to fail when a
 committed file differs. The gateway matlab/src/ricemath_fortranio_mex.c is hand written; each .m file calls it.
 """
+import importlib.util
 import sys
 from pathlib import Path
 
@@ -352,12 +353,12 @@ end
 """
 
 
-def _pages():
+def _pages() -> object:
     """Load tools/gen_pages.py by path: the language line and the footer come from there."""
-    import importlib.util
     spec = importlib.util.spec_from_file_location("gen_pages", ROOT / "tools" / "gen_pages.py")
     if spec is None or spec.loader is None:
-        raise ImportError("cannot load tools/gen_pages.py")
+        msg = "cannot load tools/gen_pages.py"
+        raise ImportError(msg)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
