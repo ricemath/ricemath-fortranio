@@ -33,7 +33,11 @@ fn shared_library() -> PathBuf {
 
 /// The text of `readelf -d` for one file.
 fn dynamic_section(path: &Path) -> String {
-    let out = Command::new("readelf").arg("-d").arg(path).output().unwrap();
+    let out = Command::new("readelf")
+        .arg("-d")
+        .arg(path)
+        .output()
+        .unwrap();
     assert!(out.status.success(), "readelf failed on {}", path.display());
     String::from_utf8(out.stdout).unwrap()
 }
