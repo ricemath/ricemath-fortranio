@@ -15,6 +15,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.system.exitProcess
 
+private var sink: Any? = null
 private var failures = 0
 private val failed = ArrayList<String>()
 
@@ -93,7 +94,7 @@ private fun expectError(line: String, fn: () -> Unit) {
 }
 
 private fun real(big: Boolean, last: String, line: String, fn: () -> Number) {
-    if (last == "ERR") return expectError(line) { ok(fn() != null, "value") }
+    if (last == "ERR") return expectError(line) { sink = fn() }
     val n = fn()
     when {
         last == "NAN" -> ok(n.toDouble().isNaN(), line)
@@ -103,7 +104,7 @@ private fun real(big: Boolean, last: String, line: String, fn: () -> Number) {
 }
 
 private fun scalar(last: String, line: String, want: Any?, fn: () -> Any?) {
-    if (last == "ERR") expectError(line) { ok(fn() != null, "value") } else eq(fn(), want, line)
+    if (last == "ERR") expectError(line) { sink = fn() } else eq(fn(), want, line)
 }
 
 private fun numread() {
