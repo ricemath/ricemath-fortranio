@@ -16,13 +16,16 @@ The code is the Rust library `ricemath-fortranio`, called through its C library.
 
 ## Install
 
-You need R 4.0 or newer, a C compiler, and the shared C library `ricemath_fortranio_capi`
-(`libricemath_fortranio_capi.so` on Linux) with its header `ricemath_fortranio.h`.
-Tell the installer where they are, then install:
+You need R 4.0 or newer, a C compiler, and Rust (`cargo`). The package builds the C library
+`ricemath_fortranio_capi` from the source and links it in, so the installed package does not need the source folder.
+Run these commands in a new folder; they work from the first to the last:
 
 ```sh
-export RICEMATH_FORTRANIO_INCLUDE=/path/to/capi/include
-export RICEMATH_FORTRANIO_LIBDIR=/path/to/library/folder
+git clone https://github.com/ricemath/ricemath-fortranio.git
+cd ricemath-fortranio
+cargo build --release -p ricemath-fortranio-capi
+export RICEMATH_FORTRANIO_INCLUDE="$PWD/capi/include"
+export RICEMATH_FORTRANIO_LIBDIR="$PWD/target/release"
 R CMD INSTALL r
 ```
 
