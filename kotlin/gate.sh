@@ -2,7 +2,7 @@
 # Gate of the Kotlin package: builds the C library and the Java classes, compiles the Kotlin
 # package and its tests, replays the data of tests/data, and runs the example of kotlin/README.md.
 set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
+cd "${BASH_SOURCE[0]%/*}/.."
 echo "== Kotlin package (over the Java package)"
 command -v kotlinc >/dev/null 2>&1 || { echo "SKIPPED: Kotlin: kotlinc is not installed, nothing was tested"; exit 0; }
 for tool in javac java; do
