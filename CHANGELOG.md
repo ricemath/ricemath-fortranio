@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `NOTICE` has a section with the licence texts of the crates that a compiled package contains (`tools/third_party_notices.py`); a gate step fails when it is old. The wheel and the npm package carry `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE` equal to the root files, and the gate checks the wheel.
 - Each user page has a language line, a footer and release notes; a check in the gate fails when a page lacks one. Pages for Kotlin, PHP, Swift and Visual Basic are marked as under construction.
 - Lint standard v1: workspace lint tables, `tools/lint/` (Clippy settings, ruff settings, `check_lints.py`, baselines) and a gate step. Each old `allow` is now an `expect` with a reason. No result of a function changes.
 - The gate builds the crate for `thumbv7em-none-eabihf` with no default features, so a use of the standard library fails it; the gate fails when that target is not installed.
