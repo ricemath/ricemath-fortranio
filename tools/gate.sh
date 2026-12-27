@@ -60,6 +60,8 @@ python3 -I tools/bibliography.py --check
 python3 -I tools/gen_go_tables.py --check
 echo "== release files"
 python3 -I tools/check_release.py
+echo "== third-party licence texts in NOTICE"
+python3 -I tools/third_party_notices.py --check
 echo "== oracle"
 sh tools/check_oracle.sh
 echo "== lint standard v1"
@@ -130,6 +132,7 @@ nice -n 10 cargo build --offline --locked -j 2 -p ricemath-fortranio-wasm --targ
 cp "$target_dir/wasm32-unknown-unknown/release/ricemath_fortranio_wasm.wasm" wasm/js/fortranio.wasm
 command -v tsc >/dev/null 2>&1 || { echo "ERROR: required tool tsc is not installed"; exit 1; }
 tsc -p wasm/js/tsconfig.json
+for licence in LICENSE-MIT LICENSE-APACHE NOTICE; do cmp "$licence" "wasm/js/$licence"; done
 node wasm/js/test/replay.mjs
 node wasm/js/test/readme.mjs
 echo "== Excel add-in (Office.js)"
