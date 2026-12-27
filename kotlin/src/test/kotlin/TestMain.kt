@@ -83,7 +83,7 @@ private lateinit var data: Path
 private fun lines(name: String): List<String> = Files.readAllLines(data.resolve(name))
 private fun blanks(code: String) = if (code == "Z") Blanks.ZERO else Blanks.NULL
 
-private fun expectError(line: String, fn: () -> Any?) {
+private fun expectError(line: String, fn: () -> Unit) {
     try {
         fn()
         ok(false, "expected error: $line")
