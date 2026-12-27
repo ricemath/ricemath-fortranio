@@ -1,0 +1,15 @@
+FORTRANIO-C-LIBRARY-NAME-HAS-NO-BUILD-FOLDER: the C library names itself
+
+The shared C library now carries its SONAME (lib<name>.so on Linux) or
+its install name (@rpath/lib<name>.dylib on macOS), set by capi/build.rs.
+A program linked with the library no longer looks for the build folder.
+
+- capi/tests/soname.rs: reads the SONAME with readelf and links a small
+  program with the full path of the library; it checks NEEDED has only
+  the short name.
+- .github/workflows/c-release.yml: checks the name of the staged shared
+  library and runs the staged library from a folder with no build folder.
+- docs/c-api.md and CHANGELOG.md: how a program finds the library.
+- tools/lint/baseline.txt: the two expect exceptions of the new test.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
