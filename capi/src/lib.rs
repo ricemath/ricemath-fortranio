@@ -161,7 +161,8 @@ fn fill(dst: &mut [c_char], s: &str) {
     let mut n = 0;
     let room = dst.len() - 1;
     for (d, b) in dst.iter_mut().zip(s.bytes()).take(room) {
-        *d = b as c_char;
+        // c_char is i8 or u8 by target; from_ne_bytes builds for both.
+        *d = c_char::from_ne_bytes([b]);
         n += 1;
     }
     dst[n] = 0;

@@ -1,9 +1,5 @@
 //! The platform workflow that release-ci.yml calls tests the unpacked crate package in each of its three jobs.
 #![cfg(test)]
-#![expect(
-    clippy::unwrap_used,
-    reason = "test code: unwrap stops a failing test at once"
-)]
 use std::path::Path;
 
 fn read(rel: &str) -> String {
