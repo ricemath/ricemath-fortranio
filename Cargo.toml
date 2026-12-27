@@ -10,7 +10,7 @@ repository = "https://github.com/ricemath/ricemath-fortranio"
 keywords = ["fortran", "namelist", "format", "compare", "no-std"]
 categories = ["science", "parser-implementations", "no-std"]
 include = [
-    "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
+    "/src/**", "/examples/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
     "/CITATION.cff", "/Cargo.toml",
 ]

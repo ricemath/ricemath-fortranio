@@ -12,9 +12,24 @@ routine on the new one.
 cargo add ricemath-fortranio
 ```
 
-There is no release yet: the crate is not on crates.io. Until it is, use the source of this repository as a path or git dependency.
+This installs version 0.1.0 from crates.io. The other languages are listed at the top of this page; each page says how to install the package for that language.
 
 The crate has no dependency and works without `std`. Add the feature `std` to read and write files.
+
+### Install for each language
+
+After the release of 0.1.0, install the package of your language like this. Each language page has the details and an example.
+
+| Language | Install | Page |
+| --- | --- | --- |
+| Rust | `cargo add ricemath-fortranio` | this page |
+| Python | `pip install pyrmathfortranio` | [python/README.md](python/README.md) |
+| JavaScript and TypeScript | `npm install @ricemath/fortranio` | [wasm/js/README.md](wasm/js/README.md) |
+| Excel add-in | `npm install @ricemath/fortranio-excel` | [excel/README.md](excel/README.md) |
+| C | download the archive for your system from the release page, and read the C page | [docs/c-api.md](docs/c-api.md) |
+| Go | `go get github.com/ricemath/ricemath-fortranio/go` | [go/README.md](go/README.md) |
+
+The other languages (R, Perl, Java, Ada, Fortran, COBOL, MATLAB and Octave, C#, Excel XLL, Kotlin, PHP, Swift, Visual Basic) are not in a package registry in version 0.1.0. Their pages say how to use them from the downloaded files.
 
 ## Quick start
 
