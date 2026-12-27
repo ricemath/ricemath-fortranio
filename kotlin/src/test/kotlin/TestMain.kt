@@ -272,7 +272,7 @@ private fun replay() {
     data = root().resolve("tests/data")
     numread(); fmtwrite(); listout(); unformatted(); compareAndCapture(); listin()
     println("replay: parseRealFieldF32 has no replay data in tests/data (numread.out has FIELD for double only); one fixed value is checked")
-    println("replay: readUnformatted, compareArrays(Float) have no recorded data; checked with small cases")
+    println("replay: compareArrays(Float) has no recorded data; checked with a small case. readUnformatted has no C function: it reads no data here")
 }
 
 // ---- errors ----
