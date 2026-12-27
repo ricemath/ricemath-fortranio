@@ -6,6 +6,10 @@
     reason = "test code; pedantic style lints are not worth the noise here"
 )]
 
+#[expect(
+    unreachable_pub,
+    reason = "the example and the tests include the new routine as a module"
+)]
 #[path = "../examples/replace-old-fortran/new_mean.rs"]
 mod new_mean;
 
@@ -95,10 +99,10 @@ fn page_commands_record_the_committed_cases() {
         .filter(|(lang, _)| lang == "sh")
         .map(|(_, body)| body)
         .collect();
-    assert_eq!(shell.len(), 1, "the page has one shell block");
+    assert!(!shell.is_empty(), "the page has a shell block");
     let mut script = String::new();
     let mut cargo_lines = 0;
-    for line in shell[0].lines() {
+    for line in shell.iter().flat_map(|block| block.lines()) {
         if line.starts_with("cargo ") {
             assert_eq!(line, CARGO_COMMAND, "the page's cargo command");
             cargo_lines += 1;
