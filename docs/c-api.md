@@ -116,7 +116,7 @@ cc -std=c99 -I ricemath-fortranio-capi-0.1.0-x86_64-unknown-linux-gnu/include pr
    ricemath-fortranio-capi-0.1.0-x86_64-unknown-linux-gnu/lib/libricemath_fortranio_capi.a -ldl -lpthread -lm -o prog
 ```
 
-For the shared library use `-L .../lib -lricemath_fortranio_capi` and put the `lib/` folder in `LD_LIBRARY_PATH`
+A program finds the shared library through its standard install name (`lib<name>.so` on Linux, `@rpath/lib<name>.dylib` on macOS), so it runs from any folder once the library is installed or its folder is set by an rpath. For the shared library use `-L .../lib -lricemath_fortranio_capi` and put the `lib/` folder in `LD_LIBRARY_PATH`
 (`DYLD_LIBRARY_PATH` on macOS). On Windows link `ricemath_fortranio_capi.dll.lib` and keep the `.dll` next to the program.
 
 ## Release notes
