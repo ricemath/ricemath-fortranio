@@ -1,4 +1,4 @@
 RM_INC = $(RICEMATH_FORTRANIO_INCLUDE)
 RM_LIB = $(RICEMATH_FORTRANIO_LIBDIR)
 PKG_CPPFLAGS = -I$(RM_INC)
-PKG_LIBS = -L$(RM_LIB) -Wl,-rpath,$(RM_LIB) -lricemath_fortranio_capi
+PKG_LIBS = $(RM_LIB)/libricemath_fortranio_capi.a -ldl -lpthread -lm

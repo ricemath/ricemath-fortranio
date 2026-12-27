@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The R package links the static C library (`libricemath_fortranio_capi.a`), so it loads after the build folder is moved or deleted. The R page has one install block that works in a fresh clone, and a test runs its examples in order.
 - The shared C library names itself by its file name (`libricemath_fortranio_capi.so`, or `@rpath/...dylib` on macOS), so a program linked with it starts on another machine and no longer looks for the build folder.
 - `NOTICE` has a section with the licence texts of the crates that a compiled package contains (`tools/third_party_notices.py`); a gate step fails when it is old. The wheel and the npm package carry `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE` equal to the root files, and the gate checks the wheel.
 - Each user page has a language line, a footer and release notes; a check in the gate fails when a page lacks one. Pages for Kotlin, PHP, Swift and Visual Basic are marked as under construction.
