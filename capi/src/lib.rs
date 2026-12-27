@@ -10,7 +10,6 @@
 )]
 #![expect(
     clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
     clippy::multiple_unsafe_ops_per_block,
     reason = "C boundary: the casts follow the C types and each unsafe block pairs one read with one write"
 )]

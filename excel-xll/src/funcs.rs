@@ -2,7 +2,6 @@
 //! or a `Fail` that becomes `#VALUE!` or `#NUM!`.
 #![expect(
     clippy::borrow_as_ptr,
-    clippy::cast_sign_loss,
     clippy::multiple_unsafe_ops_per_block,
     clippy::unnecessary_wraps,
     reason = "FFI to Excel: pointers come from references, and each unsafe block makes one C call with its arguments"
