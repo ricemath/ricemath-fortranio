@@ -13,6 +13,11 @@ include = [
     "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
     "/CITATION.cff", "/Cargo.toml",
+    # Tests of the repository itself (documents, lint, generators, workflows, gfortran) read
+    # files outside the package or start python3, node, git or a compiler: not in the package.
+    "!/tests/lint_standard.rs", "!/tests/pages.rs", "!/tests/user_pages.rs",
+    "!/tests/workflows.rs", "!/tests/datcom.rs", "!/tests/gfortran_unformatted.rs",
+    "!/tests/bibliography/**", "!/tests/oracle/**",
 ]
 publish = false
 
