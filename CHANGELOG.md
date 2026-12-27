@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
+
+First release.
 
 - The R package links the static C library (`libricemath_fortranio_capi.a`), so it loads after the build folder is moved or deleted. The R page has one install block that works in a fresh clone, and a test runs its examples in order.
 - Pages for Kotlin, PHP, Swift and Visual Basic say that the package is in preparation; the Languages line links to them, and the gate runs `kotlin/gate.sh`, `php/gate.sh`, `swift/gate.sh` and `vb/gate.sh` when they exist.
@@ -12,10 +14,6 @@
 - Compiled files (`r/src/wrap.o`) are no longer tracked by git; their kinds are in `.gitignore`, the R package build makes them, and the gate fails when git tracks one.
 - Ada port (`ada/`): a test fails when a public function of the Rust crate has no Ada function and no reason on `ada/README.md`; the gate builds and runs the example of the page and compares its output; the user page is complete.
 - The GitHub gate runs for pushes to `main`, `dev-*`, `release/**` and tags, and for pull requests, not for each task branch; runs of one ref cancel each other, except tags and release branches.
-
-## 0.1.0
-
-First release. Not yet published.
 
 - Go port (`go/`, module `github.com/ricemath/ricemath-fortranio/go`): numbers, card images, exact digits, FORMAT and list-directed text, with a user page.
 - The Go port has compare, unformatted records and capture and replay (`go/compare.go`, `go/unformatted.go`, `go/capture.go`); the coverage test no longer lists an exception for them.
