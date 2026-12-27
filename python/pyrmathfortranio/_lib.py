@@ -112,7 +112,7 @@ def _find_library_path() -> str:
         "win32": ("ricemath_fortranio_capi.dll", "libricemath_fortranio_capi.dll"),
     }.get(sys.platform, ("libricemath_fortranio_capi.so",))
     pkg_dir = Path(__file__).resolve().parent
-    roots = [pkg_dir]
+    roots = [pkg_dir / "_lib", pkg_dir]
     cargo_target = os.environ.get("CARGO_TARGET_DIR")
     if cargo_target:
         tdir = Path(cargo_target)

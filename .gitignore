@@ -21,3 +21,4 @@ excel/node_modules
 *.mexa64
 *.mexw64
 *.pyd
+python/pyrmathfortranio/_lib/
