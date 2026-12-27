@@ -39,7 +39,8 @@ def faults(label: str, text: str) -> list[str]:
     out += [f"{label}: not for a user page: {m}" for m in sorted(set(BANNED.findall(text)))]
     if not label.startswith("docs/pages/") and "\n## Release notes" not in text:
         out.append(f"{label}: missing: ## Release notes")
-    if label.split("/")[0] in PREP_FOLDERS and PREP not in text and "\n## Functions" not in text:
+    folder = label.split("/", maxsplit=1)[0]
+    if folder in PREP_FOLDERS and PREP not in text and "\n## Functions" not in text:
         out.append(f"{label}: missing: ## Functions")
     return out
 
