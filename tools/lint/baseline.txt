@@ -1,6 +1,7 @@
 # Lint exceptions: path and count. A new exception adds its line.
 capi/src/lib.rs 6
 capi/tests/coverage.rs 1
+capi/tests/soname.rs 2
 capi/tests/fixtures.rs 9
 cli/src/main.rs 3
 cli/tests/cli.rs 1

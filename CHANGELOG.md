@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The shared C library names itself by its file name (`libricemath_fortranio_capi.so`, or `@rpath/...dylib` on macOS), so a program linked with it starts on another machine and no longer looks for the build folder.
 - `NOTICE` has a section with the licence texts of the crates that a compiled package contains (`tools/third_party_notices.py`); a gate step fails when it is old. The wheel and the npm package carry `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE` equal to the root files, and the gate checks the wheel.
 - Each user page has a language line, a footer and release notes; a check in the gate fails when a page lacks one. Pages for Kotlin, PHP, Swift and Visual Basic are marked as under construction.
 - Lint standard v1: workspace lint tables, `tools/lint/` (Clippy settings, ruff settings, `check_lints.py`, baselines) and a gate step. Each old `allow` is now an `expect` with a reason. No result of a function changes.
