@@ -93,7 +93,7 @@ private fun expectError(line: String, fn: () -> Unit) {
 }
 
 private fun real(big: Boolean, last: String, line: String, fn: () -> Number) {
-    if (last == "ERR") return expectError(line) { fn() }
+    if (last == "ERR") return expectError(line) { ok(fn() != null, "value") }
     val n = fn()
     when {
         last == "NAN" -> ok(n.toDouble().isNaN(), line)
@@ -103,7 +103,7 @@ private fun real(big: Boolean, last: String, line: String, fn: () -> Number) {
 }
 
 private fun scalar(last: String, line: String, want: Any?, fn: () -> Any?) {
-    if (last == "ERR") expectError(line) { fn() } else eq(fn(), want, line)
+    if (last == "ERR") expectError(line) { ok(fn() != null, "value") } else eq(fn(), want, line)
 }
 
 private fun numread() {
