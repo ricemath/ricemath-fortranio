@@ -10,12 +10,24 @@ use std::process::Command;
 
 const SHORT_NAME: &str = "libricemath_fortranio_capi.so";
 
-/// The shared library sits in the build folder that holds the test binary: target/<profile>/.
+/// The newest shared library that the build script folders of this crate hold (target/debug/build/<crate>/<hash>/out/).
 fn shared_library() -> PathBuf {
-    let exe = std::env::current_exe().unwrap();
-    let profile_dir = exe.parent().unwrap().parent().unwrap();
-    let path = profile_dir.join(SHORT_NAME);
-    assert!(path.is_file(), "missing {}", path.display());
+    let build = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("target")
+        .join("debug")
+        .join("build")
+        .join("ricemath-fortranio-capi");
+    let mut newest: Option<(std::time::SystemTime, PathBuf)> = None;
+    for entry in std::fs::read_dir(&build).unwrap() {
+        let candidate = entry.unwrap().path().join("out").join(SHORT_NAME);
+        if let Ok(modified) = std::fs::metadata(&candidate).and_then(|m| m.modified()) {
+            if newest.as_ref().is_none_or(|(time, _)| modified > *time) {
+                newest = Some((modified, candidate));
+            }
+        }
+    }
+    let (_, path) = newest.expect("no built shared library under target/debug/build");
     path
 }
 
