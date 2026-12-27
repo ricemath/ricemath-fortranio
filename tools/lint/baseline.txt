@@ -1,5 +1,5 @@
 # Lint exceptions: path and count. A new exception adds its line.
-capi/src/lib.rs 6
+capi/src/lib.rs 5
 capi/tests/coverage.rs 1
 capi/tests/fixtures.rs 9
 capi/tests/soname.rs 2
@@ -10,7 +10,7 @@ examples/replay/main.rs 3
 examples/replay/port.rs 3
 examples/unformatted_records.rs 3
 excel-xll/src/abi.rs 3
-excel-xll/src/funcs.rs 8
+excel-xll/src/funcs.rs 7
 excel-xll/src/lib.rs 2
 excel-xll/tests/coverage.rs 5
 excel-xll/tests/replay.rs 12
@@ -30,6 +30,7 @@ tests/compare_oracle.rs 1
 tests/datcom.rs 2
 tests/format_parse.rs 1
 tests/format_write.rs 2
+tests/gfortran_unformatted.rs 1
 tests/list_oracle.rs 1
 tests/namelist_oracle.rs 2
 tests/numbers_oracle.rs 1

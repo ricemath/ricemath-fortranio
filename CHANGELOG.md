@@ -4,6 +4,8 @@
 
 First release.
 
+- The gate and the platform workflow run the tests of the crate package as a user gets it (unpacked, with no python3, node or git). Tests of the repository itself (`lint_standard`, `pages`, `user_pages`, `workflows`, `datcom`, `ada_io_modules`, `gfortran_unformatted`, `bibliography`, and `tests/oracle/`) are not in the package; they still run in `tools/gate.sh`.
+
 - The R package links the static C library (`libricemath_fortranio_capi.a`), so it loads after the build folder is moved or deleted. The R page has one install block that works in a fresh clone, and a test runs its examples in order.
 - Pages for Kotlin, PHP, Swift and Visual Basic say that the package is in preparation; the Languages line links to them, and the gate runs `kotlin/gate.sh`, `php/gate.sh`, `swift/gate.sh` and `vb/gate.sh` when they exist.
 - The shared C library names itself by its file name (`libricemath_fortranio_capi.so`, or `@rpath/...dylib` on macOS), so a program linked with it starts on another machine and no longer looks for the build folder.

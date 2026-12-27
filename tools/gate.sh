@@ -55,6 +55,63 @@ if size > LIMIT:
     sys.exit(f"crates.io package: archive is {size} bytes, more than {LIMIT}")
 print(f"crates.io package: {len(paths)} files, {size} bytes")
 EOF
+echo "== crates.io package: tests run from the unpacked package, with no python3, node or git"
+python3 -I - <<'EOF'
+"""Pack the crate, unpack it outside the repository, and run `cargo test --offline` there."""
+import glob
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+repo = os.getcwd()
+CRATE = "ricemath-fortranio"
+run = subprocess.run(["cargo", "package", "--no-verify", "--allow-dirty", "--offline"],
+                     capture_output=True, text=True)
+if run.returncode != 0:
+    sys.exit("package test: cargo package failed:\n" + run.stdout + run.stderr)
+crates = glob.glob(os.path.join(repo, "target", "package", CRATE + "-*.crate"))
+if len(crates) != 1:
+    sys.exit(f"package test: expected exactly one .crate file, found {len(crates)}")
+work = tempfile.mkdtemp(prefix="fortranio-package-test-")
+try:
+    unpacked = os.path.join(work, "unpacked")
+    bin_dir = os.path.join(work, "bin")
+    os.mkdir(unpacked)
+    os.mkdir(bin_dir)
+    with tarfile.open(crates[0], "r:gz") as tar:
+        tar.extractall(unpacked, filter="data")
+    roots = glob.glob(os.path.join(unpacked, CRATE + "-*"))
+    if len(roots) != 1:
+        sys.exit("package test: the .crate file has no single top folder")
+    for tool in ("cargo", "rustc", "cc", "gcc", "ld", "as", "ar"):
+        found = shutil.which(tool)
+        if found:
+            os.symlink(found, os.path.join(bin_dir, tool))
+    for tool in ("python3", "node", "git"):
+        path = os.path.join(bin_dir, tool)
+        with open(path, "w") as script:
+            script.write(f"#!/bin/sh\necho '{tool}: not available in the package test' >&2\nexit 127\n")
+        os.chmod(path, 0o755)
+    env = dict(os.environ)
+    env["PATH"] = bin_dir
+    env["CARGO_TARGET_DIR"] = os.path.join(repo, "target", "package-test")
+    test = subprocess.run(["cargo", "test", "--offline"], cwd=roots[0], env=env,
+                          capture_output=True, text=True)
+    if test.returncode != 0:
+        print(test.stdout)
+        print(test.stderr)
+        sys.exit("package test: cargo test failed in the unpacked package")
+    total = sum(int(n) for n in re.findall(r"test result: ok\. (\d+) passed", test.stdout))
+    print(f"package test: {total} tests passed in the unpacked package")
+    if total == 0:
+        sys.exit("package test: no test ran in the unpacked package")
+finally:
+    shutil.rmtree(work, ignore_errors=True)
+EOF
 echo "== bibliography register"
 python3 -I tools/bibliography.py --check
 python3 -I tools/gen_go_tables.py --check

@@ -331,13 +331,16 @@ fn null_pointer_and_bad_input_write_nothing() {
         assert_eq!(s, RM_FORTRANIO_NULL_POINTER);
         assert_eq!(o, 1.5);
         assert_eq!(det.kind, RM_FORTRANIO_NULL_POINTER);
-        assert_eq!(cstr(&det.arg.map(|c| c as u8)), "text");
+        assert_eq!(
+            cstr(&det.arg.map(|c| u8::from_ne_bytes(c.to_ne_bytes()))),
+            "text"
+        );
         let s = rm_fortranio_parse_real_free(b"abc".as_ptr().cast(), 3, null_mut(), null_mut());
         assert_eq!(s, RM_FORTRANIO_NULL_POINTER);
         let s = rm_fortranio_parse_real_free(b"abc".as_ptr().cast(), 3, &mut o, &mut det);
         assert_eq!(s, RM_FORTRANIO_INVALID_INPUT);
         assert_eq!(o, 1.5);
-        assert!(!cstr(&det.reason.map(|c| c as u8)).is_empty());
+        assert!(!cstr(&det.reason.map(|c| u8::from_ne_bytes(c.to_ne_bytes()))).is_empty());
         // overflow
         let mut i = 5i64;
         let s = rm_fortranio_parse_int_field(
