@@ -122,9 +122,15 @@ fn page_commands_record_the_committed_cases() {
         .expect("sh runs");
     assert!(status.success(), "a command of the page failed:\n{script}");
     let cases = std::fs::read(dir.join("cases.rmcase")).expect("cases written");
-    assert!(cases == CASES, "recorded cases differ from examples/replace-old-fortran/cases.rmcase");
+    assert!(
+        cases == CASES,
+        "recorded cases differ from examples/replace-old-fortran/cases.rmcase"
+    );
     let out = std::fs::read_to_string(dir.join("recorder.out")).expect("output written");
-    assert_eq!(out, PROGRAM_OUT, "printout differs from examples/replace-old-fortran/program.out");
+    assert_eq!(
+        out, PROGRAM_OUT,
+        "printout differs from examples/replace-old-fortran/program.out"
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -161,6 +167,12 @@ fn page_code_blocks_equal_their_files() {
 #[test]
 fn page_says_what_the_library_does_not_do() {
     let text = page();
-    assert!(text.contains("does not translate Fortran"), "missing: does not translate Fortran");
-    assert!(text.contains("does no DATCOM calculation"), "missing: does no DATCOM calculation");
+    assert!(
+        text.contains("does not translate Fortran"),
+        "missing: does not translate Fortran"
+    );
+    assert!(
+        text.contains("does no DATCOM calculation"),
+        "missing: does no DATCOM calculation"
+    );
 }
