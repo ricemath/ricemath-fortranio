@@ -9,6 +9,7 @@ description = "Read and write the text and binary files of Fortran programs, com
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"]
 authors = [
     { name = "Kevin J. Rice" },
 ]
