@@ -39,6 +39,8 @@ The function reads the number as a Fortran program reads it. A bad number gives 
 
 [docs/pages/functions.md](docs/pages/functions.md) lists each function with its limits and errors. The other pages in `docs/pages/` show worked examples.
 
+To replace an old Fortran routine one step at a time, read [docs/replace-old-fortran.md](docs/replace-old-fortran.md).
+
 <!-- bibliography:begin -->
 Sources: 98 of 106 public functions show a complete source and method; the others are listed as gaps. See [the bibliography](docs/pages/bibliography.md).
 <!-- bibliography:end -->

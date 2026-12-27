@@ -35,6 +35,7 @@ tests/list_oracle.rs 1
 tests/namelist_oracle.rs 2
 tests/numbers_oracle.rs 1
 tests/pages.rs 1
+tests/replace_old_fortran.rs 2
 tests/unformatted_oracle.rs 1
 wasm/src/lib.rs 3
 wasm/tests/coverage.rs 1
