@@ -20,7 +20,9 @@ if ($haveCode && $haveWant) {
     Check::ok($dir !== '' && is_dir($dir), 'usage: page.php <work folder>');
     file_put_contents($dir . '/example.php', $code[1]);
     $stub = "<?php\nrequire " . var_export(__DIR__ . '/bootstrap.php', true) . ";\n";
-    @mkdir($dir . '/vendor');
+    if (!is_dir($dir . '/vendor')) {
+        mkdir($dir . '/vendor');
+    }
     file_put_contents($dir . '/vendor/autoload.php', $stub);
     $cmd = 'cd ' . escapeshellarg($dir) . ' && ' . escapeshellarg(PHP_BINARY) . ' -d ffi.enable=1 -d error_reporting=-1 example.php 2>&1';
     $got = (string) shell_exec($cmd);

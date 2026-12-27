@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Gate of the PHP package: generated declarations, syntax, tests, and the example of the page.
 set -euo pipefail
-here="${BASH_SOURCE[0]%/*}"
+here=.
+if [[ "${BASH_SOURCE[0]}" == */* ]]; then here="${BASH_SOURCE[0]%/*}"; fi
 cd "$here/.."
 
 command -v php >/dev/null 2>&1 || { echo "SKIPPED: PHP: php is not installed, nothing was tested"; exit 0; }
