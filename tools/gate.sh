@@ -157,6 +157,29 @@ fi
 if command -v mypy >/dev/null 2>&1; then
     mypy --config-file python/pyproject.toml python/pyrmathfortranio
 fi
+echo "== Python wheel carries the licence files"
+cp LICENSE-MIT LICENSE-APACHE NOTICE python/
+wheel_work=$(mktemp -d)
+python3 -m pip wheel --no-deps --no-build-isolation -q -w "$wheel_work" python/
+python3 -I - "$wheel_work" <<'EOF3'
+"""Compare the three licence files in the built wheel with the root files."""
+import glob
+import sys
+import zipfile
+wheels = glob.glob(sys.argv[1] + "/*.whl")
+if len(wheels) != 1:
+    sys.exit(f"wheel: expected one wheel, found {len(wheels)}")
+with zipfile.ZipFile(wheels[0]) as archive:
+    names = archive.namelist()
+    for name in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
+        inside = [n for n in names if n.endswith("/licenses/" + name)]
+        if len(inside) != 1:
+            sys.exit(f"wheel: {name} is not in the wheel once: {inside}")
+        if archive.read(inside[0]) != open(name, "rb").read():
+            sys.exit(f"wheel: {name} differs from the root file")
+print("wheel: LICENSE-MIT, LICENSE-APACHE and NOTICE equal the root files")
+EOF3
+rm -rf "$wheel_work" python/build python/*.egg-info python/LICENSE-MIT python/LICENSE-APACHE python/NOTICE
 echo "== Fortran package (fpm over the C library)"
 command -v fpm >/dev/null 2>&1 || { echo "ERROR: required tool fpm is not installed"; exit 1; }
 (cd fortran && nice -n 10 fpm test --flag "-Wall -Wextra -std=f2008" \
