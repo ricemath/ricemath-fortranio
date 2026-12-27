@@ -58,3 +58,5 @@ The Java package in `java/` (package `com.ricemath.fortranio`) uses only the For
 Java programs with a `main`, run by tools/gate.sh.
 
 The C# package in `csharp/` uses only source-generated P/Invoke (`LibraryImport`) to call capi/. No third-party package, no Rust or C code lives in csharp/. Build output goes under target/csharp/.
+
+The folders `kotlin/`, `php/`, `swift/` and `vb/` each have a package, its tests, its page and its own `gate.sh` (tools/gate.sh runs it when it exists). A task of one language changes only its folder and its generator in tools/.
