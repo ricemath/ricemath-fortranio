@@ -31,13 +31,31 @@ fn all_package_files_have_the_same_version() {
     let want = first(&root("Cargo.toml"), "version");
     assert_eq!(want, "0.1.0", "Cargo.toml");
     let found = [
-        ("capi/Cargo.toml", first(&root("capi/Cargo.toml"), "version")),
+        (
+            "capi/Cargo.toml",
+            first(&root("capi/Cargo.toml"), "version"),
+        ),
         ("cli/Cargo.toml", first(&root("cli/Cargo.toml"), "version")),
-        ("wasm/Cargo.toml", first(&root("wasm/Cargo.toml"), "version")),
-        ("excel-xll/Cargo.toml", first(&root("excel-xll/Cargo.toml"), "version")),
-        ("python/pyproject.toml", first(&root("python/pyproject.toml"), "version")),
-        ("excel/package.json", first(&root("excel/package.json"), "\"version\":")),
-        ("wasm/js/package.json", first(&root("wasm/js/package.json"), "\"version\":")),
+        (
+            "wasm/Cargo.toml",
+            first(&root("wasm/Cargo.toml"), "version"),
+        ),
+        (
+            "excel-xll/Cargo.toml",
+            first(&root("excel-xll/Cargo.toml"), "version"),
+        ),
+        (
+            "python/pyproject.toml",
+            first(&root("python/pyproject.toml"), "version"),
+        ),
+        (
+            "excel/package.json",
+            first(&root("excel/package.json"), "\"version\":"),
+        ),
+        (
+            "wasm/js/package.json",
+            first(&root("wasm/js/package.json"), "\"version\":"),
+        ),
         ("r/DESCRIPTION", first(&root("r/DESCRIPTION"), "Version:")),
         ("ada/alire.toml", first(&root("ada/alire.toml"), "version")),
         (
@@ -57,5 +75,8 @@ fn all_package_files_have_the_same_version() {
 #[test]
 fn changelog_has_a_section_for_the_version_with_no_date() {
     let log = root("CHANGELOG.md");
-    assert!(log.lines().any(|l| l == "## 0.1.0"), "section 0.1.0 with no date");
+    assert!(
+        log.lines().any(|l| l == "## 0.1.0"),
+        "section 0.1.0 with no date"
+    );
 }
