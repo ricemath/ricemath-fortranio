@@ -22,3 +22,7 @@ excel/node_modules
 *.mexw64
 *.pyd
 python/pyrmathfortranio/_lib/
+swift/.build/
+kotlin/build/
+vb/**/bin/
+vb/**/obj/

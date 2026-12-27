@@ -36,7 +36,8 @@ PAGES = (
     "README.md", "docs/pages/functions.md", "docs/pages/under-construction.md", "docs/c-api.md",
     "go/README.md", "python/README.md", "wasm/js/README.md", "r/README.md", "perl/README.md",
     "java/README.md", "ada/README.md", "fortran/README.md", "cobol/README.md", "matlab/README.md",
-    "csharp/README.md", "excel/README.md", "excel-xll/README.md",
+    "csharp/README.md", "excel/README.md", "excel-xll/README.md", "kotlin/README.md",
+    "php/README.md", "swift/README.md", "vb/README.md",
 )
 FOOTER = (
     f"{FOOTER_START} is the home page of Kevin J. Rice, who makes this library.\n\n"
