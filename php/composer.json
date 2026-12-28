@@ -1,0 +1,15 @@
+{
+    "name": "ricemath/fortranio",
+    "description": "Read and write numbers and records as a Fortran program does, over the C library ricemath-fortranio-capi with FFI.",
+    "type": "library",
+    "license": "MIT OR Apache-2.0",
+    "require": {
+        "php": ">=8.2",
+        "ext-ffi": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "RiceMath\\FortranIo\\": "src/"
+        }
+    }
+}
