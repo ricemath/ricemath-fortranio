@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <RepoTarget>$(MSBuildThisFileDirectory)../target/vb/</RepoTarget>
+    <BaseIntermediateOutputPath>$(RepoTarget)obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(RepoTarget)bin/$(MSBuildProjectName)/</BaseOutputPath>
+    <UseAppHost>false</UseAppHost>
+    <OptionStrict>On</OptionStrict>
+    <OptionExplicit>On</OptionExplicit>
+    <OptionInfer>On</OptionInfer>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>
