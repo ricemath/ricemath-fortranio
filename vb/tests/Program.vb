@@ -227,7 +227,7 @@ Module Program
         }
         For Each t As Tuple(Of String, Action) In tests
             Dim before As Integer = failures
-            t.Item2()
+            t.Item2.Invoke()
             Console.WriteLine((If(failures = before, "ok   ", "FAIL ")) & t.Item1)
         Next
         If failures > 0 Then
