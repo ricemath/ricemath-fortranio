@@ -42,11 +42,11 @@ Module Program
     End Function
 
     Private Function D(hex As String) As Double
-        Return BitConverter.Int64BitsToDouble(CLng(ULong.Parse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture) Xor 0UL))
+        Return BitConverter.ToDouble(BitConverter.GetBytes(ULong.Parse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture)), 0)
     End Function
 
     Private Function F(hex As String) As Single
-        Return BitConverter.Int32BitsToSingle(CInt(UInteger.Parse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture) And &H7FFFFFFFUI) Or If((UInteger.Parse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture) And &H80000000UI) <> 0UI, Integer.MinValue, 0))
+        Return BitConverter.ToSingle(BitConverter.GetBytes(UInteger.Parse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture)), 0)
     End Function
 
     ' Form: numbers only (Double).
