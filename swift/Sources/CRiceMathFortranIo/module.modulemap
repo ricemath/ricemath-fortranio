@@ -1,0 +1,5 @@
+module CRiceMathFortranIo [system] {
+    header "../../../capi/include/ricemath_fortranio.h"
+    link "ricemath_fortranio_capi"
+    export *
+}
