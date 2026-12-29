@@ -41,3 +41,4 @@ First release.
 - Java package (java/, `com.ricemath.fortranio`): Foreign Function and Memory API over the C library, `FortranioException` with an `ErrorKind`, records for compare reports, tests that replay the gfortran fixtures bit for bit and run from 4 threads; see java/README.md. Not published.
 - DATCOM (feature `datcom`): `DatcomDeck` (parse, write, `SAVE`, check with card numbers) and `DatcomOutput` (pages, flight conditions, tables with `Cell::{Num, Ndm, Na, Stars, Blank, Same}`, CSV and JSON), tested with the 11 samples of AFFDL-TR-79-3032.
 - Fortran package (fortran/, fpm, `iso_c_binding`): `rmf_compare_text`, `rmf_compare_arrays`, `rmf_compare_arrays_f32`, `rmf_replay_report` and the module `rm_capture`; tests replay the gfortran fixtures; see fortran/README.md. Not published.
+- The GitHub check runs in the shared tool image.
