@@ -193,6 +193,18 @@ for licence in LICENSE-MIT LICENSE-APACHE NOTICE; do cmp "$licence" "wasm/js/$li
 node wasm/js/test/replay.mjs
 node wasm/js/test/readme.mjs
 echo "== Excel add-in (Office.js)"
+(
+excel_link_created=0
+js_tools="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}/node_modules"
+if [ ! -e excel/node_modules ] && [ -d "$js_tools" ]; then
+    if [ -L excel/node_modules ]; then unlink excel/node_modules; fi
+    ln -s "$js_tools" excel/node_modules
+    excel_link_created=1
+fi
+cleanup_excel_link() {
+    if [ "$excel_link_created" -eq 1 ]; then unlink excel/node_modules; fi
+}
+trap cleanup_excel_link EXIT
 node tools/gen_excel.mjs --check
 tsc -p excel/tsconfig.json
 eslint_bin=eslint
@@ -205,6 +217,7 @@ ESLINT_USE_FLAT_CONFIG=true "$eslint_bin" -c excel/eslint.config.mjs excel/src e
 node excel/test/coverage.mjs
 node excel/test/replay.mjs
 node excel/test/readme.mjs
+)
 echo "== Python package"
 PYTHONPATH=python RICEMATH_FORTRANIO_LIB="$target_dir/debug/libricemath_fortranio_capi.so" \
     python3 -m unittest discover -s python/tests -v
