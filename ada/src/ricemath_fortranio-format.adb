@@ -138,7 +138,6 @@ package body Ricemath_Fortranio.Format is
                  Text => To_Unbounded_String (Text (Text'First + Pos - N .. Text'First + Pos - 1)), others => <>);
       end Hollerith;
 
-      pragma Annotate (GNATcheck, Exempt_On, "Metrics_Cyclomatic_Complexity", "a table-driven decoder with many branches; a split would hide the format rules");
       function Descriptor return Item is
          Start : Natural;
          C     : Character;
@@ -224,17 +223,11 @@ package body Ricemath_Fortranio.Format is
          end case;
          return It;
       end Descriptor;
-      pragma Annotate (GNATcheck, Exempt_Off, "Metrics_Cyclomatic_Complexity");
 
-      pragma Annotate (GNATcheck, Exempt_On, "Recursive_Subprograms", "the grammar is recursive by nature");
       function Node (Depth : Natural) return Item_Kind;
-      pragma Annotate (GNATcheck, Exempt_Off, "Recursive_Subprograms");
 
-      pragma Annotate (GNATcheck, Exempt_On, "Recursive_Subprograms", "the grammar is recursive by nature");
       procedure Parse_List (Depth : Natural);
-      pragma Annotate (GNATcheck, Exempt_Off, "Recursive_Subprograms");
 
-      pragma Annotate (GNATcheck, Exempt_On, "Recursive_Subprograms", "the grammar is recursive by nature");
       procedure Open_Group (Depth : Natural; Kind : Item_Kind; Repeat : Natural) is
          Index : Natural;
          Start : constant Natural := Pos;
@@ -252,9 +245,7 @@ package body Ricemath_Fortranio.Format is
          Items.Append (Item'(Kind => Group_End, others => <>));
          Items.Replace_Element (Index, (Items (Index) with delta Span => Items.Last_Index));
       end Open_Group;
-      pragma Annotate (GNATcheck, Exempt_Off, "Recursive_Subprograms");
 
-      pragma Annotate (GNATcheck, Exempt_On, "Metrics_Cyclomatic_Complexity", "a table-driven decoder with many branches; a split would hide the format rules");
       function Node (Depth : Natural) return Item_Kind is
          Start_Item : Natural;
          C          : Character;
@@ -347,7 +338,6 @@ package body Ricemath_Fortranio.Format is
                return It.Kind;
          end case;
       end Node;
-      pragma Annotate (GNATcheck, Exempt_Off, "Metrics_Cyclomatic_Complexity");
 
       procedure Parse_List (Depth : Natural) is
          Kind : Item_Kind;
@@ -389,12 +379,10 @@ package body Ricemath_Fortranio.Format is
    ---------------------------------------------------------------------------------------------------------------
    --  Normal form
 
-   pragma Annotate (GNATcheck, Exempt_On, "Recursive_Subprograms", "the grammar is recursive by nature");
    function Image_Range (Items : Item_Vectors.Vector; First, Last : Integer) return String is
       I      : Integer := First;
       Result : Unbounded_String;
 
-      pragma Annotate (GNATcheck, Exempt_On, "Metrics_Cyclomatic_Complexity", "a table-driven decoder with many branches; a split would hide the format rules");
       function Node_Image (It : Item) return String is
          Rep : constant String := (if It.Repeat /= 1 then Trim (It.Repeat) else "");
          function Opt (Prefix : String; V : Integer) return String is (if V >= 0 then Prefix & Trim (V) else "");
@@ -424,7 +412,6 @@ package body Ricemath_Fortranio.Format is
                when Round    => "R" & It.Letter,
                when Group | Unlimited | Group_End => "");
       end Node_Image;
-      pragma Annotate (GNATcheck, Exempt_Off, "Metrics_Cyclomatic_Complexity");
    begin
       while I <= Last loop
          if I > First then
@@ -450,7 +437,6 @@ package body Ricemath_Fortranio.Format is
          end case;
          I := I + 1;
       end loop;
-   pragma Annotate (GNATcheck, Exempt_Off, "Recursive_Subprograms");
       return To_String (Result);
    end Image_Range;
 
@@ -546,7 +532,6 @@ package body Ricemath_Fortranio.Format is
 
    --  The first Keep digits of Ds (zero padded), rounded by the rest. The result has Keep digits, or Keep + 1
    --  when the rounding carries out.
-   pragma Annotate (GNATcheck, Exempt_On, "Metrics_Cyclomatic_Complexity", "a table-driven decoder with many branches; a split would hide the format rules");
    function Round_Int (Ds : String; Keep : Long_Long_Integer; Neg : Boolean; Mode : Mode_Kind) return String is
       Kp   : constant Natural := Natural (Long_Long_Integer'Max (Keep, 0));
       N    : String (1 .. Kp);
@@ -591,7 +576,6 @@ package body Ricemath_Fortranio.Format is
       end if;
       return N;
    end Round_Int;
-   pragma Annotate (GNATcheck, Exempt_Off, "Metrics_Cyclomatic_Complexity");
 
    --  gfortran first rounds to nearest at 20 digits below the last written digit, then applies the directed
    --  rounding to the digits that are left.
@@ -739,7 +723,6 @@ package body Ricemath_Fortranio.Format is
       end;
    end Fmt_F;
 
-   pragma Annotate (GNATcheck, Exempt_On, "Metrics_Cyclomatic_Complexity", "a table-driven decoder with many branches; a split would hide the format rules");
    function Fmt_Exp (S : State; X : Real; Form, Letter : Character; W, D : Natural; E : Integer) return String is
       Neg  : constant Boolean := Is_Neg (X);
       Ds   : Unbounded_String;
@@ -842,7 +825,6 @@ package body Ricemath_Fortranio.Format is
          end;
       end;
    end Fmt_Exp;
-   pragma Annotate (GNATcheck, Exempt_Off, "Metrics_Cyclomatic_Complexity");
 
    function Fmt_G (S : State; X : Real; W, D : Natural; E : Integer; Letter : Character) return String is
       Ds, D16 : Unbounded_String;
@@ -899,7 +881,6 @@ package body Ricemath_Fortranio.Format is
    function Exp_Or_Special (S : State; X : Real; Form, Letter : Character; W, D : Natural; E : Integer) return String
    is (if Number.Is_Finite (X) then Fmt_Exp (S, X, Form, Letter, W, D, E) else Non_Finite (X, S.Plus, W));
 
-   pragma Annotate (GNATcheck, Exempt_On, "Metrics_Cyclomatic_Complexity", "a table-driven decoder with many branches; a split would hide the format rules");
    procedure Data (S : in out State; It : Item) is
       V : constant Value := S.Vals (S.Vi + 1);
       Is_Int : constant Boolean := V.Kind in Int4 | Int8;
@@ -949,14 +930,11 @@ package body Ricemath_Fortranio.Format is
          Fail (Mismatch, "the value does not agree with the edit descriptor");
       end if;
    end Data;
-   pragma Annotate (GNATcheck, Exempt_Off, "Metrics_Cyclomatic_Complexity");
 
    function Has_Data (Items : Item_Vectors.Vector; First, Last : Integer) return Boolean is
      (for some I in First .. Last => Is_Data (Items (I).Kind));
 
    --  Runs the items First .. Last; returns True when the output ends (no value for a data descriptor, or ':').
-   pragma Annotate (GNATcheck, Exempt_On, "Recursive_Subprograms", "the grammar is recursive by nature");
-   pragma Annotate (GNATcheck, Exempt_On, "Metrics_Cyclomatic_Complexity", "a table-driven decoder with many branches; a split would hide the format rules");
    function Run (S : in out State; Items : Item_Vectors.Vector; First, Last : Integer) return Boolean is
       I : Integer := First;
    begin
@@ -1019,8 +997,6 @@ package body Ricemath_Fortranio.Format is
       end loop;
       return False;
    end Run;
-   pragma Annotate (GNATcheck, Exempt_Off, "Recursive_Subprograms");
-   pragma Annotate (GNATcheck, Exempt_Off, "Metrics_Cyclomatic_Complexity");
 
    function Write_Formatted (F : Format; Values : Value_Array) return Record_Vectors.Vector is
       S       : State (Values'Length);

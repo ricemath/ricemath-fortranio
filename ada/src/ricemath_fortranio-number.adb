@@ -154,7 +154,6 @@ package body Ricemath_Fortranio.Number is
    end record;
 
    --  B is the text without the characters that do not count; Map gives the byte place in the input of each.
-   pragma Annotate (GNATcheck, Exempt_On, "Metrics_Cyclomatic_Complexity", "a table-driven decoder with many branches; a split would hide the format rules");
    procedure Scan
      (B : String; Map : Pos_Array; End_Pos : Natural; Has_D : Boolean; D : Natural; Scale : Integer;
       Result : out Scanned)
@@ -278,7 +277,6 @@ package body Ricemath_Fortranio.Number is
       end loop;
       Result.Digits_Text := Unbounded_Slice (Digs, First, Length (Digs));
    end Scan;
-   pragma Annotate (GNATcheck, Exempt_Off, "Metrics_Cyclomatic_Complexity");
 
    --  The Real that is nearest to the scanned number, for a float with Prec bits, least exponent Emin of the
    --  last bit, and the largest binary exponent Emax.

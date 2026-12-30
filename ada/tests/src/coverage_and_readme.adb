@@ -28,7 +28,6 @@ procedure Coverage_And_Readme is
 
    --  The text of the files of Dir (and below, when Deep) whose names end with Suffix.
    --  With Names, the result has the relative file names instead of the text.
-   pragma Annotate (GNATcheck, Exempt_On, "Recursive_Subprograms", "the grammar is recursive by nature");
    procedure Collect (Dir, Prefix, Suffix : String; Names : Boolean; Into : in out Unbounded_String) is
       Search : Ada.Directories.Search_Type;
       Item   : Ada.Directories.Directory_Entry_Type;
@@ -53,7 +52,6 @@ procedure Coverage_And_Readme is
       end loop;
       Ada.Directories.End_Search (Search);
    end Collect;
-   pragma Annotate (GNATcheck, Exempt_Off, "Recursive_Subprograms");
 
    procedure Check (Ok : Boolean; Message : String) is
    begin

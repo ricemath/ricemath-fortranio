@@ -105,7 +105,6 @@ package body Replay_Compare is
       end;
    end Replay_Tables;
 
-   pragma Annotate (GNATcheck, Exempt_On, "Metrics_Cyclomatic_Complexity", "a table-driven decoder with many branches; a split would hide the format rules");
    procedure Replay_Cases (Lines : Replay_Engine.Line_Vector) is
       pragma Unreferenced (Lines);
       LF : constant Character := ASCII.LF;
@@ -213,6 +212,5 @@ package body Replay_Compare is
             and then R.Within_Tolerance = 2 and then R.Equal_Bits = 2, "largest differences");
       end;
    end Replay_Cases;
-   pragma Annotate (GNATcheck, Exempt_Off, "Metrics_Cyclomatic_Complexity");
 
 end Replay_Compare;
