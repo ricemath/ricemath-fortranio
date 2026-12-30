@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The Python wheels workflow publishes pyrmathfortranio to PyPI from a py-v tag (trusted publishing, environment pypi); a manual run only builds and tests.
+
 ## 0.1.0
 
 First release.
