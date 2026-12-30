@@ -95,7 +95,7 @@ fn fields() -> Result<Vec<Value>, UnformattedError> {
     enc.put_logical(4, true)?;
     let bytes = enc.into_bytes();
     let mut reader = RecordReader::new(&bytes, Endian::Little);
-    let specs = parse_layout("r8,i4,2r4,c16,a5,l4")?;
+    let specs = parse_layout("r8,i4,2*r4,c8,a5,l4")?;
     reader.read_fields(&specs, 100)
 }
 
@@ -195,7 +195,7 @@ fn format_calls() -> Vec<(&'static str, String)> {
         compare_arrays(&[1.0, 0.1, 3.0], &[1.0, 0.1000000000000001, 3.5], &[3], &Options::default()).map(|r| r.to_json());
         compare_arrays(&[1.0, 2.0], &[1.0, 2.0], &[3], &Options::default()).map(|r| r.difference_count());
         with(&[Value::Real8(0.0), Value::Int(0)], |out| read_list("1.5e0, 7", &[Kind::Real8, Kind::Int8], out));
-        with(&[Value::Real8(0.0), Value::Int(0)], |out| read_list("2*0.1", &[Kind::Real8, Kind::Int8], out));
+        with(&[Value::Real8(0.0), Value::Real8(0.0)], |out| read_list("2*0.1", &[Kind::Real8, Kind::Real8], out));
         with(&[Value::Real8(0.0), Value::Int(0)], |out| read_list("1.5,x", &[Kind::Real8, Kind::Int8], out));
         write_list(&[ValueRef::Real8(0.1), ValueRef::Int(3), ValueRef::Text("hello"), ValueRef::Logical(false)], 80);
         write_list(&[ValueRef::Real8(1.0e-5), ValueRef::Complex8(1.5, 2.5), ValueRef::Real4(0.1)], 20);
@@ -212,7 +212,7 @@ fn other_calls() -> Vec<(&'static str, String)> {
         detect_layout(&record_bytes(), u64::try_from(record_bytes().len()).unwrap_or(0));
         detect_layout(&[], 0);
         detect_layout(&[0xff; 12], 12);
-        parse_layout("r8,3i4,a10");
+        parse_layout("r8,3*i4,a10");
         parse_layout("q9");
         fields();
         reader_calls();
