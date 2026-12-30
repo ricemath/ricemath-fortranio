@@ -868,6 +868,14 @@ impl DirectFile {
             ));
         };
         if out.len() < end {
+            if out.try_reserve(end - out.len()).is_err() {
+                return Err(UnformattedError::new(
+                    UnformattedErrorKind::Limit,
+                    start,
+                    rec,
+                    "the offset does not fit in memory",
+                ));
+            }
             out.resize(end, 0);
         }
         out[s..s + data.len()].copy_from_slice(data);

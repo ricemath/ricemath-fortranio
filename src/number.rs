@@ -164,7 +164,7 @@ fn scan(
         }
     }
     let frac_eff = if has_point { frac_len } else { d.unwrap_or(0) };
-    let frac_eff = i64::try_from(frac_eff).unwrap_or(BIG);
+    let frac_eff = i64::try_from(frac_eff).unwrap_or(BIG).min(BIG);
     let mut exp10 = ev - frac_eff;
     if !has_exp {
         exp10 -= scale;
