@@ -1,0 +1,1 @@
+- Added tools/check_basics.py, a parts list (SBOM) and build proof for the crate file and the C archives, a pkg-config file for the C archives, and `.gitattributes`.
