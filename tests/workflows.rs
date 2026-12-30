@@ -116,11 +116,13 @@ fn callers_and_release_use_the_names_of_this_repository() {
     assert!(
         cr.contains("if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v')")
     );
-    assert!(std::path::Path::new(&format!(
-        "{}/capi/include/ricemath_fortranio.h",
-        env!("CARGO_MANIFEST_DIR")
-    ))
-    .exists());
+    assert!(
+        std::path::Path::new(&format!(
+            "{}/capi/include/ricemath_fortranio.h",
+            env!("CARGO_MANIFEST_DIR")
+        ))
+        .exists()
+    );
 }
 
 /// The text of one top-level job of a workflow: from its `  name:` line to the next job.
