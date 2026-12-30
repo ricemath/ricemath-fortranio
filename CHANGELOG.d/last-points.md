@@ -1,1 +1,1 @@
-- docs/sources/datcom/namelist.pdf is out of git; PROVENANCE.md keeps its link and SHA-256, and the schema generator checks the hash.
+- docs/sources/datcom/namelist.pdf is out of git; PROVENANCE.md keeps its link and SHA-256,.

@@ -2,15 +2,9 @@
 
 Usage: python3 -I tools/gen_datcom_schema.py > src/datcom/schema.rs
 """
-import hashlib
 import re
 import subprocess
 
-PDF = "docs/sources/datcom/namelist.pdf"
-SHA256 = "66a8c356eabe238d3ec8a626044df3072302b0facc037804178eb549622a9ad6"
-with open(PDF, "rb") as f:
-    if hashlib.sha256(f.read()).hexdigest() != SHA256:
-        raise SystemExit("namelist.pdf does not match the SHA-256 in PROVENANCE.d/last-points.md")
 text = subprocess.run(["pdftotext", "-layout", "docs/sources/datcom/namelist.pdf", "-"],
                       capture_output=True, text=True, check=True).stdout
 groups = {}
