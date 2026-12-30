@@ -1,0 +1,1 @@
+- tools/lint.sh lints the languages other than Rust and Python (no argument: only the changed languages; `--all` in the gate). A missing tool is an error. Its test is tools/test_lint.sh.
