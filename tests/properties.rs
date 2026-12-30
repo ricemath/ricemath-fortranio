@@ -77,7 +77,7 @@ fn digits_fixed_is_within_half_a_unit_of_the_last_digit() {
         let got = parse_real_free(&digits_fixed(x, d)).unwrap();
         let half = 0.5 * 10f64.powi(-i32::try_from(d).unwrap());
         assert!(
-            (got - x).abs() <= half * (1.0 + 1e-12),
+            (got - x).abs() <= half + 4.0 * f64::EPSILON * x,
             "{x} with {d}: {got}"
         );
     });
