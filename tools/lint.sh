@@ -126,7 +126,13 @@ lint_excel() {
     need node tsc || return 1
     type_check excel || return 1
     if [ -f excel/eslint.config.mjs ] && [ -d "$JS" ]; then
+        # The flat config finds its packages through excel/node_modules; link it for the run, as the gate does.
+        link=0
+        if [ ! -e excel/node_modules ]; then ln -s "$JS" excel/node_modules && link=1; fi
         (cd excel && ESLINT_USE_FLAT_CONFIG=true node "$JS/eslint/bin/eslint.js" -c eslint.config.mjs src test)
+        status=$?
+        [ "$link" -eq 0 ] || unlink excel/node_modules
+        return "$status"
     fi
 }
 

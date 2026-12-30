@@ -1,10 +1,12 @@
+package main;
+
 use strict;
 use warnings;
 
 use FindBin qw($Bin);
 use File::Spec;
 use Test::More;
-no warnings q{portable};
+no warnings q{portable};    ## no critic (TestingAndDebugging::ProhibitNoWarnings) # fixtures hold 64-bit hex literals
 
 use Math::RiceMath::FortranIo qw(:all);
 
@@ -140,3 +142,5 @@ cmp_ok( $written, '>', 1000, 'more than 1000 FORMAT write cases replayed' );
 is( $different, 0, 'each FORMAT write case agrees with gfortran' );
 
 done_testing;
+
+1;

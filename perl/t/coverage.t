@@ -1,3 +1,5 @@
+package main;
+
 use strict;
 use warnings;
 
@@ -51,3 +53,5 @@ for my $c (@c) {
 }
 
 done_testing;
+
+1;
