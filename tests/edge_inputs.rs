@@ -163,8 +163,15 @@ macro_rules! sweeps_whole {
     };
 }
 
-fn ok<T>(value: T) -> Result<T, ()> {
-    Ok(value)
+/// The nearest `f32`.
+fn single(x: f64) -> f32 {
+    format!("{x:e}").parse().unwrap_or(f32::NAN)
+}
+
+macro_rules! ok {
+    ($value:expr) => {
+        Ok::<_, ()>($value)
+    };
 }
 
 /// A whole number as a size; a negative number is the largest size.
@@ -205,24 +212,24 @@ fn reals_in_text_and_in_values() {
     sweeps_nan! {
         // name(argument = good value, ...) => call;
         // NaN is permitted: the documentation of digits_fixed and digits_exp says NaN and infinity give an empty result.
-        digits_fixed(a = 1.5) => ok(digits_fixed(a, 5));
-        digits_exp(a = 1.5) => ok(digits_exp(a, 5));
+        digits_fixed(a = 1.5) => ok!(digits_fixed(a, 5));
+        digits_exp(a = 1.5) => ok!(digits_exp(a, 5));
         // NaN is permitted: Fortran reads the text NaN and writes it in an output field.
         parse_real_free(a = 1.5) => parse_real_free(&format!("{a:?}"));
         parse_real_free_f32(a = 1.5) => parse_real_free_f32(&format!("{a:?}"));
         parse_real_field(a = 1.5) => parse_real_field(&format!("{a:?}"), 40, 2, 0, Blanks::Null);
         parse_real_field_f32(a = 1.5) => parse_real_field_f32(&format!("{a:e}"), 40, 2, 0, Blanks::Zero);
-        write_formatted(a = 1.5, b = 2.5, c = 3.5) => write_fmt("(F10.4,E12.5,ES12.3)", &[ValueRef::Real8(a), ValueRef::Real8(b), ValueRef::Real4(c as f32)]);
+        write_formatted(a = 1.5, b = 2.5, c = 3.5) => write_fmt("(F10.4,E12.5,ES12.3)", &[ValueRef::Real8(a), ValueRef::Real8(b), ValueRef::Real4(single(c))]);
         write_formatted_to(a = 1.5, b = 2.5) => {
             let mut out = String::new();
             Format::parse("(G14.6,D12.4)").and_then(|f| write_formatted_to(&f, &[ValueRef::Real8(a), ValueRef::Complex8(b, a)], &mut out)).map(|()| out)
         };
         read_formatted(a = 1.5) => read_fmt("(F20.5)", &[&format!("{a:?}")], &[Kind::Real8]);
         read_list(a = 1.5) => read_one(&format!("{a:?}"));
-        write_list(a = 1.5, b = 2.5) => ok(write_list(&[ValueRef::Real8(a), ValueRef::Complex8(b, a), ValueRef::Real4(b as f32)], 40));
-        compare_text(a = 1.5, b = 2.5) => ok(compare_text(&format!("x {a:?}\n"), &format!("x {b:?}\n"), &Options::default()).to_json());
+        write_list(a = 1.5, b = 2.5) => ok!(write_list(&[ValueRef::Real8(a), ValueRef::Complex8(b, a), ValueRef::Real4(single(b))], 40));
+        compare_text(a = 1.5, b = 2.5) => ok!(compare_text(&format!("x {a:?}\n"), &format!("x {b:?}\n"), &Options::default()).to_json());
         compare_arrays(a = 1.5, b = 2.5) => compare_arrays(&[a, 1.0], &[b, 1.0], &[2], &Options::default()).map(|r| r.to_text());
-        compare_arrays_f32(a = 1.5, b = 2.5) => compare_arrays_f32(&[a as f32, 1.0], &[b as f32, 1.0], &[2], &Options::default()).map(|r| r.to_json());
+        compare_arrays_f32(a = 1.5, b = 2.5) => compare_arrays_f32(&[single(a), 1.0], &[single(b), 1.0], &[2], &Options::default()).map(|r| r.to_json());
         put_get(a = 1.5, b = 2.5) => {
             let mut enc = RecordEncoder::new(Endian::Little);
             enc.put(a).put_slice(&[a, b]).put_complex(a, b);
@@ -230,7 +237,7 @@ fn reals_in_text_and_in_values() {
             let mut r = RecordReader::new(&bytes, Endian::Little);
             r.get::<f64>().and_then(|x| r.get_array::<f64>(2).map(|v| (x, v))).and_then(|x| r.complex::<f64>().map(|c| (x, c)))
         };
-        to_value(a = 1.5, b = 2.5) => ok((ValueRef::Real8(a).to_value(), Value::Complex8(a, b).as_ref().to_value()));
+        to_value(a = 1.5, b = 2.5) => ok!((ValueRef::Real8(a).to_value(), Value::Complex8(a, b).as_ref().to_value()));
     }
 }
 
@@ -251,15 +258,15 @@ fn whole_number_arguments() {
         parse_int_field(w = 6) => parse_int_field("  -123", size(w), Blanks::Zero);
         parse_radix_field(w = 2, r = 16) => parse_radix_field("ff", size(w), u32::try_from(r).unwrap_or(u32::MAX), Blanks::Null);
         parse_logical_field(w = 2) => parse_logical_field(" T", size(w));
-        digits_fixed(d = 5) => ok(digits_fixed(-12.345, size(d).min(2000)));
-        digits_exp(n = 5) => ok(digits_exp(-12.345, size(n).min(2000)));
-        write_list(n = 80) => ok(write_list(&[ValueRef::Real8(1.5), ValueRef::Text("abc")], size(n)));
+        digits_fixed(d = 5) => ok!(digits_fixed(-12.345, size(d).min(2000)));
+        digits_exp(n = 5) => ok!(digits_exp(-12.345, size(n).min(2000)));
+        write_list(n = 80) => ok!(write_list(&[ValueRef::Real8(1.5), ValueRef::Text("abc")], size(n)));
         with_max_subrecord(n = 8) => {
             let mut w = RecordWriter::new(LE4).with_max_subrecord(size(n));
             w.write_record(&[1, 2, 3, 4, 5, 6, 7, 8, 9]);
-            ok(w.into_bytes())
+            ok!(w.into_bytes())
         };
-        detect_layout(n = 11) => ok(detect_layout(&[11, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 11, 0, 0, 0], big(n)));
+        detect_layout(n = 11) => ok!(detect_layout(&[11, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 11, 0, 0, 0], big(n)));
         direct_new(n = 4, i = 2) => {
             let file = DirectFile::new(size(n));
             let mut out = Vec::new();
@@ -279,7 +286,7 @@ fn whole_number_arguments() {
             let mut r = RecordReader::new(&bytes, Endian::Little);
             let a = r.get_array::<f64>(size(n)).map(|v| v.len());
             let b = r.text(size(n)).map(str::len);
-            let c = r.logical(byte(k)).map(|x| x);
+            let c = r.logical(byte(k));
             a.and(b.map(|_| ())).and(c.map(|_| ()))
         };
         encoder(n = 4, k = 4) => {
@@ -290,9 +297,9 @@ fn whole_number_arguments() {
         format_text(w = 10, d = 3) => write_fmt(&format!("(F{w}.{d},E{w}.{d}E{d},I{w}.{d})"), &[ValueRef::Real8(1.5), ValueRef::Real8(2.5), ValueRef::Int(3)]).map(|v| v.len());
         format_repeat(n = 3) => write_fmt(&format!("({n}I3)"), &[ValueRef::Int(1)]).map(|v| v.len());
         read_width(w = 8) => read_fmt(&format!("(F{w}.2,I{w})"), &["  12.5 77"], &[Kind::Real8, Kind::Int8]);
-        values(a = 5, b = 6) => ok(write_list(&[ValueRef::Int(a), ValueRef::Int4(small(b)), ValueRef::Logical(a == b)], 80));
-        error_new(p = 3) => ok(Error::new(ErrorKind::Limit, size(p), "reason"));
-        capture_call(n = 1, e = 8) => ok(encode_call(&Call {
+        values(a = 5, b = 6) => ok!(write_list(&[ValueRef::Int(a), ValueRef::Int4(small(b)), ValueRef::Logical(a == b)], 80));
+        error_new(p = 3) => ok!(Error::new(ErrorKind::Limit, size(p), "reason"));
+        capture_call(n = 1, e = 8) => ok!(encode_call(&Call {
             name: String::from("f"),
             number: u32::try_from(n).unwrap_or(u32::MAX),
             args: vec![Arg {
@@ -336,17 +343,17 @@ fn text_arguments_and_the_forms_without_a_number() {
             read_fmt(text, &["1.5"], &[Kind::Real8])
         });
         run_whole("parse_layout", &[], || parse_layout(text));
-        run_whole("expand_tabs", &[], || ok(expand_tabs(text)));
-        run_whole("trim", &[], || ok(trim(text)));
+        run_whole("expand_tabs", &[], || ok!(expand_tabs(text)));
+        run_whole("trim", &[], || ok!(trim(text)));
         run_whole("parse_logical_field", &[], || {
             parse_logical_field(text, text.len())
         });
         run_whole("compare_text", &[], || {
-            ok(compare_text(text, "1 2", &Options::default()).to_json())
+            ok!(compare_text(text, "1 2", &Options::default()).to_json())
         });
     }
-    run_whole("encode_header", &[], || ok(encode_header()));
-    run_whole("size", &[], || ok(CaptureKind::Text.size()));
+    run_whole("encode_header", &[], || ok!(encode_header()));
+    run_whole("size", &[], || ok!(CaptureKind::Text.size()));
 }
 
 #[test]
@@ -373,7 +380,7 @@ fn empty_lists_and_wrong_lengths() {
     run_whole("read_list", &[], || {
         read_list("1 2 3", &[Kind::Real8; 2], &mut [Value::Int(0)])
     });
-    run_whole("write_list", &[], || ok(write_list(&[], 0)));
+    run_whole("write_list", &[], || ok!(write_list(&[], 0)));
     run_whole("compare_arrays", &[], || {
         compare_arrays(&[], &[], &[], &opts).map(|r| r.difference_count())
     });
@@ -399,13 +406,13 @@ fn empty_lists_and_wrong_lengths() {
         RecordReader::new(&[1, 2, 3], Endian::Little).read_fields(&specs, usize::MAX)
     });
     run_whole("Records", &[], || {
-        ok(Records::new(&[], LE4).collect::<Vec<_>>())
+        ok!(Records::new(&[], LE4).collect::<Vec<_>>())
     });
     run_whole("Records", &[], || {
-        ok(Records::new(&[255; 3], LE4).collect::<Vec<_>>())
+        ok!(Records::new(&[255; 3], LE4).collect::<Vec<_>>())
     });
-    run_whole("detect_layout", &[], || ok(detect_layout(&[], u64::MAX)));
-    run_whole("detect_layout", &[], || ok(detect_layout(&[1, 2, 3], 0)));
+    run_whole("detect_layout", &[], || ok!(detect_layout(&[], u64::MAX)));
+    run_whole("detect_layout", &[], || ok!(detect_layout(&[1, 2, 3], 0)));
     run_whole("put_logical", &[], || {
         RecordEncoder::new(Endian::Big)
             .put_logical(3, true)

@@ -99,7 +99,7 @@ fn record_bytes() -> Vec<u8> {
 
 fn fields() -> Result<Vec<Value>, UnformattedError> {
     let mut enc = RecordEncoder::new(Endian::Little);
-    enc.put(3.141_592_653_589_793_f64)
+    enc.put(1.234_567_890_123_456_f64)
         .put(-7_i32)
         .put_slice(&[0.1_f32, 2.7])
         .put_complex(1.5_f64, -2.25)
@@ -182,12 +182,12 @@ fn first_calls() -> Vec<(&'static str, String)> {
         parse_logical_field(" .TRUE.", 7);
         parse_logical_field("f", 1);
         parse_logical_field("maybe", 5);
-        digits_fixed(0.1234567891234, 7);
+        digits_fixed(0.123_456_789_123_4, 7);
         digits_fixed(2.5, 0);
         digits_fixed(1.0e-7, 3);
-        digits_fixed(123456.789e10, 2);
-        digits_exp(2.718281828459045, 12);
-        digits_exp(9.9999999999, 5);
+        digits_fixed(123_456.789e10, 2);
+        digits_exp(1.732_050_807_568_877_2, 12);
+        digits_exp(9.999_999_999_9, 5);
         digits_exp(5.0e-324, 20);
         digits_exp(0.3, 17);
     }
@@ -196,7 +196,7 @@ fn first_calls() -> Vec<(&'static str, String)> {
 
 fn format_calls() -> Vec<(&'static str, String)> {
     pins! {
-        write_fmt("(F10.4,E12.5,I5)", &[ValueRef::Real8(3.141_592_653_589_79), ValueRef::Real8(-0.000_123_456_7), ValueRef::Int(42)]);
+        write_fmt("(F10.4,E12.5,I5)", &[ValueRef::Real8(1.234_567_890_123_4), ValueRef::Real8(-0.000_123_456_7), ValueRef::Int(42)]);
         write_fmt("(ES15.7E3,D12.4,G14.6)", &[ValueRef::Real8(6.022_140_76e23), ValueRef::Real8(0.1), ValueRef::Real8(1234.5678)]);
         write_fmt("(2(F8.3,1X),A6,L3)", &[ValueRef::Real4(0.1), ValueRef::Real4(2.7), ValueRef::Text("abc"), ValueRef::Logical(true)]);
         write_fmt("(F6.2)", &[ValueRef::Real8(1.0e10)]);
@@ -211,7 +211,7 @@ fn format_calls() -> Vec<(&'static str, String)> {
         compare_text("a 1.0000000001 b\nx 2\n", "a 1.0000000002 b\nx 3\n", &Options::default()).to_text();
         compare_text("1.5 2.5\n", "1.5 2.5000001\n", &Options::default()).difference_count();
         compare_text("1.5\n", "1.5 \n", &Options::default()).to_json();
-        compare_arrays(&[1.0, 0.1, 3.0], &[1.0, 0.1000000000000001, 3.5], &[3], &Options::default()).map(|r| r.to_json());
+        compare_arrays(&[1.0, 0.1, 3.0], &[1.0, 0.100_000_000_000_000_1, 3.5], &[3], &Options::default()).map(|r| r.to_json());
         compare_arrays(&[1.0, 2.0], &[1.0, 2.0], &[3], &Options::default()).map(|r| r.difference_count());
         with(&[Value::Real8(0.0), Value::Int(0)], |out| read_list("1.5e0, 7", &[Kind::Real8, Kind::Int8], out));
         with(&[Value::Real8(0.0), Value::Real8(0.0)], |out| read_list("2*0.1", &[Kind::Real8, Kind::Real8], out));

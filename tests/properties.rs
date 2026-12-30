@@ -34,6 +34,16 @@ fn law<const N: usize>(seed: u64, limits: [(f64, f64); N], check: impl Fn([f64; 
     }
 }
 
+/// A whole number from a number of the generator, rounded to the nearest.
+fn whole(x: f64) -> usize {
+    format!("{x:.0}").parse().unwrap()
+}
+
+/// The nearest `f32`.
+fn single(x: f64) -> f32 {
+    format!("{x:e}").parse().unwrap()
+}
+
 /// The text of a digit string with its decimal exponent, as a number.
 fn from_digits((digits, exp): (String, i32)) -> f64 {
     let text = format!("0.{digits}e{}", exp + 1);
@@ -63,7 +73,7 @@ fn seventeen_digits_of_a_real_read_back_to_the_same_bits() {
 #[test]
 fn digits_fixed_is_within_half_a_unit_of_the_last_digit() {
     law(31, [(0.0, 1.0e6), (0.0, 8.0)], |[x, d]| {
-        let d = d as usize;
+        let d = whole(d);
         let got = parse_real_free(&digits_fixed(x, d)).unwrap();
         let half = 0.5 * 10f64.powi(-i32::try_from(d).unwrap());
         assert!(
@@ -103,11 +113,11 @@ fn a_record_encoded_in_either_byte_order_reads_back_the_same() {
     law(43, [(-1.0e300, 1.0e300), (-1.0e6, 1.0e6)], |[a, b]| {
         for endian in [Endian::Little, Endian::Big] {
             let mut enc = RecordEncoder::new(endian);
-            enc.put(a).put(b as f32).put_complex(a, b);
+            enc.put(a).put(single(b)).put_complex(a, b);
             let bytes = enc.into_bytes();
             let mut r = RecordReader::new(&bytes, endian);
             assert_eq!(r.get::<f64>().unwrap().to_bits(), a.to_bits());
-            assert_eq!(r.get::<f32>().unwrap().to_bits(), (b as f32).to_bits());
+            assert_eq!(r.get::<f32>().unwrap().to_bits(), (single(b)).to_bits());
             assert_eq!(r.complex::<f64>().unwrap(), (a, b));
             r.finish().unwrap();
         }
@@ -117,13 +127,13 @@ fn a_record_encoded_in_either_byte_order_reads_back_the_same() {
 #[test]
 fn records_written_with_any_subrecord_limit_read_back_and_the_layout_is_found() {
     law(47, [(1.0, 40.0), (4.0, 20.0)], |[n, limit]| {
-        let data: Vec<u8> = (0..n as u8).collect();
+        let data: Vec<u8> = (0..u8::try_from(whole(n)).unwrap()).collect();
         for marker in [MarkerSize::Four, MarkerSize::Eight] {
             let layout = Layout {
                 marker,
                 endian: Endian::Little,
             };
-            let mut w = RecordWriter::new(layout).with_max_subrecord(limit as usize);
+            let mut w = RecordWriter::new(layout).with_max_subrecord(whole(limit));
             w.write_record(&data);
             w.write_record(&data);
             let bytes = w.into_bytes();
@@ -138,13 +148,23 @@ fn records_written_with_any_subrecord_limit_read_back_and_the_layout_is_found() 
 #[test]
 fn a_direct_access_record_reads_back_at_its_offset() {
     law(53, [(1.0, 20.0), (1.0, 16.0)], |[n, len]| {
-        let file = DirectFile::new(len as usize);
-        let data: Vec<u8> = (0..len as u8).collect();
+        let file = DirectFile::new(whole(len));
+        let data: Vec<u8> = (0..u8::try_from(whole(len)).unwrap()).collect();
         let mut out = Vec::new();
-        file.write_record(&mut out, n as u64, &data).unwrap();
-        assert_eq!(file.offset(n as u64).unwrap(), (n as u64 - 1) * len as u64);
-        assert_eq!(file.record(&out, n as u64).unwrap(), &data[..]);
-        assert_eq!(file.record_count(out.len() as u64), n as u64);
+        file.write_record(&mut out, u64::try_from(whole(n)).unwrap(), &data)
+            .unwrap();
+        assert_eq!(
+            file.offset(u64::try_from(whole(n)).unwrap()).unwrap(),
+            (u64::try_from(whole(n)).unwrap() - 1) * u64::try_from(whole(len)).unwrap()
+        );
+        assert_eq!(
+            file.record(&out, u64::try_from(whole(n)).unwrap()).unwrap(),
+            &data[..]
+        );
+        assert_eq!(
+            file.record_count(u64::try_from(out.len()).unwrap()),
+            u64::try_from(whole(n)).unwrap()
+        );
     });
 }
 
@@ -172,9 +192,9 @@ fn expanding_tabs_twice_is_the_same_as_once() {
     law(61, [(0.0, 20.0), (0.0, 5.0), (0.0, 20.0)], |[a, t, b]| {
         let line = format!(
             "{}{}{}",
-            "x".repeat(a as usize),
-            "\t".repeat(t as usize),
-            "y".repeat(b as usize)
+            "x".repeat(whole(a)),
+            "\t".repeat(whole(t)),
+            "y".repeat(whole(b))
         );
         let once = expand_tabs(&line);
         assert_eq!(expand_tabs(&once), once);
