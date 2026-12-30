@@ -868,7 +868,7 @@ impl DirectFile {
             ));
         };
         if out.len() < end {
-            if out.try_reserve(end - out.len()).is_err() {
+            if end > MAX_DIRECT_BYTES || out.try_reserve(end - out.len()).is_err() {
                 return Err(UnformattedError::new(
                     UnformattedErrorKind::Limit,
                     start,
@@ -1757,6 +1757,9 @@ pub struct FieldSpec {
     /// The item.
     pub field: Field,
 }
+
+/// The most bytes that `DirectFile::write_record` makes in memory; more is an error of kind `Limit`.
+pub const MAX_DIRECT_BYTES: usize = 1 << 28;
 
 /// The most items in a layout text, and the biggest repeat count.
 pub const MAX_LAYOUT_ITEMS: usize = 4096;
