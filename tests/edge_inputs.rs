@@ -262,7 +262,7 @@ fn whole_number_arguments() {
             r.seek(size(p)).and_then(|()| r.bytes(size(n))).map(<[u8]>::len)
         };
         reader_arrays(n = 2, k = 4) => {
-            let bytes = [65u8; 16];
+            let bytes = [65u8; 64];
             let mut r = RecordReader::new(&bytes, Endian::Little);
             let a = r.get_array::<f64>(size(n)).map(|v| v.len());
             let b = r.text(size(n)).map(str::len);
