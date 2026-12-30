@@ -1288,6 +1288,9 @@ package body Ricemath_Fortranio.Compare is
       Total : Natural := 1;
       Rep   : Report;
    begin
+      if Opts.Abs_Tol /= Opts.Abs_Tol or else Opts.Rel_Tol /= Opts.Rel_Tol then
+         Errors.Fail (Tables.BadNumber, "tolerance", "a tolerance is NaN");
+      end if;
       for D of Shape loop
          if D /= 0 and then Total > Natural'Last / D then
             Errors.Fail (Tables.Limit, "shape", "the shape is too large");
