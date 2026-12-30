@@ -1,5 +1,5 @@
-//! The self-test of tools/gate_scope.py passes. It is skipped when python3 or the file is missing,
-//! because the crate package has no tools/.
+//! The self-test of `tools/gate_scope.py` passes. It is skipped when python3 or the file is missing,
+//! because the crate package has no `tools/`.
 
 use std::path::Path;
 use std::process::Command;
