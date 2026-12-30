@@ -1,0 +1,1 @@
+- Added tools/check_language_functions.py, tools/language_gaps.txt and docs/language-coverage.md: each language is compared with the C header, and the header with the C library.
