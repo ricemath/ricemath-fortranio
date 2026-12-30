@@ -1,0 +1,4 @@
+- Added tests/plain_api.rs (pins of the plain calls in tests/data/plain_api.tsv), tests/edge_inputs.rs, tests/properties.rs and tests/api_names.rs, and docs/validation-gaps.tsv.
+- Changed behaviour (input that gave a panic or NaN now gives an error): `parse_real_field` and `parse_real_field_f32` no longer panic with an overflow when the number of decimals `d` is very large (Rust) and no longer wrap (Go).
+- Changed behaviour: `DirectFile::write_record` returns a `Limit` error instead of a panic ("capacity overflow") when the record length is too large for memory.
+- Changed behaviour: `compare_arrays` and `compare_arrays_f32` return a `BadNumber` error when `abs_tol` or `rel_tol` is NaN, in Rust, Go and Ada; before, NaN was accepted and every number counted as outside the tolerance with no error.

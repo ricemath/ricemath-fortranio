@@ -2,22 +2,24 @@
 //! `{:?}` of a float is the shortest text that gives the same bits. The gate runs this test on x86-64 and on
 //! ARM64, so the file also proves the same bits on both. After a wanted change run it with `WRITE_PINS=1`.
 //!
-//! not here: replay_report: a second form of replay, compared in tests/capture.rs
-//! not here: after_data, before_data, count, equal, extract, next_call, reduce, replay, to_bytes, to_text: the capture
-//! calls need a recorded file; tests/capture.rs compares them bit for bit
-//! not here: flush_to, read_from, records_free, records_new, records_next, writer_bytes, writer_free, writer_new,
-//! writer_write, format_free, format_parse, format_read, format_write, list_read, list_write: C exports, tested by
-//! capi/tests/smoke.c; the Rust calls under them are pinned here
-//! not here: expand_tabs: pinned below; fixed_columns is a second form that the tests of tests/format_read.rs cover
+// not here: replay_report: a second form of replay, compared in tests/capture.rs
+// not here: after_data, before_data, count, equal, extract, next_call, reduce, replay, to_bytes, to_text: the capture
+// calls need a recorded file; tests/capture.rs compares them bit for bit
+// not here: flush_to, read_from, records_free, records_new, records_next, writer_bytes, writer_free, writer_new,
+// writer_write, format_free, format_parse, format_read, format_write, list_read, list_write: C exports, tested by
+// capi/tests/smoke.c; the Rust calls under them are pinned here
+// not here: expand_tabs: pinned below; fixed_columns is a second form that the tests of tests/format_read.rs cover
 
 #![cfg(feature = "std")]
 
 use core::fmt::Debug;
-use ricemath_fortranio::capture::{encode_call, encode_header, Arg, Call, Dir, Kind as CaptureKind};
-use ricemath_fortranio::compare::{compare_arrays, compare_text, Options};
+use ricemath_fortranio::capture::{
+    Arg, Call, Dir, Kind as CaptureKind, encode_call, encode_header,
+};
+use ricemath_fortranio::compare::{Options, compare_arrays, compare_text};
+use ricemath_fortranio::format::Format;
 use ricemath_fortranio::format::read::read_formatted;
 use ricemath_fortranio::format::write::{write_formatted, write_formatted_to};
-use ricemath_fortranio::format::Format;
 use ricemath_fortranio::list::{read_list, write_list};
 use ricemath_fortranio::number::*;
 use ricemath_fortranio::unformatted::*;
@@ -62,17 +64,27 @@ const LE4: Layout = Layout {
     endian: Endian::Little,
 };
 
-fn write_fmt(format: &str, values: &[ValueRef<'_>]) -> Result<Vec<String>, ricemath_fortranio::value::Error> {
+fn write_fmt(
+    format: &str,
+    values: &[ValueRef<'_>],
+) -> Result<Vec<String>, ricemath_fortranio::value::Error> {
     Format::parse(format).and_then(|f| write_formatted(&f, values))
 }
 
-fn write_fmt_to(format: &str, values: &[ValueRef<'_>]) -> Result<String, ricemath_fortranio::value::Error> {
+fn write_fmt_to(
+    format: &str,
+    values: &[ValueRef<'_>],
+) -> Result<String, ricemath_fortranio::value::Error> {
     let mut out = String::new();
     Format::parse(format).and_then(|f| write_formatted_to(&f, values, &mut out))?;
     Ok(out)
 }
 
-fn read_fmt(format: &str, records: &[&str], kinds: &[Kind]) -> Result<Vec<Value>, ricemath_fortranio::value::Error> {
+fn read_fmt(
+    format: &str,
+    records: &[&str],
+    kinds: &[Kind],
+) -> Result<Vec<Value>, ricemath_fortranio::value::Error> {
     let mut out = Vec::new();
     Format::parse(format).and_then(|f| read_formatted(&f, records, kinds, &mut out))?;
     Ok(out)
@@ -101,11 +113,18 @@ fn fields() -> Result<Vec<Value>, UnformattedError> {
 
 fn reader_calls() -> Vec<String> {
     let mut enc = RecordEncoder::new(Endian::Big);
-    enc.put(0.1_f64).put(9_i64).put_slice(&[1.1_f64, 2.2]).put_complex(0.3_f32, 0.7);
+    enc.put(0.1_f64)
+        .put(9_i64)
+        .put_slice(&[1.1_f64, 2.2])
+        .put_complex(0.3_f32, 0.7);
     enc.put_text("xyz", 3);
     let bytes = enc.into_bytes();
     let mut r = RecordReader::new(&bytes, Endian::Big);
-    let mut out = vec![text(&r.get::<f64>()), text(&r.get::<i64>()), text(&r.get_array::<f64>(2))];
+    let mut out = vec![
+        text(&r.get::<f64>()),
+        text(&r.get::<i64>()),
+        text(&r.get_array::<f64>(2)),
+    ];
     out.push(text(&r.complex::<f32>()));
     out.push(text(&r.text(3)));
     out.push(text(&r.finish()));

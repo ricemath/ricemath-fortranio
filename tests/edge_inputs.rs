@@ -1,24 +1,26 @@
 //! Edge inputs: NaN, infinity, -0.0, the smallest and the largest numbers in each argument of each plain function,
 //! and wrong lengths. The result is an error or a value without NaN, never a panic. The message names the function.
 //!
-//! not here: after_data, before_data, count, equal, extract, next_call, reduce, replay, to_bytes, to_text,
-//! replay_report: the capture calls read a recorded file, not a number; tests/capture.rs has its wrong inputs
-//! not here: flush_to, read_from, records_free, records_new, records_next, writer_bytes, writer_free, writer_new,
-//! writer_write, format_free, format_parse, format_read, format_write, list_read, list_write: C exports, tested by
-//! capi/tests/smoke.c; the Rust calls under them are swept below
-//! not here: parse, new, size, as_ref, to_value, bytes, seek, get, get_array, put, put_slice, put_text, complex, logical,
-//! text, finish, offset, record, record_count, write_record, with_max_subrecord, difference_count, to_json: swept below
-//! by the full name of the type that has the method
+// not here: after_data, before_data, count, equal, extract, next_call, reduce, replay, to_bytes, to_text,
+// replay_report: the capture calls read a recorded file, not a number; tests/capture.rs has its wrong inputs
+// not here: flush_to, read_from, records_free, records_new, records_next, writer_bytes, writer_free, writer_new,
+// writer_write, format_free, format_parse, format_read, format_write, list_read, list_write: C exports, tested by
+// capi/tests/smoke.c; the Rust calls under them are swept below
+// not here: parse, new, size, as_ref, to_value, bytes, seek, get, get_array, put, put_slice, put_text, complex, logical,
+// text, finish, offset, record, record_count, write_record, with_max_subrecord, difference_count, to_json: swept below
+// by the full name of the type that has the method
 
 #![cfg(feature = "std")]
 
 use core::fmt::Debug;
 use core::panic::AssertUnwindSafe;
-use ricemath_fortranio::capture::{encode_call, encode_header, Arg, Call, Dir, Kind as CaptureKind};
-use ricemath_fortranio::compare::{compare_arrays, compare_arrays_f32, compare_text, Options};
+use ricemath_fortranio::capture::{
+    Arg, Call, Dir, Kind as CaptureKind, encode_call, encode_header,
+};
+use ricemath_fortranio::compare::{Options, compare_arrays, compare_arrays_f32, compare_text};
+use ricemath_fortranio::format::Format;
 use ricemath_fortranio::format::read::read_formatted;
 use ricemath_fortranio::format::write::{write_formatted, write_formatted_to};
-use ricemath_fortranio::format::Format;
 use ricemath_fortranio::list::{read_list, write_list};
 use ricemath_fortranio::number::*;
 use ricemath_fortranio::unformatted::*;
@@ -309,15 +311,39 @@ fn whole_number_arguments() {
 
 #[test]
 fn text_arguments_and_the_forms_without_a_number() {
-    for text in ["", "\t", "\u{0}", "(", "((((", "))", "(F", "(F0.0)", "(1000000000I3)", "(A)", "(/)", "(2(", "é"] {
-        run_whole("parse", &[], || Format::parse(text).map(|f| format!("{f:?}")));
-        run_whole("write_formatted", &[], || write_fmt(text, &[ValueRef::Real8(1.5)]).map(|v| v.len()));
-        run_whole("read_formatted", &[], || read_fmt(text, &["1.5"], &[Kind::Real8]));
+    for text in [
+        "",
+        "\t",
+        "\u{0}",
+        "(",
+        "((((",
+        "))",
+        "(F",
+        "(F0.0)",
+        "(1000000000I3)",
+        "(A)",
+        "(/)",
+        "(2(",
+        "é",
+    ] {
+        run_whole("parse", &[], || {
+            Format::parse(text).map(|f| format!("{f:?}"))
+        });
+        run_whole("write_formatted", &[], || {
+            write_fmt(text, &[ValueRef::Real8(1.5)]).map(|v| v.len())
+        });
+        run_whole("read_formatted", &[], || {
+            read_fmt(text, &["1.5"], &[Kind::Real8])
+        });
         run_whole("parse_layout", &[], || parse_layout(text));
         run_whole("expand_tabs", &[], || ok(expand_tabs(text)));
         run_whole("trim", &[], || ok(trim(text)));
-        run_whole("parse_logical_field", &[], || parse_logical_field(text, text.len()));
-        run_whole("compare_text", &[], || ok(compare_text(text, "1 2", &Options::default()).to_json()));
+        run_whole("parse_logical_field", &[], || {
+            parse_logical_field(text, text.len())
+        });
+        run_whole("compare_text", &[], || {
+            ok(compare_text(text, "1 2", &Options::default()).to_json())
+        });
     }
     run_whole("encode_header", &[], || ok(encode_header()));
     run_whole("size", &[], || ok(CaptureKind::Text.size()));
@@ -327,20 +353,43 @@ fn text_arguments_and_the_forms_without_a_number() {
 fn empty_lists_and_wrong_lengths() {
     let opts = Options::default();
     run_whole("write_formatted", &[], || write_fmt("(F8.2,I4)", &[]));
-    run_whole("write_formatted", &[], || write_fmt("(F8.2)", &[ValueRef::Real8(1.0); 5]).map(|v| v.len()));
-    run_whole("write_formatted", &[], || write_fmt("(F8.2)", &[ValueRef::Text("x")]));
-    run_whole("read_formatted", &[], || read_fmt("(F8.2)", &[], &[Kind::Real8]));
+    run_whole("write_formatted", &[], || {
+        write_fmt("(F8.2)", &[ValueRef::Real8(1.0); 5]).map(|v| v.len())
+    });
+    run_whole("write_formatted", &[], || {
+        write_fmt("(F8.2)", &[ValueRef::Text("x")])
+    });
+    run_whole("read_formatted", &[], || {
+        read_fmt("(F8.2)", &[], &[Kind::Real8])
+    });
     run_whole("read_formatted", &[], || read_fmt("(F8.2)", &["1"], &[]));
-    run_whole("read_formatted", &[], || read_fmt("(F8.2,F8.2)", &["1"], &[Kind::Real8]));
-    run_whole("read_list", &[], || read_list("1 2 3", &[Kind::Real8], &mut []));
+    run_whole("read_formatted", &[], || {
+        read_fmt("(F8.2,F8.2)", &["1"], &[Kind::Real8])
+    });
+    run_whole("read_list", &[], || {
+        read_list("1 2 3", &[Kind::Real8], &mut [])
+    });
     run_whole("read_list", &[], || read_list("", &[], &mut []));
-    run_whole("read_list", &[], || read_list("1 2 3", &[Kind::Real8; 2], &mut [Value::Int(0)]));
+    run_whole("read_list", &[], || {
+        read_list("1 2 3", &[Kind::Real8; 2], &mut [Value::Int(0)])
+    });
     run_whole("write_list", &[], || ok(write_list(&[], 0)));
-    run_whole("compare_arrays", &[], || compare_arrays(&[], &[], &[], &opts).map(|r| r.difference_count()));
-    run_whole("compare_arrays", &[], || compare_arrays(&[1.0], &[1.0, 2.0], &[1], &opts).map(|r| r.difference_count()));
-    run_whole("compare_arrays", &[], || compare_arrays(&[1.0, 2.0], &[1.0, 2.0], &[usize::MAX, 2], &opts).map(|r| r.difference_count()));
-    run_whole("compare_arrays", &[], || compare_arrays(&[1.0, 2.0], &[1.0, 2.0], &[0, 5], &opts).map(|r| r.difference_count()));
-    run_whole("compare_arrays_f32", &[], || compare_arrays_f32(&[1.0], &[], &[1], &opts).map(|r| r.difference_count()));
+    run_whole("compare_arrays", &[], || {
+        compare_arrays(&[], &[], &[], &opts).map(|r| r.difference_count())
+    });
+    run_whole("compare_arrays", &[], || {
+        compare_arrays(&[1.0], &[1.0, 2.0], &[1], &opts).map(|r| r.difference_count())
+    });
+    run_whole("compare_arrays", &[], || {
+        compare_arrays(&[1.0, 2.0], &[1.0, 2.0], &[usize::MAX, 2], &opts)
+            .map(|r| r.difference_count())
+    });
+    run_whole("compare_arrays", &[], || {
+        compare_arrays(&[1.0, 2.0], &[1.0, 2.0], &[0, 5], &opts).map(|r| r.difference_count())
+    });
+    run_whole("compare_arrays_f32", &[], || {
+        compare_arrays_f32(&[1.0], &[], &[1], &opts).map(|r| r.difference_count())
+    });
     run_whole("parse_layout", &[], || parse_layout(",,"));
     run_whole("read_fields", &[], || {
         RecordReader::new(&[], Endian::Little).read_fields(&[], 0)
@@ -349,11 +398,17 @@ fn empty_lists_and_wrong_lengths() {
         let specs = parse_layout("1000000*r8")?;
         RecordReader::new(&[1, 2, 3], Endian::Little).read_fields(&specs, usize::MAX)
     });
-    run_whole("Records", &[], || ok(Records::new(&[], LE4).collect::<Vec<_>>()));
-    run_whole("Records", &[], || ok(Records::new(&[255; 3], LE4).collect::<Vec<_>>()));
+    run_whole("Records", &[], || {
+        ok(Records::new(&[], LE4).collect::<Vec<_>>())
+    });
+    run_whole("Records", &[], || {
+        ok(Records::new(&[255; 3], LE4).collect::<Vec<_>>())
+    });
     run_whole("detect_layout", &[], || ok(detect_layout(&[], u64::MAX)));
     run_whole("detect_layout", &[], || ok(detect_layout(&[1, 2, 3], 0)));
     run_whole("put_logical", &[], || {
-        RecordEncoder::new(Endian::Big).put_logical(3, true).map(|e| e.as_bytes().len())
+        RecordEncoder::new(Endian::Big)
+            .put_logical(3, true)
+            .map(|e| e.as_bytes().len())
     });
 }

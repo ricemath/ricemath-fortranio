@@ -1,10 +1,10 @@
 //! Property tests with a fixed seed: laws, symmetry and round trips. A failure gives the seed case.
 
-use ricemath_fortranio::compare::{compare_arrays, compare_text, Options};
+use ricemath_fortranio::compare::{Options, compare_arrays, compare_text};
 use ricemath_fortranio::fixed::expand_tabs;
+use ricemath_fortranio::format::Format;
 use ricemath_fortranio::format::read::read_formatted;
 use ricemath_fortranio::format::write::write_formatted;
-use ricemath_fortranio::format::Format;
 use ricemath_fortranio::list::{read_list, write_list};
 use ricemath_fortranio::number::{digits_exp, digits_fixed, parse_real_free};
 use ricemath_fortranio::unformatted::*;
@@ -66,7 +66,10 @@ fn digits_fixed_is_within_half_a_unit_of_the_last_digit() {
         let d = d as usize;
         let got = parse_real_free(&digits_fixed(x, d)).unwrap();
         let half = 0.5 * 10f64.powi(-i32::try_from(d).unwrap());
-        assert!((got - x).abs() <= half * (1.0 + 1e-12), "{x} with {d}: {got}");
+        assert!(
+            (got - x).abs() <= half * (1.0 + 1e-12),
+            "{x} with {d}: {got}"
+        );
     });
 }
 
@@ -116,12 +119,17 @@ fn records_written_with_any_subrecord_limit_read_back_and_the_layout_is_found() 
     law(47, [(1.0, 40.0), (4.0, 20.0)], |[n, limit]| {
         let data: Vec<u8> = (0..n as u8).collect();
         for marker in [MarkerSize::Four, MarkerSize::Eight] {
-            let layout = Layout { marker, endian: Endian::Little };
+            let layout = Layout {
+                marker,
+                endian: Endian::Little,
+            };
             let mut w = RecordWriter::new(layout).with_max_subrecord(limit as usize);
             w.write_record(&data);
             w.write_record(&data);
             let bytes = w.into_bytes();
-            let got: Vec<Vec<u8>> = Records::new(&bytes, layout).map(|r| r.unwrap().into_owned()).collect();
+            let got: Vec<Vec<u8>> = Records::new(&bytes, layout)
+                .map(|r| r.unwrap().into_owned())
+                .collect();
             assert_eq!(got, [data.clone(), data.clone()]);
         }
     });
@@ -162,7 +170,12 @@ fn a_comparison_is_equal_to_itself_and_symmetric() {
 #[test]
 fn expanding_tabs_twice_is_the_same_as_once() {
     law(61, [(0.0, 20.0), (0.0, 5.0), (0.0, 20.0)], |[a, t, b]| {
-        let line = format!("{}{}{}", "x".repeat(a as usize), "\t".repeat(t as usize), "y".repeat(b as usize));
+        let line = format!(
+            "{}{}{}",
+            "x".repeat(a as usize),
+            "\t".repeat(t as usize),
+            "y".repeat(b as usize)
+        );
         let once = expand_tabs(&line);
         assert_eq!(expand_tabs(&once), once);
         assert!(!once.contains('\t'));
