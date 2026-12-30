@@ -226,7 +226,7 @@ fn reals_in_text_and_in_values() {
             let mut r = RecordReader::new(&bytes, Endian::Little);
             r.get::<f64>().and_then(|x| r.get_array::<f64>(2).map(|v| (x, v))).and_then(|x| r.complex::<f64>().map(|c| (x, c)))
         };
-        to_value(a = 1.5, b = 2.5) => ok((ValueRef::Real8(a).to_value(), Value::Complex8(a, b).as_ref()));
+        to_value(a = 1.5, b = 2.5) => ok((ValueRef::Real8(a).to_value(), Value::Complex8(a, b).as_ref().to_value()));
     }
 }
 
