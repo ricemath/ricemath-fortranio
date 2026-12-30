@@ -1,0 +1,1 @@
+- The gfortran test prints `SKIP: gfortran is not installed` when the program is missing; with RICEMATH_REPO_TESTS=1 (set by tools/gate.sh) it is an error. New workflow tests check `LIB_` names, cpanm, pytest and setup-java. No other fault was found in the release workflows.
