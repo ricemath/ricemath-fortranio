@@ -1,6 +1,6 @@
 # Release 0.1.0: what would be published
 
-Status: prepared, not published. Nothing is pushed, tagged or uploaded until the owner has read this list.
+Status: the repository is public; no package registry has the library yet. Nothing is published, tagged or uploaded until the owner has read this list.
 Every package file says 0.1.0 (`tests/release_versions.rs` fails when two differ). `Cargo.toml` still has
 `publish = false`; the owner changes it by hand at the time of the release.
 
@@ -23,21 +23,6 @@ Every package file says 0.1.0 (`tests/release_versions.rs` fails when two differ
 | Perl, Java, C#, MATLAB and Octave, Fortran (fpm), COBOL | They load the C library. They have no registry account, no workflow and no tag; users take the files from the repository and the C archives |
 | Excel XLL (`excel-xll/`) | A Windows add-in file; no signed build and no workflow yet |
 | Kotlin, PHP, Swift, Visual Basic | The pages say that the package is in preparation |
-
-## What becomes public with the repository
-
-Checked with `git ls-files`, `git grep` and `git log --all` on 2026-12-27. No history is changed.
-
-| Find | Where | Action for the owner |
-| --- | --- | --- |
-| Author e-mail `justanyone@gmail.com` in 1 commit by Kevin J. Rice | commit headers | Decide if it may be public; the other authors use `noreply@anthropic.com` and `*@localhost` / `*.invalid` addresses, with no real mailbox |
-| A private path `/home/kevin/.local/share/ricemath-js-tools/node_modules` | commit `b5edac0` (a symlink `excel/node_modules`, tracked once; no longer tracked) | Decide if the commit may stay; it is a user name and a folder name, no secret |
-| 92 files with names of worker notes (`docs/worker-notes/`) in the history, 1 in the tree (the notes of the run that wrote this file) | commit history | They are internal notes with run numbers and no secret; remove the tree file before the release if the owner wants |
-| `docs/sources/datcom/` (11 sample decks and outputs, `namelist.pdf`) | tracked files | From the public report AFFDL-TR-79-3032 (marked "Approved for public release"), the distributor names the program public domain; `PROVENANCE.md` has the source and the hash. The owner confirms |
-| `justanyone.com` home page link and the name Kevin J. Rice | page footers, `LICENSE-*`, `CITATION.cff` | Intended; the owner's choice |
-| `r/DESCRIPTION` address `noreply@example.invalid`; `ada/alire.toml` address `ricemath@users.noreply.github.com` | package files | Placeholders; set the real addresses before CRAN or Alire |
-| Secrets: keys, tokens, passwords | tree and history | None found. The workflows use `secrets.GITHUB_TOKEN` and trusted publishing, no stored token |
-| Papers or code of other projects | tree | No GPL/LGPL code, no paid standard text. Third-party licence texts are in `NOTICE`; the only fetched document is the DATCOM set above |
 
 ## Pack list of the crate
 
