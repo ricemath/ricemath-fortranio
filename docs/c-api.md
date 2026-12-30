@@ -102,6 +102,27 @@ Output:
 
 ## Use a prebuilt archive
 
+The workflow builds ten archives. The normal archive of a target has no level in its name and is the recommended one.
+Every other archive ends its name with `-<level>`, was built with `-C target-cpu=<level> -C target-feature=-fma` (never
+`native`), and gives the same result bits as the normal one: the workflow replays the fixtures on it before it packs it.
+A build machine without the level builds the archive but does not run it; the release text says so.
+
+| Archive | Level | Use |
+| --- | --- | --- |
+| Linux x86-64 | baseline | normal, recommended |
+| Linux aarch64 | baseline | normal, recommended |
+| macOS x86-64, macOS arm64 | baseline | normal, recommended |
+| Windows x86-64 | baseline | normal, recommended |
+| Windows on ARM (aarch64) | baseline | normal, recommended |
+| Linux x86-64 `-x86-64-v3` | v3 (AVX2) | processors from about 2015 on |
+| Linux x86-64 `-x86-64-v4` | v4 (AVX-512) | processors with AVX-512 |
+| Windows x86-64 `-x86-64-v3` | v3 (AVX2) | processors from about 2015 on |
+| Windows x86-64 `-x86-64-v4` | v4 (AVX-512) | processors with AVX-512 |
+
+To see the level of a processor on Linux, run `python3 tools/cpu_level.py x86-64-v3` (or `x86-64-v4`); exit status 0
+means the processor can run that level. Or look for `avx2` and `avx512f` in `/proc/cpuinfo`. On Windows, call
+`IsProcessorFeaturePresent` with 40 (AVX2) or 41 (AVX-512F). When in doubt, take the normal archive.
+
 A tag that starts with `v` makes the workflow `c-release.yml` build one archive for each of five targets (Linux x86-64 and
 aarch64, macOS x86-64 and arm64, Windows x86-64). Each archive is named
 `ricemath-fortranio-capi-<version>-<target>` (`.tar.gz`, or `.zip` for Windows). The release also holds

@@ -1,0 +1,1 @@
+- C archives: Windows on ARM and x86-64 v3/v4 builds in c-release.yml, with a fixture replay before packing; table in docs/c-api.md; tools/cpu_level.py; test in tests/workflows.rs.
