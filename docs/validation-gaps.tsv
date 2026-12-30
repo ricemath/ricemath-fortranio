@@ -1,0 +1,58 @@
+# function<TAB>reason: public functions that have no gfortran fixture line in docs/validation-report.json
+after_data	capture file format: compared bit for bit in tests/capture.rs; no gfortran fixture line for this method
+as_ref	value conversion or constructor: exact by construction, no gfortran output
+before_data	capture file format: compared bit for bit in tests/capture.rs; no gfortran fixture line for this method
+bytes	method of RecordReader: its data lines are in the report under unformatted::RecordReader
+compare_arrays	compare report accessor: the comparison is in the report under compare::compare_text; array form tested in tests/compare_oracle.rs
+complex	method of RecordReader: its data lines are in the report under unformatted::RecordReader
+count	capture file format: compared bit for bit in tests/capture.rs; no gfortran fixture line for this method
+difference_count	compare report accessor: the comparison is in the report under compare::compare_text; array form tested in tests/compare_oracle.rs
+encode_call	capture file format: compared bit for bit in tests/capture.rs; no gfortran fixture line for this method
+encode_header	capture file format: compared bit for bit in tests/capture.rs; no gfortran fixture line for this method
+equal	capture file format: compared bit for bit in tests/capture.rs; no gfortran fixture line for this method
+expand_tabs	text rule with no number: checked in tests/format_parse.rs and tests/plain_api.rs
+extract	capture file format: compared bit for bit in tests/capture.rs; no gfortran fixture line for this method
+finish	method of RecordReader: its data lines are in the report under unformatted::RecordReader
+flush_to	C export or I/O adapter of a function that is in the report: tested by capi/tests/smoke.c and tests/unformatted_oracle.rs
+format_free	C export or I/O adapter of a function that is in the report: tested by capi/tests/smoke.c and tests/unformatted_oracle.rs
+format_parse	C export or I/O adapter of a function that is in the report: tested by capi/tests/smoke.c and tests/unformatted_oracle.rs
+format_read	C export or I/O adapter of a function that is in the report: tested by capi/tests/smoke.c and tests/unformatted_oracle.rs
+format_write	C export or I/O adapter of a function that is in the report: tested by capi/tests/smoke.c and tests/unformatted_oracle.rs
+get	method of RecordReader: its data lines are in the report under unformatted::RecordReader
+get_array	method of RecordReader: its data lines are in the report under unformatted::RecordReader
+list_read	C export or I/O adapter of a function that is in the report: tested by capi/tests/smoke.c and tests/unformatted_oracle.rs
+list_write	C export or I/O adapter of a function that is in the report: tested by capi/tests/smoke.c and tests/unformatted_oracle.rs
+logical	method of RecordReader: its data lines are in the report under unformatted::RecordReader
+new	value conversion or constructor: exact by construction, no gfortran output
+next_call	capture file format: compared bit for bit in tests/capture.rs; no gfortran fixture line for this method
+offset	exact whole numbers: compared bit for bit in tests/unformatted_oracle.rs
+parse	text rule with no number: checked in tests/format_parse.rs and tests/plain_api.rs
+parse_layout	text rule with no number: checked in tests/format_parse.rs and tests/plain_api.rs
+put	writer of exact bytes: compared bit for bit with the gfortran files in tests/unformatted_oracle.rs
+put_complex	writer of exact bytes: compared bit for bit with the gfortran files in tests/unformatted_oracle.rs
+put_logical	writer of exact bytes: compared bit for bit with the gfortran files in tests/unformatted_oracle.rs
+put_slice	writer of exact bytes: compared bit for bit with the gfortran files in tests/unformatted_oracle.rs
+put_text	writer of exact bytes: compared bit for bit with the gfortran files in tests/unformatted_oracle.rs
+read_fields	method of RecordReader: its data lines are in the report under unformatted::RecordReader
+read_from	C export or I/O adapter of a function that is in the report: tested by capi/tests/smoke.c and tests/unformatted_oracle.rs
+record	exact whole numbers: compared bit for bit in tests/unformatted_oracle.rs
+record_count	exact whole numbers: compared bit for bit in tests/unformatted_oracle.rs
+records_free	C export or I/O adapter of a function that is in the report: tested by capi/tests/smoke.c and tests/unformatted_oracle.rs
+records_new	C export or I/O adapter of a function that is in the report: tested by capi/tests/smoke.c and tests/unformatted_oracle.rs
+records_next	C export or I/O adapter of a function that is in the report: tested by capi/tests/smoke.c and tests/unformatted_oracle.rs
+reduce	capture file format: compared bit for bit in tests/capture.rs; no gfortran fixture line for this method
+replay_report	capture file format: compared bit for bit in tests/capture.rs; no gfortran fixture line for this method
+seek	method of RecordReader: its data lines are in the report under unformatted::RecordReader
+size	capture file format: compared bit for bit in tests/capture.rs; no gfortran fixture line for this method
+to_bytes	capture file format: compared bit for bit in tests/capture.rs; no gfortran fixture line for this method
+to_json	compare report accessor: the comparison is in the report under compare::compare_text; array form tested in tests/compare_oracle.rs
+to_text	capture file format: compared bit for bit in tests/capture.rs; no gfortran fixture line for this method
+to_value	value conversion or constructor: exact by construction, no gfortran output
+trim	text rule with no number: checked in tests/format_parse.rs and tests/plain_api.rs
+with_max_subrecord	writer of exact bytes: compared bit for bit with the gfortran files in tests/unformatted_oracle.rs
+write_formatted_to	same code as write_formatted, which is in the report
+write_record	writer of exact bytes: compared bit for bit with the gfortran files in tests/unformatted_oracle.rs
+writer_bytes	C export or I/O adapter of a function that is in the report: tested by capi/tests/smoke.c and tests/unformatted_oracle.rs
+writer_free	C export or I/O adapter of a function that is in the report: tested by capi/tests/smoke.c and tests/unformatted_oracle.rs
+writer_new	C export or I/O adapter of a function that is in the report: tested by capi/tests/smoke.c and tests/unformatted_oracle.rs
+writer_write	C export or I/O adapter of a function that is in the report: tested by capi/tests/smoke.c and tests/unformatted_oracle.rs
