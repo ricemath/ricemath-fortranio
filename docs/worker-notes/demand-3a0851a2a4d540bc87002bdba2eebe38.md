@@ -1,1 +1,2 @@
 plan: add tool, run --write, fill coverage doc, gate step
+- 2026-12-30T21:14:21Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: CHANGELOG.d/language-functions.md, CHANGELOG.d/release-workflows.md, docs/language-coverage.md, docs/worker-notes/demand-3a0851a2a4d540bc87002bdba2eebe38.md, tests/gfortran_unformatted.rs, tests/workflows.rs, tools/check_language_functions.py, tools/gate.d/20-language-functions.sh, tools/gate.sh, tools/language_gaps.txt.
