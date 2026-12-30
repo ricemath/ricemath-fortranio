@@ -19,6 +19,30 @@ fn gfortran() -> Command {
     c
 }
 
+/// True when `name` starts. A missing program ends the test with a SKIP line,
+/// unless RICEMATH_REPO_TESTS=1 (the gate sets it): then it is an error.
+fn tool_present(name: &str) -> bool {
+    let found = gfortran_probe(name);
+    if !found {
+        assert!(
+            std::env::var("RICEMATH_REPO_TESTS").as_deref() != Ok("1"),
+            "{name} is not installed (RICEMATH_REPO_TESTS=1)"
+        );
+        println!("SKIP: {name} is not installed");
+    }
+    found
+}
+
+fn gfortran_probe(name: &str) -> bool {
+    let mut c = gfortran();
+    c.arg("--version");
+    if name != "gfortran" {
+        c = Command::new(name);
+        c.arg("--version");
+    }
+    c.output().is_ok()
+}
+
 fn le_hex8(x: f64, endian: Endian) -> String {
     let _ = endian;
     format!("{:016X}", x.to_bits())
@@ -26,6 +50,9 @@ fn le_hex8(x: f64, endian: Endian) -> String {
 
 #[test]
 fn gfortran_reads_what_the_crate_wrote() {
+    if !tool_present("gfortran") {
+        return;
+    }
     let src = std::fs::canonicalize("tests/oracle/rw/unfread.f90").unwrap();
     let base = std::env::temp_dir().join(format!("fortranio_rw_{}", std::process::id()));
     std::fs::create_dir_all(&base).unwrap();

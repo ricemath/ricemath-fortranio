@@ -189,3 +189,130 @@ fn wheels_publish_job_is_the_only_pypi_upload() {
         }
     }
 }
+
+const ALL: [&str; 8] = [
+    "platform-tests.yml",
+    "platform-wheels.yml",
+    "c-release.yml",
+    "release-ci.yml",
+    "wheels.yml",
+    "release.yml",
+    "ci.yml",
+    "gate-setup.sh",
+];
+
+/// Names `LIB_[A-Z_]+` used in `text`, in order.
+fn lib_names(text: &str) -> Vec<String> {
+    let b = text.as_bytes();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i + 4 <= b.len() {
+        let word_start = i == 0 || !(b[i - 1].is_ascii_alphanumeric() || b[i - 1] == b'_');
+        if word_start && &b[i..i + 4] == b"LIB_" {
+            let mut j = i + 4;
+            while j < b.len() && (b[j].is_ascii_uppercase() || b[j] == b'_') {
+                j += 1;
+            }
+            if j > i + 4 {
+                out.push(text[i..j].to_string());
+            }
+            i = j;
+        } else {
+            i += 1;
+        }
+    }
+    out
+}
+
+/// Returns the undefined `LIB_` names of one workflow text. A name is defined by a `NAME:` line.
+fn undefined_lib_names(text: &str) -> Vec<String> {
+    let mut bad: Vec<String> = lib_names(text)
+        .into_iter()
+        .filter(|n| {
+            !text
+                .lines()
+                .any(|l| l.trim_start().starts_with(&format!("{n}:")))
+        })
+        .collect();
+    bad.sort();
+    bad.dedup();
+    bad
+}
+
+#[test]
+fn every_used_lib_name_is_defined() {
+    for name in ALL {
+        let bad = undefined_lib_names(&read(name));
+        assert!(bad.is_empty(), "{name}: undefined {bad:?}");
+    }
+}
+
+#[test]
+fn an_undefined_lib_name_is_found_and_named() {
+    let text = "env:\n  LIB_A: x\nrun: echo $LIB_A $LIB_B\n";
+    assert_eq!(undefined_lib_names(text), vec!["LIB_B".to_string()]);
+}
+
+/// Jobs of a workflow: (name, text). Jobs start at two-space keys under `jobs:`.
+fn jobs(text: &str) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    let mut in_jobs = false;
+    for line in text.lines() {
+        if line == "jobs:" {
+            in_jobs = true;
+            continue;
+        }
+        if !in_jobs {
+            continue;
+        }
+        if line.starts_with("  ") && !line.starts_with("   ") && line.trim_end().ends_with(':') {
+            out.push((line.trim().trim_end_matches(':').to_string(), String::new()));
+        } else if let Some(last) = out.last_mut() {
+            last.1.push_str(line);
+            last.1.push('\n');
+        }
+    }
+    out
+}
+
+fn calls(job: &str, prog: &str) -> bool {
+    job.lines().any(|l| {
+        let t = l.trim_start();
+        !t.starts_with('#')
+            && t.split(|c: char| {
+                !(c.is_alphanumeric() || c == '_' || c == '-' || c == '/' || c == '.')
+            })
+            .any(|w| w == prog)
+    })
+}
+
+#[test]
+fn jobs_install_what_they_call() {
+    for name in ALL.iter().filter(|n| **n != "gate-setup.sh") {
+        for (job, text) in jobs(&read(name)) {
+            if calls(&text, "cpanm") {
+                assert!(
+                    text.contains("install") && text.contains("App::cpanminus")
+                        || text.contains("apt-get install") && text.contains("cpanminus"),
+                    "{name}/{job}: cpanm is not installed"
+                );
+                assert!(
+                    text.contains("PERL5LIB") && text.contains("GITHUB_ENV"),
+                    "{name}/{job}: PERL5LIB"
+                );
+            }
+            if calls(&text, "pytest") {
+                assert!(
+                    text.contains("pip install pytest") || text.contains("install pytest"),
+                    "{name}/{job}: pytest"
+                );
+            }
+            if ["javac", "java", "mvn"].iter().any(|p| calls(&text, p)) {
+                assert!(
+                    text.contains("actions/setup-java@"),
+                    "{name}/{job}: setup-java"
+                );
+            }
+        }
+    }
+}
