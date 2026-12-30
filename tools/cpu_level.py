@@ -3,6 +3,7 @@
 import ctypes
 import platform
 import sys
+from pathlib import Path
 
 NEED = {
     "x86-64-v3": {"avx2", "bmi1", "bmi2", "fma", "movbe", "f16c", "lzcnt"},
@@ -13,19 +14,21 @@ WINDOWS = {"x86-64-v3": (40,), "x86-64-v4": (40, 41)}
 
 
 def linux_flags() -> set[str]:
-    with open("/proc/cpuinfo", encoding="ascii", errors="replace") as handle:
-        for line in handle:
-            if line.startswith("flags"):
-                flags = set(line.split(":", 1)[1].split())
-                if "abm" in flags:
-                    flags.add("lzcnt")
-                if "avx2" in flags:
-                    flags.add("bmi1")
-                return flags
+    """Return the CPU flags that /proc/cpuinfo lists, with the implied ones added."""
+    text = Path("/proc/cpuinfo").read_text(encoding="ascii", errors="replace")
+    for line in text.splitlines():
+        if line.startswith("flags"):
+            flags = set(line.split(":", 1)[1].split())
+            if "abm" in flags:
+                flags.add("lzcnt")
+            if "avx2" in flags:
+                flags.add("bmi1")
+            return flags
     return set()
 
 
 def main() -> int:
+    """Return 0 when the level can run, 1 when not, 2 for an unknown level."""
     level = sys.argv[1] if len(sys.argv) > 1 else "baseline"
     if level == "baseline":
         return 0
