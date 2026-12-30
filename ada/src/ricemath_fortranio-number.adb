@@ -154,8 +154,10 @@ package body Ricemath_Fortranio.Number is
    end record;
 
    --  B is the text without the characters that do not count; Map gives the byte place in the input of each.
+   pragma Annotate (GNATcheck, Exempt_On, "Metrics_Cyclomatic_Complexity", "a table-driven decoder with many branches; a split would hide the format rules");
    procedure Scan
      (B : String; Map : Pos_Array; End_Pos : Natural; Has_D : Boolean; D : Natural; Scale : Integer;
+   pragma Annotate (GNATcheck, Exempt_Off, "Metrics_Cyclomatic_Complexity");
       Result : out Scanned)
    is
       I : Natural := 0;

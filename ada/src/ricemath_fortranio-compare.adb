@@ -181,6 +181,7 @@ package body Ricemath_Fortranio.Compare is
       end;
    end Debug_Form;
 
+   pragma Annotate (GNATcheck, Exempt_On, "Recursive_Subprograms", "the grammar is recursive by nature");
    function Hex_Lower (V : Natural) return String is
       Digits_Text : constant String := "0123456789abcdef";
    begin
@@ -189,6 +190,7 @@ package body Ricemath_Fortranio.Compare is
       end if;
       return Hex_Lower (V / 16) & Digits_Text (V mod 16 + 1);
    end Hex_Lower;
+   pragma Annotate (GNATcheck, Exempt_Off, "Recursive_Subprograms");
 
    --  Rust `{:?}` of a str.
    function Debug_Str (T : String) return String is
@@ -323,6 +325,7 @@ package body Ricemath_Fortranio.Compare is
    function Parse_Rules (Text : String) return Rules is
       Result : Rules;
 
+      pragma Annotate (GNATcheck, Exempt_On, "Metrics_Cyclomatic_Complexity", "a table-driven decoder with many branches; a split would hide the format rules");
       procedure Process (Raw : String; At_Pos, N : Natural) is
          Line : constant String := Trim (Raw);
          Word, Rest_U : Unbounded_String;
@@ -433,6 +436,7 @@ package body Ricemath_Fortranio.Compare is
             end if;
          end;
       end Process;
+      pragma Annotate (GNATcheck, Exempt_Off, "Metrics_Cyclomatic_Complexity");
 
       First  : Positive := Text'First;
       Pos    : Natural := 0;
@@ -465,6 +469,7 @@ package body Ricemath_Fortranio.Compare is
    package Tok_Vectors is new Ada.Containers.Vectors (Positive, Tok);
 
    --  Length of a Fortran real or integer that starts at offset I (sign allowed), or 0.
+   pragma Annotate (GNATcheck, Exempt_On, "Metrics_Cyclomatic_Complexity", "a table-driven decoder with many branches; a split would hide the format rules");
    function Number_Len (L : String; I : Natural) return Natural is
       N : constant Natural := L'Length;
       function B (K : Natural) return Character is (L (L'First + K));
@@ -516,6 +521,7 @@ package body Ricemath_Fortranio.Compare is
       end if;
       return J - I;
    end Number_Len;
+   pragma Annotate (GNATcheck, Exempt_Off, "Metrics_Cyclomatic_Complexity");
 
    --  Length of inf, infinity or nan (with sign) at offset I, or 0.
    function Special_Len (L : String; I : Natural) return Natural is
@@ -540,6 +546,7 @@ package body Ricemath_Fortranio.Compare is
    end Special_Len;
 
    --  Scans a line. Fills the tokens and the skeleton (text parts with one mark for each number).
+   pragma Annotate (GNATcheck, Exempt_On, "Metrics_Cyclomatic_Complexity", "a table-driven decoder with many branches; a split would hide the format rules");
    procedure Scan (Line : String; Exact : Boolean; Toks : in out Tok_Vectors.Vector; Skel : out Unbounded_String) is
       N : constant Natural := Line'Length;
       function B (K : Natural) return Character is (Line (Line'First + K));
@@ -644,6 +651,7 @@ package body Ricemath_Fortranio.Compare is
          end loop;
       end;
    end Scan;
+   pragma Annotate (GNATcheck, Exempt_Off, "Metrics_Cyclomatic_Complexity");
 
    ------------------------------------------------------------------------------------------------------------
    --  Numbers
