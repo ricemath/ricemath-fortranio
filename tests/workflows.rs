@@ -288,7 +288,7 @@ fn calls(job: &str, prog: &str) -> bool {
 
 #[test]
 fn jobs_install_what_they_call() {
-    for name in ALL.iter().filter(|n| n.ends_with(".yml")) {
+    for name in ALL.iter().filter(|n| **n != "gate-setup.sh") {
         for (job, text) in jobs(&read(name)) {
             if calls(&text, "cpanm") {
                 assert!(
