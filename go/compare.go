@@ -1044,6 +1044,9 @@ func checkShape(la, lb int, shape []int) error {
 }
 
 func compareArraysWith(a, b []float64, shape []int, opts Options, ulps func(int) *uint64) (*Report, error) {
+	if math.IsNaN(opts.AbsTol) || math.IsNaN(opts.RelTol) {
+		return nil, NewError(BadNumber, "tolerance", 0, "a tolerance is NaN")
+	}
 	if err := checkShape(len(a), len(b), shape); err != nil {
 		return nil, err
 	}

@@ -122,6 +122,7 @@ These parts of the Rust library have no Ada function. Use the Rust library for t
 - Card columns: `fixed_columns`, `expand_tabs`, and the function `trim` of the crate root.
 - Capture and replay of a Fortran routine (`capture`): `encode_header`, `encode_call`, `to_bytes`, `before_data`,
   `after_data`, `next_call`, `replay`, `reduce`, `extract`, `size`, `count`. The fixture `capture.out` is not replayed.
+  The fixture `plain_api.tsv` pins the Rust plain calls and is read only by `tests/plain_api.rs`.
 - DATCOM decks and output (`datcom`): `resolved`, `case_titles`, `to_csv`, `parse_with`.
 - Rust-only forms with another Ada name or no use in Ada: `write_formatted_to` (use `Write_Formatted`), `read_list_with`
   (`Read_List` has the options), `parse_real_free_f32` and `parse_real_field_f32` (use `Parse_Real_Free_Single`),

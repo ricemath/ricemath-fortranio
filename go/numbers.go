@@ -143,7 +143,7 @@ func (s *scanner) scan(d int, hasD bool, scale int64) (*scanned, error) {
 			ev = -ev
 		}
 	}
-	frac := int64(d)
+	frac := int64(min(d, bigExp))
 	if hasPoint {
 		frac = int64(fracLen)
 	}

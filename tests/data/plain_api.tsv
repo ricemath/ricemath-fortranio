@@ -1,0 +1,77 @@
+trim("ab c ")	"ab c"
+expand_tabs("a\tbc\td")	"a       bc      d"
+parse_real_free("3.141592653589793")	Ok(3.141592653589793)
+parse_real_free("1.7976931348623157d308")	Ok(1.7976931348623157e308)
+parse_real_free("0.1")	Ok(0.1)
+parse_real_free("123456789.123456789e-5")	Ok(1234.567891234568)
+parse_real_free("1e400")	Ok(inf)
+parse_real_free("5e-324")	Ok(5e-324)
+parse_real_free("-0.0")	Ok(-0.0)
+parse_real_free("nan")	Ok(NaN)
+parse_real_free(" +Infinity ")	Ok(inf)
+parse_real_free("1.2.3")	Err(Error { kind: BadNumber, position: 3, reason: "unexpected character in number" })
+parse_real_free_f32("0.1")	Ok(0.1)
+parse_real_free_f32("3.4028236e38")	Ok(inf)
+parse_real_free_f32("1.17549435e-38")	Ok(1.1754944e-38)
+parse_real_field(" 1234", 6, 2, 0, Blanks::Null)	Ok(12.34)
+parse_real_field("1 5", 3, 0, 0, Blanks::Zero)	Ok(105.0)
+parse_real_field("12345678", 8, 3, -2, Blanks::Null)	Ok(1234567.8)
+parse_real_field(" 0.1234567890123e+2", 19, 5, 1, Blanks::Null)	Ok(12.34567890123)
+parse_real_field_f32(" 3141", 6, 3, 0, Blanks::Null)	Ok(3.141)
+parse_real_field_f32("0.3E-3", 6, 0, 0, Blanks::Zero)	Ok(0.0003)
+parse_int_field(" -123", 6, Blanks::Null)	Ok(-123)
+parse_int_field("9223372036854775807", 19, Blanks::Null)	Ok(9223372036854775807)
+parse_int_field("9223372036854775808", 19, Blanks::Null)	Err(Error { kind: Overflow, position: 0, reason: "value too large for i64" })
+parse_int_field("1 2", 3, Blanks::Zero)	Ok(102)
+parse_radix_field("ff", 2, 16, Blanks::Null)	Ok(255)
+parse_radix_field("1011 0", 6, 2, Blanks::Zero)	Ok(44)
+parse_radix_field("zz", 2, 36, Blanks::Null)	Err(Error { kind: BadNumber, position: 0, reason: "base must be 2, 8 or 16" })
+parse_logical_field(" .TRUE.", 7)	Ok(true)
+parse_logical_field("f", 1)	Ok(false)
+parse_logical_field("maybe", 5)	Err(Error { kind: BadLogical, position: 0, reason: "expected T or F" })
+digits_fixed(0.123_456_789_123_4, 7)	"0.1234568"
+digits_fixed(2.5, 0)	"2"
+digits_fixed(1.0e-7, 3)	"0.000"
+digits_fixed(123_456.789e10, 2)	"1234567890000000.00"
+digits_exp(1.732_050_807_568_877_2, 12)	("173205080757", 0)
+digits_exp(9.999_999_999_9, 5)	("10000", 1)
+digits_exp(5.0e-324, 20)	("49406564584124654418", -324)
+digits_exp(0.3, 17)	("29999999999999999", -1)
+write_fmt("(F10.4,E12.5,I5)", &[ValueRef::Real8(1.234_567_890_123_4), ValueRef::Real8(-0.000_123_456_7), ValueRef::Int(42)])	Ok(["    1.2346-0.12346E-03   42"])
+write_fmt("(ES15.7E3,D12.4,G14.6)", &[ValueRef::Real8(6.022_140_76e23), ValueRef::Real8(0.1), ValueRef::Real8(1234.5678)])	Ok([" 6.0221408E+023  0.1000D+00   1234.57    "])
+write_fmt("(2(F8.3,1X),A6,L3)", &[ValueRef::Real4(0.1), ValueRef::Real4(2.7), ValueRef::Text("abc"), ValueRef::Logical(true)])	Ok(["   0.100    2.700    abc  T"])
+write_fmt("(F6.2)", &[ValueRef::Real8(1.0e10)])	Ok(["******"])
+write_fmt("(I3)", &[ValueRef::Int(12345)])	Ok(["***"])
+write_fmt("(F8.3)", &[ValueRef::Real8(f64::INFINITY)])	Ok(["Infinity"])
+write_fmt("(F8.3", &[])	Err(Error { kind: BadFormat, position: 5, reason: "missing ')' to close the group" })
+write_fmt_to("(EN12.3,SP,F8.2)", &[ValueRef::Real8(12345.678), ValueRef::Real8(0.005)])	Ok("  12.346E+03   +0.01\n")
+write_fmt_to("(2F6.1)", &[ValueRef::Complex8(0.25, -0.75)])	Ok("   0.2  -0.8\n")
+read_fmt("(F10.4,I5)", &[" 3.14159265 42"], &[Kind::Real8, Kind::Int8])	Ok([Real8(3.141592), Int(654)])
+read_fmt("(E12.5,F6.2)", &["0.1234567E+02 1.25"], &[Kind::Real4, Kind::Real8])	Ok([Real4(0.1234567), Real8(21.25)])
+read_fmt("(L4,A3)", &[" T xyz"], &[Kind::Logical, Kind::Int4])	Err(Error { kind: Mismatch, position: 4, reason: "record 1, column 5, descriptor A3: the descriptor does not agree with the kind of the value" })
+compare_text("a 1.0000000001 b\nx 2\n", "a 1.0000000002 b\nx 3\n", &Options::default()).to_text()	"DIFFERENT\nnumbers compared: 2; equal bits: 0; within tolerance: 0; outside tolerance: 2\ntext differences: 0; lines only in A: 0; lines only in B: 0\nlargest absolute difference: 1e0 (2.0 vs 3.0) at A line 2 column 3, B line 2 column 3, number 1\nlargest relative difference: 3.333333333333333e-1 (2.0 vs 3.0) at A line 2 column 3, B line 2 column 3, number 1\nfirst 2 of 2 differences:\n  A line 1 column 3, B line 1 column 3, number 1: number 1.0000000001 vs 1.0000000002\n  A line 2 column 3, B line 2 column 3, number 1: number 2 vs 3\n"
+compare_text("1.5 2.5\n", "1.5 2.5000001\n", &Options::default()).difference_count()	1
+compare_text("1.5\n", "1.5 \n", &Options::default()).to_json()	"{\"equal\":true,\"compared\":1,\"equal_bits\":1,\"within_tolerance\":0,\"outside\":0,\"text_differences\":0,\"only_a\":0,\"only_b\":0,\"max_ulps\":0,\"max_abs\":null,\"max_rel\":null,\"note\":null,\"differences\":[]}"
+compare_arrays(&[1.0, 0.1, 3.0], &[1.0, 0.100_000_000_000_000_1, 3.5], &[3], &Options::default()).map(|r| r.to_json())	Ok("{\"equal\":false,\"compared\":3,\"equal_bits\":1,\"within_tolerance\":0,\"outside\":2,\"text_differences\":0,\"only_a\":0,\"only_b\":0,\"max_ulps\":1125899906842624,\"max_abs\":{\"value\":5e-1,\"a\":3e0,\"b\":3.5e0,\"place\":{\"line_a\":0,\"line_b\":0,\"column_a\":0,\"column_b\":0,\"index\":3,\"subscripts\":[3]}},\"max_rel\":{\"value\":1.4285714285714285e-1,\"a\":3e0,\"b\":3.5e0,\"place\":{\"line_a\":0,\"line_b\":0,\"column_a\":0,\"column_b\":0,\"index\":3,\"subscripts\":[3]}},\"note\":null,\"differences\":[{\"kind\":\"number\",\"place\":{\"line_a\":0,\"line_b\":0,\"column_a\":0,\"column_b\":0,\"index\":2,\"subscripts\":[2]},\"a\":\"0.1\",\"b\":\"0.1000000000000001\",\"ulps\":7},{\"kind\":\"number\",\"place\":{\"line_a\":0,\"line_b\":0,\"column_a\":0,\"column_b\":0,\"index\":3,\"subscripts\":[3]},\"a\":\"3.0\",\"b\":\"3.5\",\"ulps\":1125899906842624}]}")
+compare_arrays(&[1.0, 2.0], &[1.0, 2.0], &[3], &Options::default()).map(|r| r.difference_count())	Err(Error { kind: Mismatch, position: 0, reason: "the length of an array does not match the shape" })
+with(&[Value::Real8(0.0), Value::Int(0)], |out| read_list("1.5e0, 7", &[Kind::Real8, Kind::Int8], out))	(Ok([true, true]), [Real8(1.5), Int(7)])
+with(&[Value::Real8(0.0), Value::Real8(0.0)], |out| read_list("2*0.1", &[Kind::Real8, Kind::Real8], out))	(Ok([true, true]), [Real8(0.1), Real8(0.1)])
+with(&[Value::Real8(0.0), Value::Int(0)], |out| read_list("1.5,x", &[Kind::Real8, Kind::Int8], out))	(Err(Error { kind: BadNumber, position: 4, reason: "not a digit of this base" }), [Real8(1.5), Int(0)])
+write_list(&[ValueRef::Real8(0.1), ValueRef::Int(3), ValueRef::Text("hello"), ValueRef::Logical(false)], 80)	["  0.10000000000000001                         3 hello F"]
+write_list(&[ValueRef::Real8(1.0e-5), ValueRef::Complex8(1.5, 2.5), ValueRef::Real4(0.1)], 20)	["   1.0000000000000001E-005", "               (1.5000000000000000,2.5000000000000000)", "  0.100000001    "]
+ValueRef::Real8(0.5).to_value()	Real8(0.5)
+Value::Real4(0.1).as_ref()	Real4(0.1)
+record_bytes()	[248, 255, 255, 255, 1, 2, 3, 4, 5, 6, 7, 8, 8, 0, 0, 0, 3, 0, 0, 0, 9, 10, 11, 253, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0]
+Records::new(&record_bytes(), LE4).collect::<Vec<_>>()	[Ok([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]), Ok([])]
+detect_layout(&record_bytes(), u64::try_from(record_bytes().len()).unwrap_or(0))	One(Layout { marker: Four, endian: Little })
+detect_layout(&[], 0)	NoMatch
+detect_layout(&[0xff; 12], 12)	NoMatch
+parse_layout("r8,3*i4,a10")	Ok([FieldSpec { repeat: 1, field: Real(8) }, FieldSpec { repeat: 3, field: Int(4) }, FieldSpec { repeat: 1, field: Text(10) }])
+parse_layout("q9")	Err(UnformattedError { kind: BadLayout, position: 0, record: 0, reason: "unknown item or size" })
+fields()	Ok([Real8(1.234567890123456), Int(-7), Real4(0.1), Real4(2.7), Complex8(1.5, -2.25), Text("abc  "), Logical(true)])
+reader_calls()	["Ok(0.1)", "Ok(9)", "Ok([1.1, 2.2])", "Ok((0.3, 0.7))", "Ok(\"xyz\")", "Ok(())", "Ok(())", "Ok([63, 185, 153, 153])", "Ok(true)"]
+direct_calls()	["Ok(())", "[0, 0, 0, 0, 1, 2, 3, 4]", "Ok(8)", "Ok([1, 2, 3, 4])", "2", "Ok([1, 2, 3, 4])"]
+encode_header()	[114, 109, 99, 97, 115, 101, 32, 49, 10, 98, 121, 116, 101, 45, 111, 114, 100, 101, 114, 32, 108, 105, 116, 116, 108, 101, 10, 119, 114, 105, 116, 101, 114, 32, 114, 105, 99, 101, 109, 97, 116, 104, 45, 102, 111, 114, 116, 114, 97, 110, 105, 111, 10, 100, 97, 116, 97, 10]
+CaptureKind::R8.size()	Some(8)
+CaptureKind::Text.size()	None
+encode_call(&Call { name: String::from("f"), number: 3, args: vec![Arg { name: String::from("x"), kind: CaptureKind::R8, dir: Dir::In, elem_len: 8, lower: vec![1], shape: vec![1], before: 0.1_f64.to_le_bytes().to_vec(), after: Vec::new(), }], })	[67, 65, 76, 76, 1, 0, 0, 0, 102, 3, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 120, 4, 0, 0, 0, 1, 0, 0, 0, 8, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 8, 0, 0, 0, 154, 153, 153, 153, 153, 153, 185, 63, 0, 0, 0, 0]
