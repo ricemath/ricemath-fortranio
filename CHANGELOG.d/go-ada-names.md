@@ -1,0 +1,2 @@
+- The Go module is `ricemath.com/fortranio`; the package comment in go/doc.go says what the library does.
+- The Ada crate file names the authors `Kevin J. Rice` and the maintainer with the project address.
