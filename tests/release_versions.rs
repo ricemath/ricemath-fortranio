@@ -74,7 +74,13 @@ fn all_package_files_have_the_same_version() {
 
 #[test]
 fn changelog_has_a_section_for_the_version_with_no_date() {
-    let log = root("CHANGELOG.md");
+    let shown = std::process::Command::new("python3")
+        .args(["-I", "tools/parts.py", "--show", "CHANGELOG.md"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("python3 runs tools/parts.py");
+    assert!(shown.status.success(), "tools/parts.py --show CHANGELOG.md");
+    let log = String::from_utf8_lossy(&shown.stdout).into_owned();
     assert!(
         log.lines().any(|l| l == "## 0.1.0"),
         "section 0.1.0 with no date"

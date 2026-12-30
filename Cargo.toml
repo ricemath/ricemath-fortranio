@@ -18,7 +18,7 @@ include = [
     "!/tests/lint_standard.rs", "!/tests/pages.rs", "!/tests/user_pages.rs",
     "!/tests/workflows.rs", "!/tests/datcom.rs", "!/tests/gfortran_unformatted.rs",
     "!/tests/ada_io_modules.rs", "!/tests/replace_old_fortran.rs",
-    "!/tests/bibliography/**", "!/tests/oracle/**",
+    "!/tests/bibliography/**", "!/tests/oracle/**", "!/tests/release_versions.rs",
 ]
 publish = false
 

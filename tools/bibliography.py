@@ -316,23 +316,6 @@ class Register:
             out.append(f"- `{name}`: {gaps[name]}")
         return "\n".join(out) + "\n"
 
-    def readme(self):
-        path = self.root / "README.md"
-        if not path.is_file():
-            return None
-        total, done = self.counts()
-        line = (f"Sources: {done} of {total} public functions show a complete source and method; the others are "
-                "listed as gaps. See [the bibliography](docs/pages/bibliography.md).")
-        block = [BEGIN, line, END]
-        lines = path.read_text().split("\n")
-        if BEGIN in lines and END in lines:
-            a, b = lines.index(BEGIN), lines.index(END)
-            lines[a:b + 1] = block
-        else:
-            at = next((i for i, l in enumerate(lines) if l.startswith("Licensed under")), len(lines))
-            lines[at:at] = block + [""]
-        return "\n".join(lines)
-
     def source_part(self, name):
         entry = self.entry_of(name)[1]
         gaps = self.gap_list()
@@ -368,13 +351,15 @@ class Register:
                 lines.insert(last + 1, "Sources: " + "; ".join(parts) + f". {SRC_TAG}")
         return "\n".join(lines).rstrip("\n") + "\n" + tail if tail else "\n".join(lines)
 
+    def made(self):
+        """The two files that are in .gitignore: `--write` and `--check` write them; no check compares them."""
+        return {"docs/bibliography/works.bib": self.bib(), "docs/pages/bibliography.md": self.page()}
+
     def generated(self):
-        out = {"docs/bibliography/works.bib": self.bib(), "docs/pages/bibliography.md": self.page()}
-        for rel, text in self.rust_files().items():
-            out[rel] = text
-        for rel, text in (("README.md", self.readme()), ("docs/pages/functions.md", self.functions_page())):
-            if text is not None:
-                out[rel] = text
+        out = dict(self.rust_files())
+        text = self.functions_page()
+        if text is not None:
+            out["docs/pages/functions.md"] = text
         return out
 
 
@@ -427,13 +412,17 @@ def do_write(reg):
     reg.check_entries()
     if reg.errors:
         return report(reg)
-    for rel, text in reg.generated().items():
+    put_files(reg, {**reg.made(), **reg.generated()})
+    print("bibliography: written")
+    return 0
+
+
+def put_files(reg, files):
+    for rel, text in files.items():
         path = reg.root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         if not path.is_file() or path.read_text() != text:
             path.write_text(text)
-    print("bibliography: written")
-    return 0
 
 
 def do_check(reg):
@@ -443,6 +432,7 @@ def do_check(reg):
     reg.check_spec()
     if not reg.errors:
         reg.check_written()
+        put_files(reg, reg.made())
     if reg.errors:
         return report(reg)
     total, done = reg.counts()
