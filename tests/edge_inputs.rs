@@ -202,6 +202,10 @@ fn read_one(text: &str) -> Result<Vec<Value>, Error> {
 fn reals_in_text_and_in_values() {
     sweeps_nan! {
         // name(argument = good value, ...) => call;
+        // NaN is permitted: the documentation of digits_fixed and digits_exp says NaN and infinity give an empty result.
+        digits_fixed(a = 1.5) => ok(digits_fixed(a, 5));
+        digits_exp(a = 1.5) => ok(digits_exp(a, 5));
+        // NaN is permitted: Fortran reads the text NaN and writes it in an output field.
         parse_real_free(a = 1.5) => parse_real_free(&format!("{a:?}"));
         parse_real_free_f32(a = 1.5) => parse_real_free_f32(&format!("{a:?}"));
         parse_real_field(a = 1.5) => parse_real_field(&format!("{a:?}"), 40, 2, 0, Blanks::Null);
@@ -214,10 +218,8 @@ fn reals_in_text_and_in_values() {
         read_formatted(a = 1.5) => read_fmt("(F20.5)", &[&format!("{a:?}")], &[Kind::Real8]);
         read_list(a = 1.5) => read_one(&format!("{a:?}"));
         write_list(a = 1.5, b = 2.5) => ok(write_list(&[ValueRef::Real8(a), ValueRef::Complex8(b, a), ValueRef::Real4(b as f32)], 40));
-        digits_fixed(a = 1.5) => ok(digits_fixed(a, 5));
-        digits_exp(a = 1.5) => ok(digits_exp(a, 5));
         compare_text(a = 1.5, b = 2.5) => ok(compare_text(&format!("x {a:?}\n"), &format!("x {b:?}\n"), &Options::default()).to_json());
-        compare_arrays(a = 1.5, b = 2.5, c = 1.0e-9, d = 1.0e-6) => compare_arrays(&[a, 1.0], &[b, 1.0], &[2], &Options { abs_tol: c, rel_tol: d, ..Options::default() }).map(|r| r.to_text());
+        compare_arrays(a = 1.5, b = 2.5) => compare_arrays(&[a, 1.0], &[b, 1.0], &[2], &Options::default()).map(|r| r.to_text());
         compare_arrays_f32(a = 1.5, b = 2.5) => compare_arrays_f32(&[a as f32, 1.0], &[b as f32, 1.0], &[2], &Options::default()).map(|r| r.to_json());
         put_get(a = 1.5, b = 2.5) => {
             let mut enc = RecordEncoder::new(Endian::Little);
@@ -227,6 +229,15 @@ fn reals_in_text_and_in_values() {
             r.get::<f64>().and_then(|x| r.get_array::<f64>(2).map(|v| (x, v))).and_then(|x| r.complex::<f64>().map(|c| (x, c)))
         };
         to_value(a = 1.5, b = 2.5) => ok((ValueRef::Real8(a).to_value(), Value::Complex8(a, b).as_ref().to_value()));
+    }
+}
+
+/// Functions whose documentation does not permit NaN: it is an error or an empty result, never a NaN result.
+#[test]
+fn reals_that_must_not_give_nan() {
+    sweeps! {
+        // name(argument = good value, ...) => call;
+        compare_arrays(c = 1.0e-9, d = 1.0e-6) => compare_arrays(&[1.5, 1.0], &[2.5, 1.0], &[2], &Options { abs_tol: c, rel_tol: d, ..Options::default() }).map(|r| r.to_text());
     }
 }
 
