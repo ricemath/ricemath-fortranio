@@ -170,12 +170,14 @@ def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
 
 def exports(root: Path, library: str) -> list[str]:
     """Compare the names in the header with the names in the compiled library."""
-    done = subprocess.run(
-        ["/usr/bin/env", "nm", "--dynamic", "--defined-only", "--format=posix", Path(library).as_posix()],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
+    with Path(library).open("rb") as stream:  # the file comes by standard input
+        done = subprocess.run(
+            ["/usr/bin/env", "nm", "-D", "--defined-only", "--format=posix", "/dev/stdin"],
+            stdin=stream,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
     there = {x.split()[0] for x in done.stdout.splitlines() if x.startswith("rm_")}
     want = c_names(root)
     out = [f"{n} is in the header and not in the library" for n in sorted(want - there)]
