@@ -96,7 +96,10 @@ fn callers_and_release_use_the_names_of_this_repository() {
     ] {
         assert!(wh.contains(n), "{n}");
     }
-    assert!(wh.contains("\n  publish:\n"), "wheels.yml has the publish job");
+    assert!(
+        wh.contains("\n  publish:\n"),
+        "wheels.yml has the publish job"
+    );
 
     let cr = read("c-release.yml");
     for n in [
@@ -113,13 +116,11 @@ fn callers_and_release_use_the_names_of_this_repository() {
     assert!(
         cr.contains("if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v')")
     );
-    assert!(
-        std::path::Path::new(&format!(
-            "{}/capi/include/ricemath_fortranio.h",
-            env!("CARGO_MANIFEST_DIR")
-        ))
-        .exists()
-    );
+    assert!(std::path::Path::new(&format!(
+        "{}/capi/include/ricemath_fortranio.h",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .exists());
 }
 
 /// The text of one top-level job of a workflow: from its `  name:` line to the next job.
@@ -149,7 +150,10 @@ fn job_text(wh: &str, job: &str) -> String {
 #[test]
 fn wheels_publish_job_is_the_only_pypi_upload() {
     let wh = read("wheels.yml");
-    assert!(wh.contains("tags: [\"py-v*\"]"), "only a py-v tag starts the workflow");
+    assert!(
+        wh.contains("tags: [\"py-v*\"]"),
+        "only a py-v tag starts the workflow"
+    );
     assert!(!wh.contains("\"v*\""), "no v* tag starts it");
     assert!(!wh.contains("it publishes nothing"));
 
@@ -158,16 +162,28 @@ fn wheels_publish_job_is_the_only_pypi_upload() {
     assert!(publish.contains("if: startsWith(github.ref, 'refs/tags/py-v')"));
     assert!(publish.contains("environment: pypi"));
     assert!(publish.contains("id-token: write"));
-    assert!(publish.contains("pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e"));
+    assert!(
+        publish.contains("pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e")
+    );
     assert!(publish.contains("pattern: wheels-*"));
 
     let wheels_job = job_text(&wh, "wheels");
-    assert!(!wheels_job.contains("id-token"), "the wheels job has no id-token");
-    assert_eq!(wh.matches("id-token: write").count(), 1, "only publish has id-token");
+    assert!(
+        !wheels_job.contains("id-token"),
+        "the wheels job has no id-token"
+    );
+    assert_eq!(
+        wh.matches("id-token: write").count(),
+        1,
+        "only publish has id-token"
+    );
 
     for name in OWN {
         if name != "wheels.yml" {
-            assert!(!read(name).contains("pypa/gh-action-pypi-publish"), "{name}");
+            assert!(
+                !read(name).contains("pypa/gh-action-pypi-publish"),
+                "{name}"
+            );
         }
     }
 }
