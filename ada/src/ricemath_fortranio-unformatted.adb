@@ -580,6 +580,7 @@ package body Ricemath_Fortranio.Unformatted is
       Start  : Natural := Text'First;
 
       --  One item of the layout between Text (First) and Text (Last).
+      pragma Annotate (GNATcheck, Exempt_On, "Metrics_Cyclomatic_Complexity", "a table-driven decoder with many branches; a split would hide the format rules");
       procedure Item (First, Last : Integer) is
          Low  : Integer := First;
          High : Integer := Last;
@@ -667,6 +668,7 @@ package body Ricemath_Fortranio.Unformatted is
          end if;
          Result.Append (Field_Spec'(Repeat => Natural (Repeat), Field => Field, Size => Natural (Size)));
       end Item;
+      pragma Annotate (GNATcheck, Exempt_Off, "Metrics_Cyclomatic_Complexity");
    begin
       for I in Text'Range loop
          if Text (I) = ',' then
