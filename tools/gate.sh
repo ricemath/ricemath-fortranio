@@ -1,7 +1,19 @@
 #!/bin/sh
 # All checks are offline. Run from any directory.
 set -eu
+step() { printf '\n== %s\n' "$1"; }
 cd "$(dirname "$0")/.."
+# A review names the base commit of the change: the steps of the languages that the change does not
+# touch are left out first. When a step of this shorter gate fails, the whole gate decides.
+if [ "$#" -eq 0 ] && [ -n "${SKYBUILD_REVIEW_BASE:-}" ]; then
+  mkdir -p target
+  if python3 -I tools/gate_scope.py target/gate-scoped.sh; then
+    SCOPED=$(cat target/gate-scoped.sh)
+    if env -u SKYBUILD_REVIEW_BASE sh -c "$SCOPED" "$PWD/tools/gate.sh"; then exit 0; fi
+    printf '\n== A step of the shorter gate failed: the whole gate runs now\n'
+  fi
+  unset SKYBUILD_REVIEW_BASE
+fi
 export CARGO_NET_OFFLINE=true
 export RUSTUP_AUTO_INSTALL=0
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$HOME/.local/rlang/bin:$PATH"
@@ -13,9 +25,9 @@ command -v mkoctfile >/dev/null 2>&1 || { echo "ERROR: required tool mkoctfile i
 python3 -I tools/parts.py --write
 python3 -I tools/parts.py --check
 python3 -I tools/bibliography.py --write
-echo "== compiled files are not tracked"
+step "Made files: compiled files are not tracked"
 sh tools/check_no_compiled.sh
-echo "== crates.io package: file list and size"
+step "crates.io package: file list and size"
 python3 -I - <<'EOF'
 """crates.io package: only the crate files, the required files, and a small archive."""
 import os
@@ -58,7 +70,7 @@ if size > LIMIT:
     sys.exit(f"crates.io package: archive is {size} bytes, more than {LIMIT}")
 print(f"crates.io package: {len(paths)} files, {size} bytes")
 EOF
-echo "== crates.io package: tests run from the unpacked package, with no python3, node or git"
+step "crates.io package: tests run from the unpacked package, with no python3, node or git"
 python3 -I - <<'EOF'
 """Pack the crate, unpack it outside the repository, and run `cargo test --offline` there."""
 import glob
@@ -115,38 +127,38 @@ try:
 finally:
     shutil.rmtree(work, ignore_errors=True)
 EOF
-echo "== bibliography register"
+step "bibliography register"
 python3 -I tools/bibliography.py --check
 python3 -I tools/gen_go_tables.py --check
-echo "== release files"
+step "release files"
 python3 -I tools/check_release.py
-echo "== third-party licence texts in NOTICE"
+step "third-party licence texts in NOTICE"
 python3 -I tools/third_party_notices.py --check
-echo "== oracle"
+step "oracle"
 sh tools/check_oracle.sh
-echo "== lint standard v1"
+step "lint standard v1"
 command -v ruff >/dev/null 2>&1 || { echo "ERROR: required tool ruff is not installed"; exit 1; }
 python3 -I tools/lint/check_lints.py
 ruff check --no-cache --config tools/lint/ruff-baseline.toml tools tests
 nice -n 10 cargo fmt --all --check
 for features in "" "std" "std,datcom"; do
-    echo "== features: ${features:-none}"
+step "cargo clippy and test: features ${features:-none}"
     nice -n 10 cargo clippy --offline --locked -j 2 --all-targets --features "$features" -- -D warnings
     nice -n 10 cargo test --offline --locked -j 2 --features "$features"
 done
-echo "== no_std build for a target without the standard library"
+step "no_std build for a target without the standard library"
 if ! rustup target list --installed 2>/dev/null | grep -qx thumbv7em-none-eabihf; then
     echo "ERROR: required rust target thumbv7em-none-eabihf is not installed"; exit 1
 fi
 nice -n 10 cargo build --offline --locked -j 2 --lib --no-default-features --target thumbv7em-none-eabihf
-echo "== validation report"
+step "validation report"
 python3 -I tools/validation_report.py --check
-echo "== example: capture and replay"
+step "example: capture and replay"
 sh tools/check_example.sh
-echo "== command line tool"
+step "cargo clippy and test: command line tool"
 nice -n 10 cargo clippy --offline --locked -j 2 -p fortranio-compare --all-targets -- -D warnings
 nice -n 10 cargo test --offline --locked -j 2 -p fortranio-compare
-echo "== C library"
+step "C library"
 python3 -I tools/gen_capi.py --check
 nice -n 10 cargo clippy --offline --locked -j 2 -p ricemath-fortranio-capi --all-targets -- -D warnings
 nice -n 10 cargo test --offline --locked -j 2 -p ricemath-fortranio-capi
@@ -171,12 +183,12 @@ cc -std=c99 -Wall -Wextra -Werror -Icapi/include "$capi_work/example.c" "$target
     -lpthread -ldl -lm -o "$capi_work/example"
 "$capi_work/example" > "$capi_work/example.got"
 cmp "$capi_work/example.got" "$capi_work/example.want" || { echo "docs/c-api.md: example output differs"; exit 1; }
-echo "== MATLAB and Octave package"
+step "MATLAB: Octave package"
 python3 -I tools/gen_matlab.py --check
 CFLAGS="-fno-lto" LDFLAGS="-fno-lto" mkoctfile --mex -Wall -Icapi/include matlab/src/ricemath_fortranio_mex.c "$target_dir/debug/libricemath_fortranio_capi.a" \
     -lpthread -ldl -lm -o "$capi_work/ricemath_fortranio_mex.mex"
 octave --no-gui --norc --eval "addpath('matlab/tests'); run_tests('$capi_work', pwd)"
-echo "== Excel add-in"
+step "XLL: Excel add-in (Rust cdylib)"
 nice -n 10 cargo fmt --all --check
 nice -n 10 cargo clippy --offline --locked -j 2 -p ricemath-fortranio-xll --all-targets -- -D warnings
 nice -n 10 cargo test --offline --locked -j 2 -p ricemath-fortranio-xll
@@ -185,7 +197,7 @@ if ! rustup target list --installed 2>/dev/null | grep -qx x86_64-pc-windows-gnu
 fi
 command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1 || { echo "ERROR: required tool x86_64-w64-mingw32-gcc is not installed"; exit 1; }
 nice -n 10 cargo build --offline --locked -j 2 -p ricemath-fortranio-xll --target x86_64-pc-windows-gnu
-echo "== npm package (WebAssembly)"
+step "WebAssembly: npm package"
 nice -n 10 cargo clippy --offline --locked -j 2 -p ricemath-fortranio-wasm --all-targets -- -D warnings
 nice -n 10 cargo test --offline --locked -j 2 -p ricemath-fortranio-wasm
 nice -n 10 cargo build --offline --locked -j 2 -p ricemath-fortranio-wasm --target wasm32-unknown-unknown --release
@@ -195,7 +207,7 @@ tsc -p wasm/js/tsconfig.json
 for licence in LICENSE-MIT LICENSE-APACHE NOTICE; do cmp "$licence" "wasm/js/$licence"; done
 node wasm/js/test/replay.mjs
 node wasm/js/test/readme.mjs
-echo "== Excel add-in (Office.js)"
+step "Excel: add-in (Office.js)"
 (
 excel_link_created=0
 js_tools="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}/node_modules"
@@ -221,7 +233,7 @@ node excel/test/coverage.mjs
 node excel/test/replay.mjs
 node excel/test/readme.mjs
 )
-echo "== Python package"
+step "Python: package"
 PYTHONPATH=python RICEMATH_FORTRANIO_LIB="$target_dir/debug/libricemath_fortranio_capi.so" \
     python3 -m unittest discover -s python/tests -v
 if command -v ruff >/dev/null 2>&1; then
@@ -230,7 +242,7 @@ fi
 if command -v mypy >/dev/null 2>&1; then
     mypy --config-file python/pyproject.toml python/pyrmathfortranio
 fi
-echo "== Python wheel carries the licence files"
+step "Python: wheel carries the licence files"
 cp LICENSE-MIT LICENSE-APACHE NOTICE python/
 wheel_work=$(mktemp -d)
 python3 -m pip wheel --no-deps --no-build-isolation -q -w "$wheel_work" python/
@@ -253,11 +265,11 @@ with zipfile.ZipFile(wheels[0]) as archive:
 print("wheel: LICENSE-MIT, LICENSE-APACHE and NOTICE equal the root files")
 EOF3
 rm -rf "$wheel_work" python/build python/*.egg-info python/LICENSE-MIT python/LICENSE-APACHE python/NOTICE
-echo "== Fortran package (fpm over the C library)"
+step "Fortran: package (fpm over the C library)"
 command -v fpm >/dev/null 2>&1 || { echo "ERROR: required tool fpm is not installed"; exit 1; }
 (cd fortran && nice -n 10 fpm test --flag "-Wall -Wextra -std=f2008" \
     --link-flag "-Wl,--whole-archive $target_dir/debug/libricemath_fortranio_capi.a -Wl,--no-whole-archive -lpthread -ldl -lm")
-echo "== Perl package (FFI::Platypus over the C library)"
+step "Perl: package (FFI::Platypus over the C library)"
 for tool in perl perlcritic podchecker prove; do
     command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool $tool is not installed"; exit 1; }
 done
@@ -268,10 +280,10 @@ for file in perl/lib/Math/RiceMath/FortranIo.pm perl/lib/Math/RiceMath/FortranIo
 done
 perlcritic --profile perl/.perlcriticrc perl/lib
 RICEMATH_FORTRANIO_LIB="$target_dir/debug/libricemath_fortranio_capi.so" prove -Iperl/lib perl/t
-echo "== COBOL package (GnuCOBOL over the C library)"
+step "COBOL: package (GnuCOBOL over the C library)"
 command -v cobc >/dev/null 2>&1 || { echo "ERROR: required tool cobc is not installed"; exit 1; }
 sh cobol/tests/run.sh . "$target_dir/debug/libricemath_fortranio_capi.a"
-echo "== Java package (Foreign Function and Memory API over the C library)"
+step "Java: package (Foreign Function and Memory API over the C library)"
 for tool in javac java javadoc; do
     command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool $tool is not installed"; exit 1; }
 done
@@ -304,7 +316,7 @@ javac --release 22 -Xlint:all -Werror -cp "$java_work/main" -d "$java_work/readm
 java --enable-native-access=ALL-UNNAMED -Dricemath.fortranio.lib="$java_lib" \
     -cp "$java_work/main:$java_work/readme" Example > "$java_work/readme/example.got"
 cmp "$java_work/readme/example.got" "$java_work/readme/example.want" || { echo "java/README.md: example output differs"; exit 1; }
-echo "== C# package (RiceMath.FortranIo over the C library)"
+step "C#: package (RiceMath.FortranIo over the C library)"
 command -v dotnet >/dev/null 2>&1 || { echo "ERROR: required tool dotnet is not installed"; exit 1; }
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_CLI_HOME="${TMPDIR:-/tmp}/dotnet-home-$$"
 for project in csharp/src csharp/tests; do
@@ -316,7 +328,7 @@ for project in csharp/src csharp/tests; do
 done
 RICEMATH_FORTRANIO_LIB="$target_dir/debug/libricemath_fortranio_capi.so" \
     dotnet "$target_dir/csharp/bin/RiceMath.FortranIo.Tests/Debug/net10.0/RiceMath.FortranIo.Tests.dll"
-echo "== R package (.Call wrappers over the C library)"
+step "R: package (.Call wrappers over the C library)"
 for tool in Rscript R; do
     command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool $tool is not installed"; exit 1; }
 done
@@ -331,7 +343,7 @@ R_LIBS="$r_work/lib" RICEMATH_FORTRANIO_DATA="$PWD/tests/data" \
     Rscript -e 'library(testthat); test_dir("r/tests/testthat", package = "rmricefortranio", stop_on_failure = TRUE)'
 Rscript -e 'tools::checkRd("r/man/fortranio.Rd")'
 RUSTDOCFLAGS="-D warnings" nice -n 10 cargo doc --offline --locked -j 2 --no-deps --all-features
-echo "== Ada port"
+step "Ada: port"
 command -v gprbuild >/dev/null 2>&1 || { echo "ERROR: required tool gprbuild is not installed"; exit 1; }
 python3 -I tools/gen_ada_tables.py --check
 (
@@ -364,20 +376,20 @@ mkdir "$ada_work/obj"
 gnatmake -q -gnatwa -gnatwe -gnat2022 -D "$ada_work/obj" -Iada/src "$ada_work/example.adb" -o "$ada_work/example"
 "$ada_work/example" > "$ada_work/example.got"
 cmp "$ada_work/example.got" "$ada_work/example.want" || { echo "ada/README.md: example output differs"; exit 1; }
-echo "== Go port"
+step "Go: port"
 sh tools/gate_go.sh
 sh tools/test_gate_go.sh
-echo "== user pages"
+step "Made files: user pages"
 python3 -I tools/gen_pages.py --check
 python3 -I tools/check_pages.py --self-test
 python3 -I tools/check_pages.py
-echo "== Kotlin package tests"
+step "Kotlin: package tests"
 if [ -f kotlin/gate.sh ]; then bash kotlin/gate.sh; else echo "Kotlin: no kotlin/gate.sh, the package is in preparation"; fi
-echo "== PHP package tests"
+step "PHP: package tests"
 if [ -f php/gate.sh ]; then bash php/gate.sh; else echo "PHP: no php/gate.sh, the package is in preparation"; fi
-echo "== Swift package tests"
+step "Swift: package tests"
 if [ -f swift/gate.sh ]; then bash swift/gate.sh; else echo "Swift: no swift/gate.sh, the package is in preparation"; fi
-echo "== Visual Basic package tests"
+step "Visual Basic: package tests"
 if [ -f vb/gate.sh ]; then bash vb/gate.sh; else echo "Visual Basic: no vb/gate.sh, the package is in preparation"; fi
 # A step of a task is a file of its own: tools/gate.d/NN-WRITER.sh, in the order of the numbers. It runs in a shell of its own.
 for part in tools/gate.d/[0-9][0-9]-*.sh; do
