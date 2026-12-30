@@ -121,3 +121,53 @@ fn callers_and_release_use_the_names_of_this_repository() {
         .exists()
     );
 }
+
+/// The text of one top-level job of a workflow: from its `  name:` line to the next job.
+fn job_text(wh: &str, job: &str) -> String {
+    let mut out = String::new();
+    let mut inside = false;
+    for line in wh.lines() {
+        if line == format!("  {job}:") {
+            inside = true;
+            continue;
+        }
+        if inside && line.starts_with("  ") && !line.starts_with("   ") && !line.trim().is_empty() {
+            break;
+        }
+        if inside && !line.is_empty() && !line.starts_with(' ') {
+            break;
+        }
+        if inside {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    assert!(!out.is_empty(), "job {job}");
+    out
+}
+
+#[test]
+fn wheels_publish_job_is_the_only_pypi_upload() {
+    let wh = read("wheels.yml");
+    assert!(wh.contains("tags: [\"py-v*\"]"), "only a py-v tag starts the workflow");
+    assert!(!wh.contains("\"v*\""), "no v* tag starts it");
+    assert!(!wh.contains("it publishes nothing"));
+
+    let publish = job_text(&wh, "publish");
+    assert!(publish.contains("needs: wheels"));
+    assert!(publish.contains("if: startsWith(github.ref, 'refs/tags/py-v')"));
+    assert!(publish.contains("environment: pypi"));
+    assert!(publish.contains("id-token: write"));
+    assert!(publish.contains("pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e"));
+    assert!(publish.contains("pattern: wheels-*"));
+
+    let wheels_job = job_text(&wh, "wheels");
+    assert!(!wheels_job.contains("id-token"), "the wheels job has no id-token");
+    assert_eq!(wh.matches("id-token: write").count(), 1, "only publish has id-token");
+
+    for name in OWN {
+        if name != "wheels.yml" {
+            assert!(!read(name).contains("pypa/gh-action-pypi-publish"), "{name}");
+        }
+    }
+}
