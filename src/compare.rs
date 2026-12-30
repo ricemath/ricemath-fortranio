@@ -1235,6 +1235,13 @@ fn compare_arrays_with(
     opts: &Options,
     ulps: &dyn Fn(usize) -> Option<u64>,
 ) -> Result<Report, Error> {
+    if opts.abs_tol.is_nan() || opts.rel_tol.is_nan() {
+        return Err(Error::new(
+            ErrorKind::BadNumber,
+            0,
+            "a tolerance is NaN",
+        ));
+    }
     check_shape(a.len(), b.len(), shape)?;
     let mut rep = Report::default();
     for k in 0..a.len() {
