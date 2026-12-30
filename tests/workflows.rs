@@ -96,7 +96,7 @@ fn callers_and_release_use_the_names_of_this_repository() {
     ] {
         assert!(wh.contains(n), "{n}");
     }
-    assert!(!wh.contains("publish"), "wheels.yml has no publish job");
+    assert!(wh.contains("\n  publish:\n"), "wheels.yml has the publish job");
 
     let cr = read("c-release.yml");
     for n in [
