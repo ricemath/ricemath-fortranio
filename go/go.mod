@@ -1,3 +1,3 @@
-module github.com/ricemath/ricemath-fortranio/go
+module ricemath.com/fortranio
 
 go 1.24

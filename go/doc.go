@@ -1,12 +1,14 @@
-// Package fortranio reads and writes the text of Fortran programs. It is a
-// pure Go port of the Rust crate, with the standard library only.
+// Package fortranio reads and writes the text of Fortran programs in Go.
 //
-// Ported modules: errors (the Error type), value (Value, Kind, Trim), numbers
-// (free and field reading, exact decimal digits), fixed (card image columns),
-// FORMAT (ParseFormat, WriteFormatted, WriteFormattedTo, ReadFormatted,
-// ReadFormattedWith, ReadFormattedFrom) and list-directed (ReadList,
-// ReadListWith, ReadListFrom, WriteList, WriteListTo).
+// It calculates no numbers. It turns Fortran text into Go values and Go values
+// into Fortran text: free-form and field-width numbers, list-directed records,
+// FORMAT records, card images, and the text forms of compare and replay.
+// Only the standard library is used.
 //
-// Not ported yet, in this order: namelist (not yet in the Rust crate),
-// unformatted, compare and replay. A later task finishes them.
+// A short example reads one free-form real number:
+//
+//	x, err := fortranio.ParseRealFree("1.5E3") // x is 1500
+//
+// Each function, with its arguments and an example, is listed in the README:
+// https://github.com/ricemath/ricemath-fortranio/blob/main/go/README.md
 package fortranio
