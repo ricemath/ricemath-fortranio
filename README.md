@@ -56,7 +56,7 @@ The function reads the number as a Fortran program reads it. A bad number gives 
 
 To replace an old Fortran routine one step at a time, read [docs/replace-old-fortran.md](docs/replace-old-fortran.md).
 
-The [bibliography](https://github.com/ricemath/ricemath-fortranio/blob/main/docs/pages/bibliography.md) names the source of each function.
+The [bibliography](https://github.com/ricemath/ricemath-fortranio/blob/main/docs/bibliography/README.md) names the source of each function.
 
 Licensed under MIT OR Apache-2.0, at your option; see LICENSE-MIT and LICENSE-APACHE.
 Copyright (c) 2026 Kevin J. Rice.
