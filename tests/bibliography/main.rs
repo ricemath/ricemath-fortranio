@@ -182,16 +182,14 @@ refs = [{{ work = \"w1\", locator = \"missing\", read = \"direct\", role = \"for
 }
 
 #[test]
-fn a_written_file_that_differs_fails() {
+fn a_made_file_is_written_and_not_compared() {
     let root = sample("stale", &format!("{ALPHA}\n{BETA}"), "", "");
     assert!(check(&root).0);
-    fs::write(root.join("docs/pages/bibliography.md"), "old\n").unwrap();
+    let page = root.join("docs/pages/bibliography.md");
+    fs::write(&page, "old\n").unwrap();
     let (ok, text) = tool(&root, "--check");
-    assert!(!ok);
-    assert!(
-        text.contains("docs/pages/bibliography.md: differs from what --write gives"),
-        "{text}"
-    );
+    assert!(ok, "{text}");
+    assert_ne!(fs::read_to_string(page).unwrap(), "old\n");
 }
 
 #[test]
