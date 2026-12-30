@@ -462,3 +462,12 @@ fn small_random_test_with_a_fixed_seed() {
         }
     }
 }
+
+/// The register keeps the SHA-256 of namelist.pdf; the PDF itself is not in git.
+#[test]
+fn namelist_pdf_hash_is_registered() {
+    const SHA: &str = "66a8c356eabe238d3ec8a626044df3072302b0facc037804178eb549622a9ad6";
+    let register = std::fs::read_to_string("PROVENANCE.d/last-points.md").expect("register part");
+    assert!(register.contains(SHA));
+    assert!(register.contains("https://www.pdas.com/packages/datcom.zip"));
+}

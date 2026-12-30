@@ -38,3 +38,5 @@ swift/.build/
 /tools/lint/baseline.txt
 /docs/bibliography/works.bib
 /docs/pages/bibliography.md
+# A fetched PDF is kept out of git; PROVENANCE.md has its SHA-256.
+/docs/sources/datcom/namelist.pdf
