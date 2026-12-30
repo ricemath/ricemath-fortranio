@@ -562,9 +562,7 @@ package body Ricemath_Fortranio.Namelist is
                   while S.I < S.Len and then S.T (S.I + 1) /= ASCII.LF loop
                      S.I := S.I + 1;
                   end loop;
-                  pragma Annotate (GNATcheck, Exempt_On, "Goto_Statements", "a goto to the loop end replaces a deeply nested else branch");
                   goto Continue;
-                  pragma Annotate (GNATcheck, Exempt_Off, "Goto_Statements");
                end if;
             end;
          end if;
@@ -662,7 +660,6 @@ package body Ricemath_Fortranio.Namelist is
    package Position_Vectors renames Natural_Vectors;
 
    --  The flat positions (column-major) that an assignment writes, in order. Raises Bad_Target with the reason.
-   pragma Annotate (GNATcheck, Exempt_On, "Metrics_Cyclomatic_Complexity", "a table-driven decoder with many branches; a split would hide the format rules");
    function Targets
      (Subs : Sub_Vectors.Vector; Dims : Shape; Lower : Lower_Bounds) return Position_Vectors.Vector
    is
@@ -783,7 +780,6 @@ package body Ricemath_Fortranio.Namelist is
       when Constraint_Error =>
          raise Bad_Target with "subscript out of range";
    end Targets;
-   pragma Annotate (GNATcheck, Exempt_Off, "Metrics_Cyclomatic_Complexity");
 
    generic
       type Element is private;
@@ -1193,7 +1189,6 @@ package body Ricemath_Fortranio.Namelist is
    procedure Touch (T : Unbounded_String) is null;
    procedure Touch (C : Complex_Pair) is null;
 
-   pragma Annotate (GNATcheck, Exempt_On, "Metrics_Cyclomatic_Complexity", "a table-driven decoder with many branches; a split would hide the format rules");
    function Check (List : Namelist; Spec : Schema) return Finding_Vectors.Vector is
       Result : Finding_Vectors.Vector;
 
@@ -1318,6 +1313,5 @@ package body Ricemath_Fortranio.Namelist is
       end loop;
       return Result;
    end Check;
-   pragma Annotate (GNATcheck, Exempt_Off, "Metrics_Cyclomatic_Complexity");
 
 end Ricemath_Fortranio.Namelist;
