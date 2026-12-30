@@ -22,7 +22,7 @@ func TestUserPageSections(t *testing.T) {
 			t.Errorf("missing section %q", h)
 		}
 	}
-	if !strings.Contains(page, "github.com/ricemath/ricemath-fortranio/go") || !strings.Contains(page, "go 1.24") {
+	if !strings.Contains(page, "ricemath.com/fortranio") || !strings.Contains(page, "go 1.24") {
 		t.Error("install section lacks the module path or the Go version")
 	}
 	names, err := goFunctions(".")

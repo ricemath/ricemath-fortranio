@@ -12,10 +12,10 @@ images by columns. It prints numbers as exact decimal digits. It uses only the G
 ## Install
 
 ```text
-go get github.com/ricemath/ricemath-fortranio/go
+go get ricemath.com/fortranio
 ```
 
-Module path: `github.com/ricemath/ricemath-fortranio/go`. Package: `fortranio`. It needs `go 1.24`.
+Module path: `ricemath.com/fortranio`. Package: `fortranio`. It needs `go 1.24`.
 
 ## Example
 

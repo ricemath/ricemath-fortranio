@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-fortranio/go/internal/fixture"
+	"ricemath.com/fortranio/internal/fixture"
 )
 
 // Tolerance: none. The Rust crate and the other bindings (perl/t/replay.t,

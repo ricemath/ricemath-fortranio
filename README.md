@@ -27,7 +27,7 @@ After the release of 0.1.0, install the package of your language like this. Each
 | JavaScript and TypeScript | `npm install @ricemath/fortranio` | [wasm/js/README.md](wasm/js/README.md) |
 | Excel add-in | `npm install @ricemath/fortranio-excel` | [excel/README.md](excel/README.md) |
 | C | download the archive for your system from the release page, and read the C page | [docs/c-api.md](docs/c-api.md) |
-| Go | `go get github.com/ricemath/ricemath-fortranio/go` | [go/README.md](go/README.md) |
+| Go | `go get ricemath.com/fortranio` | [go/README.md](go/README.md) |
 
 The other languages (R, Perl, Java, Ada, Fortran, COBOL, MATLAB and Octave, C#, Excel XLL, Kotlin, PHP, Swift, Visual Basic) are not in a package registry in version 0.1.0. Their pages say how to use them from the downloaded files.
 
@@ -75,7 +75,7 @@ An Excel add-in (XLL, 64-bit Windows) is in `excel-xll/`. Its page `excel-xll/RE
 
 ## Go
 
-A Go package (`github.com/ricemath/ricemath-fortranio/go`, standard library only) is in `go/`. See `go/README.md` for each function and an example.
+A Go package (`ricemath.com/fortranio`, standard library only) is in `go/`. See `go/README.md` for each function and an example.
 
 ## npm
 

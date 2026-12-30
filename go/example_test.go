@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-fortranio/go"
+	"ricemath.com/fortranio"
 )
 
 // readmeExample is the program on the user page go/README.md.
