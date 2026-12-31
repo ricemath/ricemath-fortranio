@@ -1333,3 +1333,8 @@ pub fn compare_arrays_f32(
     let wb: Vec<f64> = b.iter().map(|&x| f64::from(x)).collect();
     compare_arrays_with(&wa, &wb, shape, opts, &|k| ulps32(a[k], b[k]))
 }
+
+#[rustfmt::skip]
+#[path = "generated/compare.rs"]
+mod forms;
+pub use forms::*;
