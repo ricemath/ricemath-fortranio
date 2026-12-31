@@ -1,10 +1,6 @@
 //! Writing with FORMAT: examples of the rules, errors, limits and a fuzz test with a fixed seed.
 //! The examples were also made with gfortran 15 (see tests/oracle/fmtwrite.f90 for the full comparison).
 #![expect(
-    clippy::std_instead_of_core,
-    reason = "test code: unwrap, indexing and casts stop a failing test at once"
-)]
-#![expect(
     clippy::pedantic,
     reason = "test and port code; pedantic style lints are not worth the noise here"
 )]
@@ -135,9 +131,9 @@ fn fuzz_never_panics() {
     let mut parsed = 0;
     for _ in 0..3000 {
         let n = 1 + next() % 14;
-        let f: String = std::iter::once('(')
+        let f: String = core::iter::once('(')
             .chain((0..n).map(|_| alphabet[next() % alphabet.len()]))
-            .chain(std::iter::once(')'))
+            .chain(core::iter::once(')'))
             .collect();
         if let Ok(fmt) = Format::parse(&f) {
             parsed += 1;
