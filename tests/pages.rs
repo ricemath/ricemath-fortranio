@@ -95,7 +95,11 @@ fn readme_example_is_example_1() {
 #[test]
 fn functions_page_explains_words_and_connects_each_group() {
     // Given the function page, when read, then its overview and call links guide each group.
-    for heading in ["In plain words", "Words to know", "How the parts fit together"] {
+    for heading in [
+        "In plain words",
+        "Words to know",
+        "How the parts fit together",
+    ] {
         assert!(FUNCTIONS.contains(&format!("## {heading}\n")), "{heading}");
     }
     for label in ["What you can do with it:", "Who uses it:", "Main topics:"] {
@@ -103,14 +107,30 @@ fn functions_page_explains_words_and_connects_each_group() {
     }
     for section in FUNCTIONS.split("\n### ").skip(1) {
         let body = section.split("\n## ").next().unwrap();
-        assert!(body.contains("**How it fits:**"), "{}", body.lines().next().unwrap());
+        assert!(
+            body.contains("**How it fits:**"),
+            "{}",
+            body.lines().next().unwrap()
+        );
         assert!(body.contains("](#"), "missing call link");
-        assert!(body.contains("https://en.wikipedia.org/wiki/"), "missing reading link");
+        assert!(
+            body.contains("https://en.wikipedia.org/wiki/"),
+            "missing reading link"
+        );
     }
-    assert!(FUNCTIONS.split("## Small helpers").nth(1).unwrap().contains("**How it fits:**"));
+    assert!(
+        FUNCTIONS
+            .split("## Small helpers")
+            .nth(1)
+            .unwrap()
+            .contains("**How it fits:**")
+    );
     for link in FUNCTIONS.split("](#").skip(1) {
         let anchor = link.split(')').next().unwrap();
-        assert!(FUNCTIONS.contains(&format!("<a id=\"{anchor}\"></a>")), "{anchor}");
+        assert!(
+            FUNCTIONS.contains(&format!("<a id=\"{anchor}\"></a>")),
+            "{anchor}"
+        );
     }
 }
 

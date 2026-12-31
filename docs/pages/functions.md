@@ -111,9 +111,9 @@ Reads `1.5`, `.5`, `5.`, `1E3`, `1D3`, `1.5Q2`, `1.5+3`, `inf`, `nan`. Errors: k
 byte. Limits: too large gives infinity; any length. `parse_real_free_f32` rounds to `f32`.
 Sources: `parse_real_free`: algorithm, docs/methods/number.md#parse_real_free. <!-- bibliography -->
 
-<a id="parse-real-field"></a>
-
 **How it fits:** Use this parser for a standalone [floating-point number](https://en.wikipedia.org/wiki/Floating-point_arithmetic). Use [`parse_real_field`](#parse-real-field) when a field has FORMAT rules, or [`read_list`](#read-list) for a sequence of values.
+
+<a id="parse-real-field"></a>
 
 ### `parse_real_field`
 ```rust
@@ -124,9 +124,9 @@ Rules of F, E, D, G input: no point means the last `d` digits are the fraction; 
 the scale factor applies only without an exponent. Errors: `BadNumber`.
 Sources: `parse_real_field`: algorithm, docs/methods/number.md#parse_real_field. <!-- bibliography -->
 
-<a id="parse-other-fields"></a>
-
 **How it fits:** Use this parser after [`fixed_columns`](#fixed-columns) when you already know the field settings. Use [`read_formatted`](#read-formatted) to apply a whole FORMAT; both support [scientific notation](https://en.wikipedia.org/wiki/Scientific_notation).
+
+<a id="parse-other-fields"></a>
 
 ### `parse_int_field`, `parse_radix_field`, `parse_logical_field`
 ```rust
@@ -167,9 +167,9 @@ assert_eq!(f.to_string(), "(I5,2(F8.3,1X),A)");
 Errors: `BadFormat` with position and the missing part; `Limit` for more than 8 nested groups or a number above 100000.
 Sources: `Format::parse` is a source gap: only a paid standard; closed by the owner's decision of 2026-12-25. <!-- bibliography -->
 
-<a id="write-formatted"></a>
-
 **How it fits:** This [parsing](https://en.wikipedia.org/wiki/Parsing) step produces the layout used by [`write_formatted`](#write-formatted) and [`read_formatted`](#read-formatted). Parse a layout before passing it to either function.
+
+<a id="write-formatted"></a>
 
 ### `write_formatted`, `write_formatted_to`
 ```rust
@@ -233,9 +233,9 @@ is the size of the biggest record. `FileRecords` (feature `std`) reads from `Rea
 checks each marker against the file length before it allocates.
 Sources: `Records::new`: definition, docs/methods/unformatted.md#records-accessors. <!-- bibliography -->
 
-<a id="detect-layout"></a>
-
 **How it fits:** Choose the record-marker layout first, using [`detect_layout`](#detect-layout) when needed. Pass each payload to [`RecordReader`](#record-codec), or pass bytes from `RecordEncoder` to `RecordWriter` for [serialization](https://en.wikipedia.org/wiki/Serialization).
+
+<a id="detect-layout"></a>
 
 ### `detect_layout`
 ```rust
@@ -247,9 +247,9 @@ Tries the 4 layouts on the first bytes; a layout fits when each marker fits in t
 agrees. Answers `One`, `Several` (for example a file of empty records) or `NoMatch`. Limit: only the bytes given are checked.
 Sources: `detect_layout`: algorithm, docs/methods/unformatted.md#detect_layout. <!-- bibliography -->
 
-<a id="direct-stream"></a>
-
 **How it fits:** Use this check before [`Records::new`](#records-new) when marker size and [endianness](https://en.wikipedia.org/wiki/Endianness) are unknown. Resolve a `Several` result before choosing a layout; use [`DirectFile` or `StreamCursor`](#direct-stream) for files without these markers.
+
+<a id="direct-stream"></a>
 
 ### `DirectFile`, `StreamCursor`
 ```rust
@@ -262,9 +262,9 @@ assert_eq!(words.offset(2).unwrap(), 16);
 Errors: `BadRecordNumber` (record 0), `Truncated`. A stream file has no markers: use `StreamCursor` (the same type as
 `RecordReader`, with `seek`).
 
-<a id="record-codec"></a>
-
 **How it fits:** Use `DirectFile` for fixed-length [random access](https://en.wikipedia.org/wiki/Random_access), or `StreamCursor` for a stream without markers. Use [`Records::new`](#records-new) instead for sequential records, and [`RecordReader`](#record-codec) to decode their payloads.
+
+<a id="record-codec"></a>
 
 ### `RecordReader`, `RecordEncoder`
 ```rust
@@ -280,9 +280,9 @@ Reads `i8 i16 i32 i64 f32 f64` (generic), `complex`, `logical` (1, 2, 4, 8 bytes
 `finish()` fails with `BytesLeft` when bytes remain. Errors: `EndOfRecord`, `BadValue`. The size of an array is checked before
 memory is used.
 
-<a id="parse-layout"></a>
-
 **How it fits:** Use these helpers to decode or encode values with explicit [endianness](https://en.wikipedia.org/wiki/Endianness). Read payloads from [`Records::new`](#records-new), or give encoded bytes to `RecordWriter`; [`parse_layout`](#parse-layout) supplies field descriptions for `read_fields`.
+
+<a id="parse-layout"></a>
 
 ### `parse_layout`
 ```rust
@@ -316,9 +316,9 @@ Kinds: `BadNumber`, `BadLogical`, `Overflow`, `EndOfInput`, `Mismatch`, `NoData`
 width 0), `Limit`. Limits: 5 million items per call; a field wider than 4096 must lie inside the record.
 Sources: `read_formatted` is a source gap: no entry yet; the part of the register for this module is not written. <!-- bibliography -->
 
-<a id="read-list"></a>
-
 **How it fits:** Call [`Format::parse`](#format-parse) first, then read records using that layout. Use [`read_list`](#read-list) for [Fortran](https://en.wikipedia.org/wiki/Fortran) list-directed input without a FORMAT, or [`write_formatted`](#write-formatted) for output.
+
+<a id="read-list"></a>
 
 ### `read_list`
 ```rust
@@ -333,9 +333,9 @@ lines), logicals. `read_list_with` and `ListOptions { decimal_comma: true }` rea
 `Overflow`, `BadLogical`, `EndOfInput` (values read before stay), `Mismatch`. Repeat counts up to 1000000000.
 Sources: `read_list` is a source gap: no entry yet; the part of the register for this module is not written. <!-- bibliography -->
 
-<a id="write-list"></a>
-
 **How it fits:** Use this reader for [Fortran](https://en.wikipedia.org/wiki/Fortran) values without an explicit layout. Use [`read_formatted`](#read-formatted) when field positions matter, or [`Namelist::parse`](#namelist-parse) when values have names.
+
+<a id="write-list"></a>
 
 ### `write_list`
 ```rust
@@ -349,9 +349,9 @@ gfortran, and a comparison with the output of another compiler needs the number-
 is the gfortran form (no new record); with 80 a new record starts before an item that does not fit. No errors.
 Sources: `write_list` is a source gap: no entry yet; the part of the register for this module is not written. <!-- bibliography -->
 
-<a id="fixed-columns"></a>
-
 **How it fits:** Use this writer for [Fortran](https://en.wikipedia.org/wiki/Fortran) list-directed text. Use [`write_formatted`](#write-formatted) for an explicit layout, and [`compare_text`](#compare-text) to compare numerical output across text forms.
+
+<a id="fixed-columns"></a>
 
 ### `fixed_columns`
 ```rust
@@ -381,9 +381,9 @@ report has a note. Rules: see spec/compare.md. Command line: `fortranio-compare 
 (result 0 equal, 1 different, 2 error).
 Sources: `compare_text`: definition, docs/methods/compare.md#compare_text. <!-- bibliography -->
 
-<a id="compare-arrays"></a>
-
 **How it fits:** Load optional rules with [`Rules::parse`](#rules-parse) before comparing text for [regression testing](https://en.wikipedia.org/wiki/Regression_testing). Use [`compare_arrays`](#compare-arrays) when the values are already decoded.
+
+<a id="compare-arrays"></a>
 
 ### `compare_arrays`, `compare_arrays_f32`
 ```rust
@@ -395,9 +395,9 @@ The same report for arrays; subscripts from 1, column-major; differences also in
 (length and shape do not agree), `Limit` (shape too large).
 Sources: `compare_arrays`: definition, docs/methods/compare.md#compare_arrays; `compare_arrays_f32`: same-as. <!-- bibliography -->
 
-<a id="rules-parse"></a>
-
 **How it fits:** Use these functions after a reader has produced numerical [arrays](https://en.wikipedia.org/wiki/Array_(data_structure)). Use [`compare_text`](#compare-text) when you need to compare numbers within text, or [`replay`](#replay) to compare recorded routine calls.
+
+<a id="rules-parse"></a>
 
 ### `Rules::parse`
 ```rust
@@ -430,9 +430,9 @@ has, for each argument: calls, largest absolute and relative difference with cal
 Errors: a bad case file (byte position and reason). Limits: one small summary is kept for each call; text has no tolerance.
 Sources: `replay`: definition, docs/methods/capture.md#replay. <!-- bibliography -->
 
-<a id="case-reader"></a>
-
 **How it fits:** Create a [`CaseReader`](#case-reader) first, then supply the replacement routine as a [closure](https://en.wikipedia.org/wiki/Closure_(computer_programming)). Pass the report to [`reduce`](#reduce-extract) when you want a smaller selection of calls.
+
+<a id="case-reader"></a>
 
 ### `CaseReader::new`, `CaseReader::next_call`
 ```rust
@@ -445,9 +445,9 @@ Read the header, then one call at a time; with the feature `std`, `IoSource` rea
 Errors: bad header, other byte order, bad call data. Limits: names 256 bytes, 4096 arguments, rank 3.
 Sources: `CaseReader::new`: definition, docs/methods/capture.md#casereader-new; `CaseReader::next_call`: definition, docs/methods/capture.md#casereader-next_call. <!-- bibliography -->
 
-<a id="reduce-extract"></a>
-
 **How it fits:** Use these readers to recover calls from the [serialized](https://en.wikipedia.org/wiki/Serialization) case file. Pass a reader to [`replay`](#replay), or process calls individually with `next_call`; the [encoding helpers](#case-codec) write the corresponding file form.
+
+<a id="reduce-extract"></a>
 
 ### `reduce`, `extract`
 ```rust
@@ -459,9 +459,9 @@ assert!(reduce(&rep, 3).is_empty());
 input; `extract` writes a case file with these calls. Errors (`extract`): a bad case file.
 Sources: `reduce`: definition, docs/methods/capture.md#reduce; `extract`: definition, docs/methods/capture.md#extract. <!-- bibliography -->
 
-<a id="case-codec"></a>
-
 **How it fits:** Call `reduce` after [`replay`](#replay), then give the selected call numbers and the original case file to `extract`. Replay the extracted file for a smaller [regression test](https://en.wikipedia.org/wiki/Regression_testing).
+
+<a id="case-codec"></a>
 
 ### `encode_header`, `encode_call`, `Data::to_bytes`, `Arg::before_data`, `Arg::after_data`
 ```rust
@@ -489,9 +489,9 @@ DATCOM cards. `select` keeps the groups with one name. Errors: kind `BadFormat`,
 offset. Limits: 7 subscripts, 16 components, repeat count up to 1e9 (not expanded).
 Sources: `Namelist::parse`: definition, docs/methods/namelist.md#namelist-functions; `Namelist::parse_with`: definition, docs/methods/namelist.md#namelist-functions; `Namelist::select`: definition, docs/methods/namelist.md#namelist-functions. <!-- bibliography -->
 
-<a id="namelist-getters"></a>
-
 **How it fits:** Parse named [Fortran](https://en.wikipedia.org/wiki/Fortran) settings before using the [typed getters](#namelist-getters), [`Namelist::check`](#namelist-check) or [`Namelist::write`](#namelist-write). Use [`DatcomDeck::parse`](#datcom-deck) for a deck that also contains control cards.
+
+<a id="namelist-getters"></a>
 
 ### `get_real`, `get_int`, `get_logical`, `get_text`, `get_complex`, `get_array`, `get_array_from`
 ```rust
@@ -504,9 +504,9 @@ Typed values; the last assignment wins, a missing name gives the default. Arrays
 bounds. Errors: the type is wrong (`BadNumber`, `BadLogical`), or a subscript is out of range or there are too many values
 (`Limit`), with the offset of the value. Limits: 2^24 elements.
 
-<a id="namelist-write"></a>
-
 **How it fits:** Use these getters after [`Namelist::parse`](#namelist-parse) to recover values and [arrays](https://en.wikipedia.org/wiki/Array_(data_structure)). Use [`Namelist::check`](#namelist-check) to report problems across a schema rather than retrieving one value at a time.
+
+<a id="namelist-write"></a>
 
 ### `Namelist::write`
 ```rust
@@ -519,9 +519,9 @@ The plain form (the default) keeps the values as read and reads back to the same
 Errors: none. Limits: long lines are not broken.
 Sources: `Namelist::write`: definition, docs/methods/namelist.md#namelist-functions. <!-- bibliography -->
 
-<a id="namelist-check"></a>
-
 **How it fits:** Call this writer after [`Namelist::parse`](#namelist-parse) to emit named [Fortran](https://en.wikipedia.org/wiki/Fortran) settings. Use [`write_list`](#write-list) for values without names, or [`DatcomDeck::write`](#datcom-deck) for a full deck.
+
+<a id="namelist-check"></a>
 
 ### `Namelist::check`
 ```rust
@@ -558,9 +558,9 @@ Numbers are kept as text, so a deck is written as it was read.
 Sources: definition, docs/methods/datcom.md#datcom-functions.
 Sources: `DatcomDeck::parse`: definition, docs/methods/datcom.md#datcom-functions; `DatcomDeck::write`: definition, docs/methods/datcom.md#datcom-functions; `DatcomDeck::resolved`: definition, docs/methods/datcom.md#datcom-functions; `DatcomDeck::check`: definition, docs/methods/datcom.md#datcom-functions. <!-- bibliography -->
 
-<a id="datcom-output"></a>
-
 **How it fits:** For [USAF Digital DATCOM](https://en.wikipedia.org/wiki/USAF_Digital_DATCOM), parse the deck before checking, resolving or writing its cases. Use [`Namelist::parse_with`](#namelist-parse) for a group alone, and [`DatcomOutput::parse`](#datcom-output) for result tables.
+
+<a id="datcom-output"></a>
 
 ### `DatcomOutput::parse`, `DatcomOutput::case_titles`, `DatcomOutput::to_csv`, `DatcomOutput::to_json`
 ```rust
