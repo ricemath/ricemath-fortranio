@@ -27,7 +27,6 @@ tests/capture.rs 2
 tests/compare_oracle.rs 1
 tests/datcom.rs 2
 tests/format_parse.rs 1
-tests/format_write.rs 2
 tests/gfortran_unformatted.rs 1
 tests/list_oracle.rs 1
 tests/namelist_oracle.rs 2
