@@ -42,7 +42,7 @@ Both examples print the count and seconds:
 | Name | Unit | Range | Outside the range |
 | --- | --- | --- | --- |
 | FORMAT text | none | [Supported descriptors](../../spec/format.md); each number at most 100000; at most 8 nested groups | Parse error with position |
-| `values` | caller's units | Types that match the descriptors | `Type` |
+| `values` | caller's units | Types that match the descriptors | A type error |
 | Field width | characters | A result must fit in its field | Asterisks replace a number that does not fit |
 
 ## Errors
