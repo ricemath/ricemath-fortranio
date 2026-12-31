@@ -40,7 +40,10 @@ fn shared_library() -> Option<PathBuf> {
     }
 
     // Older Cargo builds may leave the cdylib in the crate's build-script output folder.
-    let build = target.join("debug").join("build").join("ricemath-fortranio-capi");
+    let build = target
+        .join("debug")
+        .join("build")
+        .join("ricemath-fortranio-capi");
     let mut newest: Option<(std::time::SystemTime, PathBuf)> = None;
     if let Ok(entries) = std::fs::read_dir(&build) {
         for entry in entries.flatten() {
@@ -65,7 +68,9 @@ fn library_or_skip() -> Option<PathBuf> {
             || cfg!(target_arch = "riscv64")
             || cfg!(target_arch = "powerpc64"))
     {
-        println!("shared C library is unavailable for this musl or emulated target; soname check ended");
+        println!(
+            "shared C library is unavailable for this musl or emulated target; soname check ended"
+        );
         return None;
     }
     Some(library.expect("no built shared library in the Cargo target directory"))
@@ -94,7 +99,9 @@ fn needed_names(section: &str) -> Vec<String> {
 
 #[test]
 fn shared_library_has_soname_with_short_name() {
-    let Some(library) = library_or_skip() else { return };
+    let Some(library) = library_or_skip() else {
+        return;
+    };
     let section = dynamic_section(&library);
     let soname = section
         .lines()
@@ -108,7 +115,9 @@ fn shared_library_has_soname_with_short_name() {
 
 #[test]
 fn program_linked_with_full_path_needs_only_short_name() {
-    let Some(library) = library_or_skip() else { return };
+    let Some(library) = library_or_skip() else {
+        return;
+    };
     let work = std::env::temp_dir().join(format!("capi-soname-{}", std::process::id()));
     std::fs::create_dir_all(&work).unwrap();
     let program = work.join("smoke");
