@@ -56,17 +56,14 @@ fn complete_check_names_missing_modules_and_open_cells() {
     )
     .unwrap();
     let list = root.join("docs/number-forms/a.tsv");
-    fs::write(
-        &list,
-        "function\tf64\tf32\tuncertain\tratio\tinteger\tformula\texample\treason\nhalf\tyes\trounded\t-\trounded\tyes\t\t1.0\t\n",
-    )
-    .unwrap();
     let (ok, message) = tool(&root, &["--check", "--complete"]);
     assert!(
         !ok && message.contains("no docs/number-forms/a.tsv"),
         "{message}"
     );
     assert!(tool(&root, &["--write", "a"]).0);
+    let generated = fs::read_to_string(&list).unwrap().replace("half\t", "half\t");
+    fs::write(&list, generated).unwrap();
     let (ok, message) = tool(&root, &["--check", "--complete"]);
     assert!(ok, "{message}");
 
@@ -79,10 +76,21 @@ fn complete_check_names_missing_modules_and_open_cells() {
     let (ok, message) = tool(&root, &["--check", "--complete"]);
     assert!(!ok && message.contains("a.tsv: is old"), "{message}");
     assert!(tool(&root, &["--write", "a"]).0);
-    let text = fs::read_to_string(&list)
-        .unwrap()
-        .replace("twice\t", "twice\t?");
-    fs::write(&list, text).unwrap();
+    let text = fs::read_to_string(&list).unwrap();
+    let open = text
+        .lines()
+        .map(|line| {
+            if line.starts_with("twice\t") {
+                let mut cells = line.split('\t').map(str::to_owned).collect::<Vec<_>>();
+                cells[7] = "?".into();
+                cells.join("\t")
+            } else {
+                line.to_owned()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    fs::write(&list, open).unwrap();
     let (ok, message) = tool(&root, &["--check", "--complete"]);
     assert!(!ok && message.contains("replace the `?`"), "{message}");
     let _ = fs::remove_dir_all(root);
