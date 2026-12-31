@@ -1,5 +1,6 @@
 //! The pages in docs/pages: each public function is named, and the examples print what the page shows.
 
+use core::fmt::Write as _;
 use ricemath_fortranio::format::{Format, write::write_formatted};
 use ricemath_fortranio::number::parse_real_free;
 use ricemath_fortranio::unformatted::{Endian, RecordEncoder, RecordReader, parse_layout};
@@ -8,7 +9,7 @@ use ricemath_fortranio::value::ValueRef;
 const FUNCTIONS: &str = include_str!("../docs/pages/functions.md");
 const EXAMPLES: &str = include_str!("../docs/pages/examples.md");
 
-/// The text of the `n`th ```text block of the examples page.
+/// The text of the `n`th `text` code block of the examples page.
 fn output(n: usize) -> String {
     let mut blocks = EXAMPLES.split("```text\n").skip(1);
     let block = blocks.nth(n).expect("output block");
@@ -79,7 +80,7 @@ fn example_3_unformatted() {
     let mut r = RecordReader::new(e.as_bytes(), Endian::Little);
     let mut out = String::new();
     for v in r.read_fields(&specs, 10).unwrap() {
-        out.push_str(&format!("{v:?}\n"));
+        let _ = writeln!(out, "{v:?}");
     }
     assert_eq!(out, output(2));
 }
