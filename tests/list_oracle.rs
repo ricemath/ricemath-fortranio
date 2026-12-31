@@ -1,9 +1,5 @@
 //! List-directed output and input, checked against the output of tests/oracle/listout.f90 and
 //! tests/oracle/listin.f90 (gfortran).
-#![expect(
-    clippy::pedantic,
-    reason = "test and port code; pedantic style lints are not worth the noise here"
-)]
 
 use ricemath_fortranio::list::{ListOptions, read_list, read_list_with, write_list};
 use ricemath_fortranio::value::{Kind, Value, ValueRef};
