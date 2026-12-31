@@ -17,3 +17,4 @@
 - Last: fmt/clippy/tests checked per feature set; gate needs eslint (missing), so GATE GREEN not reachable here.
 - 2026-12-31T01:33:48Z launcher: no commit for 60 s; 1001 s elapsed. Files changed so far: AGENTS.md, CHANGELOG.d/FORTRANIO-NUMBER-TYPES.md, Cargo.lock, Cargo.toml, docs/worker-notes/demand-da71fd0055bc4f1c87f98dc2d13541af.md, src/exact_number.rs, src/lib.rs, tools/gate.sh, tools/lint/baseline.d/FORTRANIO-NUMBER-TYPES.txt.
 - 2026-12-31T01:34:53Z launcher: no commit for 64 s; 1066 s elapsed. Files changed so far: AGENTS.md, CHANGELOG.d/FORTRANIO-NUMBER-TYPES.md, Cargo.lock, Cargo.toml, docs/worker-notes/demand-da71fd0055bc4f1c87f98dc2d13541af.md, src/exact_number.rs, src/lib.rs, tools/gate.sh, tools/lint/baseline.d/FORTRANIO-NUMBER-TYPES.txt.
+- Final: gate not reachable here (eslint missing); Rust checks above.
