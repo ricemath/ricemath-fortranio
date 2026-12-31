@@ -91,3 +91,41 @@ fn readme_example_is_example_1() {
     assert!(readme.contains("parse_real_free(\"1.5-3\")"));
     assert!(EXAMPLES.contains("parse_real_free(\"1.5-3\")"));
 }
+
+#[test]
+fn functions_page_explains_words_and_connects_each_group() {
+    // Given the function page, when read, then its overview and call links guide each group.
+    for heading in ["In plain words", "Words to know", "How the parts fit together"] {
+        assert!(FUNCTIONS.contains(&format!("## {heading}\n")), "{heading}");
+    }
+    for label in ["What you can do with it:", "Who uses it:", "Main topics:"] {
+        assert!(FUNCTIONS.contains(&format!("**{label}**")), "{label}");
+    }
+    for section in FUNCTIONS.split("\n### ").skip(1) {
+        let body = section.split("\n## ").next().unwrap();
+        assert!(body.contains("**How it fits:**"), "{}", body.lines().next().unwrap());
+        assert!(body.contains("](#"), "missing call link");
+        assert!(body.contains("https://en.wikipedia.org/wiki/"), "missing reading link");
+    }
+    assert!(FUNCTIONS.split("## Small helpers").nth(1).unwrap().contains("**How it fits:**"));
+    for link in FUNCTIONS.split("](#").skip(1) {
+        let anchor = link.split(')').next().unwrap();
+        assert!(FUNCTIONS.contains(&format!("<a id=\"{anchor}\"></a>")), "{anchor}");
+    }
+}
+
+#[test]
+fn functions_page_shows_an_accessible_local_svg() {
+    // Given the call map, when embedded in the page, then it has alt text and safe SVG content.
+    let image = FUNCTIONS.split("](../images/").nth(1).expect("local image");
+    let filename = image.split(')').next().unwrap();
+    assert!(filename.ends_with(".svg"));
+    assert!(FUNCTIONS.contains("![Call paths"));
+    let svg = std::fs::read_to_string(format!("docs/images/{filename}")).unwrap();
+    assert!(svg.len() <= 40 * 1024);
+    assert!(svg.contains("<title>") && svg.contains("<desc>"));
+    assert!(svg.contains("illustration, not to scale"));
+    for forbidden in ["<script", "href=", "@font-face", "<foreignObject", " on"] {
+        assert!(!svg.contains(forbidden), "{forbidden}");
+    }
+}
