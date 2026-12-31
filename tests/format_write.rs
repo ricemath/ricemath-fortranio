@@ -109,8 +109,8 @@ fn fuzz_never_panics() {
     let mut seed: u64 = 0x2026_1225;
     let mut next = move || {
         seed = seed
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         (seed >> 33) as usize
     };
     let vals = [
