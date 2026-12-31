@@ -2,7 +2,7 @@
 
 use std::fs;
 
-const OWN: [&str; 9] = [
+const OWN: [&str; 10] = [
     "nuget.yml",
     "platform-tests.yml",
     "platform-wheels.yml",
@@ -10,6 +10,7 @@ const OWN: [&str; 9] = [
     "release-ci.yml",
     "wheels.yml",
     "release.yml",
+    "npm.yml",
     "maven.yml",
     "cpan.yml",
 ];
@@ -193,7 +194,7 @@ fn wheels_publish_job_is_the_only_pypi_upload() {
     }
 }
 
-const ALL: [&str; 11] = [
+const ALL: [&str; 12] = [
     "nuget.yml",
     "platform-tests.yml",
     "platform-wheels.yml",
@@ -201,6 +202,7 @@ const ALL: [&str; 11] = [
     "release-ci.yml",
     "wheels.yml",
     "release.yml",
+    "npm.yml",
     "ci.yml",
     "maven.yml",
     "cpan.yml",
@@ -387,6 +389,37 @@ fn c_release_matrix_has_windows_arm_and_the_levels() {
     assert!(text.contains("-eq 10"));
     assert!(text.contains("-arch=$arch"));
     assert!(text.contains("--test fixtures"));
+}
+
+#[test]
+fn npm_workflow_publishes_only_from_a_tag_and_a_manual_run_is_a_dry_run() {
+    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join(".github")
+        .is_dir()
+    {
+        println!("no .github/ folder here: nothing to check");
+        return;
+    }
+    let text = read("npm.yml");
+    assert!(text.contains("tags: ['npm-v*']"));
+    assert!(text.contains("workflow_dispatch:"));
+    assert!(text.contains("npm publish --dry-run --access public"));
+    let publish = text.split("\n  publish:\n").nth(1).expect("publish job");
+    assert!(
+        publish.contains("if: github.ref_type == 'tag' && startsWith(github.ref_name, 'npm-v')")
+    );
+    assert!(publish.contains("id-token: write"));
+    assert!(!text.contains("NODE_AUTH_TOKEN"));
+    let build = text.split("\n  publish:\n").next().unwrap_or("");
+    assert!(!build.contains("npm publish --provenance"));
+    assert!(build.contains("if: github.event_name == 'workflow_dispatch'"));
+    assert!(!build.contains("id-token: write"));
+    let build_publishes: Vec<_> = build
+        .lines()
+        .filter(|line| line.trim_start().starts_with("run: npm publish"))
+        .collect();
+    assert_eq!(build_publishes.len(), 1);
+    assert!(build_publishes[0].contains("--dry-run"));
 }
 
 #[test]

@@ -42,6 +42,7 @@ export const catalog: Entry[] = [
 
 /** Functions of the wasm package that Excel cannot call, with the reason (also written on the page). */
 export const notForExcel: Record<string, string> = {
+  load: 'it loads the WebAssembly file; the add-in calls init once at start.',
   init: 'it loads the WebAssembly file; the add-in calls it once at start.',
   heldBytes: 'it is a memory check for programs.',
   FortranioError: 'it is the error class; Excel shows #VALUE! or #NUM! instead.',

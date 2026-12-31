@@ -169,6 +169,7 @@ Units: the functions use no units. Widths and decimals count characters. Reals a
 
 These functions of the WebAssembly package have no Excel function:
 
+* `load`: it loads the WebAssembly file; the add-in calls init once at start.
 * `init`: it loads the WebAssembly file; the add-in calls it once at start.
 * `heldBytes`: it is a memory check for programs.
 * `FortranioError`: it is the error class; Excel shows #VALUE! or #NUM! instead.
