@@ -125,7 +125,7 @@ fn the_page_and_the_table_name_the_same_functions() -> std::io::Result<()> {
                 d.name
             );
         }
-        assert!(!d.help.is_empty());
+        assert_ne!(d.help.len(), 0);
     }
     for line in page.lines().filter_map(|l| l.strip_prefix("### ")) {
         if line.starts_with("RM.FORTRANIO.") {
