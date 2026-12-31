@@ -1,1 +1,0 @@
-- Wrote loader, pom, maven.yml, gate.d/40-java-jar.sh, tests/java_jar.rs, README; focused tests pass.
