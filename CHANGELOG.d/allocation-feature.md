@@ -1,0 +1,1 @@
+- Gate allocation and the public APIs behind the default `alloc` feature; `std` and `datcom` enable it. Disabling default features builds without an allocator.
