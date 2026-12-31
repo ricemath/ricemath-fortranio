@@ -2,14 +2,23 @@
 
 use std::fs;
 
+<<<<<<< HEAD
 const OWN: [&str; 7] = [
+=======
+const OWN: [&str; 8] = [
+    "nuget.yml",
+>>>>>>> d5e07cd9e758b343d4bd3a9d0cdc7027cd69e9bc
     "platform-tests.yml",
     "platform-wheels.yml",
     "c-release.yml",
     "release-ci.yml",
     "wheels.yml",
     "release.yml",
+<<<<<<< HEAD
     "npm.yml",
+=======
+    "cpan.yml",
+>>>>>>> d5e07cd9e758b343d4bd3a9d0cdc7027cd69e9bc
 ];
 
 fn read(name: &str) -> String {
@@ -191,7 +200,12 @@ fn wheels_publish_job_is_the_only_pypi_upload() {
     }
 }
 
+<<<<<<< HEAD
 const ALL: [&str; 9] = [
+=======
+const ALL: [&str; 10] = [
+    "nuget.yml",
+>>>>>>> d5e07cd9e758b343d4bd3a9d0cdc7027cd69e9bc
     "platform-tests.yml",
     "platform-wheels.yml",
     "c-release.yml",
@@ -200,6 +214,7 @@ const ALL: [&str; 9] = [
     "release.yml",
     "npm.yml",
     "ci.yml",
+    "cpan.yml",
     "gate-setup.sh",
 ];
 
@@ -386,6 +401,7 @@ fn c_release_matrix_has_windows_arm_and_the_levels() {
 }
 
 #[test]
+<<<<<<< HEAD
 fn npm_workflow_publishes_only_from_a_tag_and_a_manual_run_is_a_dry_run() {
     let text = read("npm.yml");
     assert!(text.contains("tags: ['npm-v*']"));
@@ -399,4 +415,93 @@ fn npm_workflow_publishes_only_from_a_tag_and_a_manual_run_is_a_dry_run() {
     assert!(!text.contains("NODE_AUTH_TOKEN"));
     let build = text.split("\n  publish:\n").next().unwrap_or("");
     assert!(!build.contains("npm publish --provenance"));
+=======
+fn cpan_workflow_tests_the_archive_and_publishes_only_on_a_tag() {
+    let text = read("cpan.yml");
+    assert!(text.contains("tags: [\"v*\", \"perl-v*\"]"));
+    for n in [
+        "cargo build --locked --release -p ricemath-fortranio-capi",
+        "make distcheck",
+        "Math-RiceMath-FortranIo-",
+        "RICEMATH_FORTRANIO_LIB=",
+        "environment: cpan",
+        "needs: test",
+    ] {
+        assert!(text.contains(n), "{n}");
+    }
+    assert!(!text.contains("Beams") && !text.contains("beams"));
+    let publish = job_text(&text, "publish");
+    assert!(
+        publish
+            .contains("if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v')")
+    );
+    assert!(!job_text(&text, "test").contains("secrets."));
+}
+
+/// The Perl archive files and the loader order. The folder perl/ is not in the crate file: then the test passes.
+#[test]
+fn perl_archive_is_complete() {
+    let dir = format!("{}/perl", env!("CARGO_MANIFEST_DIR"));
+    if !std::path::Path::new(&dir).is_dir() {
+        println!("no perl/ folder here: nothing to check");
+        return;
+    }
+    let get =
+        |n: &str| fs::read_to_string(format!("{dir}/{n}")).unwrap_or_else(|e| panic!("{n}: {e}"));
+    let version = root("Cargo.toml")
+        .lines()
+        .find_map(|l| {
+            l.strip_prefix("version = \"")
+                .map(|v| v.trim_end_matches('"').to_string())
+        })
+        .expect("version");
+    let make = get("Makefile.PL");
+    for n in [
+        "Kevin J. Rice <info@ricemath.com>",
+        "'mit'",
+        "apache_2_0",
+        "'meta-spec'",
+        "https://github.com/ricemath/ricemath-fortranio",
+        "https://ricemath.com",
+        "MIN_PERL_VERSION",
+    ] {
+        assert!(make.contains(n), "Makefile.PL: {n}");
+    }
+    let meta = get("META.json");
+    assert!(
+        meta.contains(&format!("\"version\" : \"v{version}\"")),
+        "META.json version"
+    );
+    assert!(get("lib/Math/RiceMath/FortranIo.pm").contains(&format!("$VERSION = 'v{version}'")));
+    let manifest = get("MANIFEST");
+    for n in [
+        "Changes",
+        "LICENSE",
+        "README.md",
+        "Makefile.PL",
+        "MANIFEST",
+        "t/loader.t",
+    ] {
+        assert!(manifest.lines().any(|l| l == n), "MANIFEST: {n}");
+        assert!(std::path::Path::new(&format!("{dir}/{n}")).is_file(), "{n}");
+    }
+    let readme = get("README.md");
+    assert!(readme.contains("cpanm Math::RiceMath::FortranIo"));
+    assert!(readme.contains("Get the C library"));
+    let module = get("lib/Math/RiceMath/FortranIo.pm");
+    let module = module
+        .split_once("sub _find_library")
+        .expect("_find_library")
+        .1;
+    let order: Vec<usize> = [
+        "RICEMATH_FORTRANIO_LIB};",
+        "Alien::RiceMath",
+        "FFI::CheckLib::find_lib",
+        "_target_dirs()",
+    ]
+    .iter()
+    .map(|n| module.find(n).unwrap_or_else(|| panic!("module: {n}")))
+    .collect();
+    assert!(order.windows(2).all(|w| w[0] < w[1]), "loader order");
+>>>>>>> d5e07cd9e758b343d4bd3a9d0cdc7027cd69e9bc
 }

@@ -5,12 +5,13 @@ use warnings;
 
 use Exporter q{import};
 use Scalar::Util qw(looks_like_number);
+use File::Spec;
 use FFI::CheckLib ();
 use FFI::Platypus 2.00;
 use FFI::Platypus::Buffer qw(scalar_to_buffer);
 use Math::RiceMath::FortranIo::Error;
 
-our $VERSION = '0.001';
+our $VERSION = 'v0.1.0';
 
 our @EXPORT_OK = qw(
     parse_real_free parse_real_free_f32 parse_real_field parse_real_field_f32
@@ -38,14 +39,51 @@ my %VALUE_KIND = ( i4 => 0, i8 => 1, r4 => 2, r8 => 3, c4 => 4, c8 => 5, l => 6,
 my $ffi;
 my %fn;
 
+my $LIBRARY = 'ricemath_fortranio_capi';
+
+# The file names of the C library, for Linux, macOS and Windows.
+sub _library_names {
+    return ( "lib$LIBRARY.so", "lib$LIBRARY.dylib", "$LIBRARY.dll" );
+}
+
+# The target folders of the repository (the module is in perl/lib/Math/RiceMath/).
+sub _target_dirs {
+    my $here = File::Spec->rel2abs( ( File::Spec->splitpath(__FILE__) )[1] );
+    my $root = File::Spec->catdir( $here, ( File::Spec->updir ) x 4 );
+    return map { File::Spec->catdir( $root, 'target', $_ ) } qw(release debug);
+}
+
+# The path of the C library, or undef. Order: the variable, Alien::RiceMath, the system folders, the target folder.
+sub _find_library {
+    my (%opt) = @_;
+    my $env = $ENV{RICEMATH_FORTRANIO_LIB};
+    return $env if defined $env && $env ne q{} && -f $env;
+    my $alien = eval {
+        require Alien::RiceMath;
+        my ($lib) = Alien::RiceMath->dynamic_libs;
+        $lib;
+    };
+    return $alien if $alien;
+    my $system = FFI::CheckLib::find_lib( lib => $LIBRARY );
+    return $system if $system;
+    my @dirs = $opt{target_dirs} ? @{ $opt{target_dirs} } : _target_dirs();
+    for my $dir (@dirs) {
+        for my $name ( _library_names() ) {
+            my $path = File::Spec->catfile( $dir, $name );
+            return $path if -f $path;
+        }
+    }
+    return;
+}
+
 sub _ffi {
     return $ffi if $ffi;
-    my $path = $ENV{RICEMATH_FORTRANIO_LIB};
-    $path = FFI::CheckLib::find_lib( lib => 'ricemath_fortranio_capi' ) if !defined $path || $path eq q{};
+    my $path = _find_library();
     $ERR->throw(
         kind   => 'internal',
         name   => 'library',
-        reason => 'the library ricemath_fortranio_capi is not found; set RICEMATH_FORTRANIO_LIB to its path',
+        reason => "the C library $LIBRARY is not found; install the package Alien::RiceMath "
+            . 'or the system package of the library, or set RICEMATH_FORTRANIO_LIB to its path',
     ) if !$path;
     $ffi = FFI::Platypus->new( api => 2 );
     $ffi->lib($path);
@@ -625,8 +663,10 @@ Math::RiceMath::FortranIo - read and write numbers and records as a Fortran prog
 
 This module calls the C library C<ricemath_fortranio_capi> through L<FFI::Platypus>.
 Each function of the C library has a Perl function.
-The library is found with the environment variable C<RICEMATH_FORTRANIO_LIB> (the path of the shared library),
-or else by the name C<ricemath_fortranio_capi> in the library path of the system.
+The library is looked for in this order: the environment variable C<RICEMATH_FORTRANIO_LIB> (the path of the shared
+library), the module C<Alien::RiceMath> when it is installed (it is never required), the library folders of the system
+(through L<FFI::CheckLib>), and the C<target> folder of the repository. When nothing is found, the first call dies with
+one error that says what to install and which variable to set.
 
 A function that gets input that the library rejects dies with a
 L<Math::RiceMath::FortranIo::Error> object. It has C<kind>, C<name> and C<reason>.

@@ -1,0 +1,6 @@
+Revision history for Math-RiceMath-FortranIo
+
+v0.1.0
+    - First release on CPAN: complete archive with MANIFEST, LICENSE and META.
+    - The loader looks for the C library in the variable RICEMATH_FORTRANIO_LIB,
+      Alien::RiceMath (optional), the system folders and the target folder.

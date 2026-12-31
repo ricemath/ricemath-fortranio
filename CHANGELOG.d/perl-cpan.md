@@ -1,0 +1,1 @@
+- Added the CPAN archive of the Perl package (Makefile.PL, MANIFEST, Changes, LICENSE, META.json), the library search order of the loader, `.github/workflows/cpan.yml` and a gate step that makes, unpacks and tests the archive.
