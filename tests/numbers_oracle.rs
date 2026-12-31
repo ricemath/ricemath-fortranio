@@ -1,8 +1,4 @@
 //! Number reading and exact digits, checked against the output of tests/oracle/numread.f90 (gfortran).
-#![expect(
-    clippy::pedantic,
-    reason = "test and port code; pedantic style lints are not worth the noise here"
-)]
 
 use ricemath_fortranio::number::{
     Blanks, digits_exp, digits_fixed, parse_int_field, parse_logical_field, parse_radix_field,
@@ -12,11 +8,16 @@ use ricemath_fortranio::number::{
 const DATA: &str = include_str!("data/numread.out");
 
 fn bits64(r: Result<f64, ricemath_fortranio::value::Error>) -> String {
-    match r {
-        Err(_) => "ERR".into(),
-        Ok(v) if v.is_nan() => "NAN".into(),
-        Ok(v) => format!("{:016X}", v.to_bits()),
-    }
+    r.map_or_else(
+        |_| "ERR".into(),
+        |v| {
+            if v.is_nan() {
+                "NAN".into()
+            } else {
+                format!("{:016X}", v.to_bits())
+            }
+        },
+    )
 }
 
 fn blanks(m: &str) -> Blanks {
@@ -177,9 +178,9 @@ fn random_input_never_panics() {
         let bytes: Vec<u8> = (0..len)
             .map(|_| {
                 if r.next() % 4 == 0 {
-                    r.next() as u8
+                    u8::try_from(r.next() & 0xff).unwrap_or_default()
                 } else {
-                    alphabet[(r.next() % alphabet.len() as u64) as usize]
+                    alphabet[usize::try_from(r.next() % alphabet.len() as u64).unwrap_or_default()]
                 }
             })
             .collect();
