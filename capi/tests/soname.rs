@@ -62,7 +62,7 @@ fn library_or_skip() -> Option<PathBuf> {
     let library = shared_library();
     if library.is_none()
         && (cfg!(target_env = "musl")
-            || cfg!(target_arch = "i686")
+            || cfg!(target_arch = "x86")
             || cfg!(target_arch = "arm")
             || cfg!(target_arch = "s390x")
             || cfg!(target_arch = "riscv64")
