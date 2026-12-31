@@ -62,8 +62,10 @@ fn library_or_skip() -> Option<PathBuf> {
     if library.is_none()
         && (cfg!(target_env = "musl") || std::env::var_os("CARGO_BUILD_TARGET").is_some())
     {
-        eprintln!(
-            "shared C library is unavailable for this musl or emulated target; soname check ended"
+        let mut output = std::io::stdout().lock();
+        let _ = std::io::Write::write_all(
+            &mut output,
+            b"shared C library is unavailable for this musl or emulated target; soname check ended\n",
         );
         return None;
     }
