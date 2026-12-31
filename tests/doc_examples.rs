@@ -1,5 +1,6 @@
 //! Guide structure and executable examples, including rejection of incorrect results.
 
+use std::collections::BTreeSet;
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -130,17 +131,22 @@ fn run_rust_example(exe: &Path, code: &str, tag: &str) -> io::Result<Output> {
         .ok_or_else(|| io::Error::other("Cargo artifact folder"))?;
     let mut folders = vec![profile.to_path_buf()];
     let mut libraries = Vec::new();
+    let mut dependency_folders = BTreeSet::new();
     while let Some(folder) = folders.pop() {
         for entry in std::fs::read_dir(folder)? {
             let entry = entry?;
             let path = entry.path();
             if entry.file_type()?.is_dir() {
                 folders.push(path);
-            } else if path.file_name().is_some_and(|name| {
-                name.to_string_lossy().starts_with("libricemath_fortranio-")
-            }) && path.extension().is_some_and(|ext| ext == "rlib")
-            {
-                libraries.push((std::fs::metadata(&path)?.modified()?, path));
+            } else if path.extension().is_some_and(|ext| ext == "rlib") {
+                if let Some(parent) = path.parent() {
+                    dependency_folders.insert(parent.to_path_buf());
+                }
+                if path.file_name().is_some_and(|name| {
+                    name.to_string_lossy().starts_with("libricemath_fortranio-")
+                }) {
+                    libraries.push((std::fs::metadata(&path)?.modified()?, path));
+                }
             }
         }
     }
@@ -148,26 +154,27 @@ fn run_rust_example(exe: &Path, code: &str, tag: &str) -> io::Result<Output> {
     let (_, library) = libraries
         .last()
         .ok_or_else(|| io::Error::other("crate rlib"))?;
-    // Cargo may place the test executable in build/.../out. Resolve the
-    // library's transitive dependencies beside the rlib, independently of it.
-    let library_deps = library
-        .parent()
-        .ok_or_else(|| io::Error::other("crate dependency folder"))?;
     let work = deps.join(format!("guide-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&work)?;
     let source = work.join("main.rs");
     let program = work.join("example");
     std::fs::write(&source, code)?;
-    let built = Command::new("rustc")
+    let mut compiler = Command::new("rustc");
+    compiler
         .args(["--edition=2024", "--crate-name", "guide_example"])
         .arg(&source)
         .arg("--extern")
         .arg(format!("ricemath_fortranio={}", library.display()))
-        .arg("-L")
-        .arg(format!("dependency={}", library_deps.display()))
         .arg("-o")
-        .arg(&program)
-        .output()?;
+        .arg(&program);
+    // Some Cargo runners put each crate in a separate build/.../out folder.
+    // Include the rlib folders so rustc can resolve transitive dependencies.
+    for folder in dependency_folders {
+        compiler
+            .arg("-L")
+            .arg(format!("dependency={}", folder.display()));
+    }
+    let built = compiler.output()?;
     assert!(
         built.status.success(),
         "{tag}: {}",

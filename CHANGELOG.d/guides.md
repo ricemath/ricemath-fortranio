@@ -1,1 +1,2 @@
 - Add task guides for numbers, FORMAT input and output, and NAMELIST settings, with a question index and executable Rust and Python examples.
+- Resolve Rust guide dependencies from their artifact folders when the test runner places each crate in a separate build output folder.
