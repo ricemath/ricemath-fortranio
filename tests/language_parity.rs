@@ -118,8 +118,7 @@ fn git(root: &Path, args: &[&str]) -> bool {
         .args(["-c", "user.name=t", "-c", "user.email=t@t"])
         .args(args)
         .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false)
+        .is_ok_and(|o| o.status.success())
 }
 
 #[test]
