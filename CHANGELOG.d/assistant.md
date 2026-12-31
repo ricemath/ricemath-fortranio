@@ -1,1 +1,2 @@
 - docs/assistant/functions.json and questions.tsv describe each public Python function for assistants; tools/check_assistant.py checks entries, examples and the word search in the gate (step 30-assistant.sh); assistant.json is in the wheel.
+- Disable shared Swift manifest caching during package checks so concurrent checkouts cannot fail the warning check with a locked cache; keep warnings and skipped tests fatal.
