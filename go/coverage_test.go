@@ -24,6 +24,10 @@ var rustPubFn = regexp.MustCompile(`(?m)^pub (?:const )?fn ([a-z0-9_]+)`)
 func rustFunctions(root string) ([]string, error) {
 	var names []string
 	err := filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+		// Generated forms follow the plain function in language port tasks.
+		if err == nil && d.IsDir() && d.Name() == "generated" {
+			return filepath.SkipDir
+		}
 		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".rs") {
 			return err
 		}
@@ -131,6 +135,31 @@ func TestMissingFunctionFails(t *testing.T) {
 	}
 	if got := missing([]string{"brand_new_fn"}, have, map[string]string{"brand_new_fn": "later"}); len(got) != 0 {
 		t.Fatalf("a named reason must pass, got %v", got)
+	}
+}
+
+func TestRustFunctionReaderSkipsOnlyGeneratedFolders(t *testing.T) {
+	root := t.TempDir()
+	for _, dir := range []string{"generated", "format/generated", "handwritten"} {
+		if err := os.MkdirAll(filepath.Join(root, dir), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for path, code := range map[string]string{
+		"generated/forms.rs":        "pub fn alpha_ratio() {}",
+		"format/generated/forms.rs": "pub fn alpha_f32() {}",
+		"handwritten/forms.rs":      "pub fn handwritten_ratio() {}",
+	} {
+		if err := os.WriteFile(filepath.Join(root, path), []byte(code), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	names, err := rustFunctions(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fmt.Sprint(names) != "[handwritten_ratio]" {
+		t.Fatalf("reader must retain handwritten forms: %v", names)
 	}
 }
 

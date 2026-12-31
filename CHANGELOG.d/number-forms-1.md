@@ -1,0 +1,1 @@
+- List the number forms of capture, compare, fixed columns, formatted read and write, list-directed I/O and unformatted I/O. Preserve the existing array comparison f32 API; record why generated comparison wrappers cannot compile with the current helper paths. Citation and C/Go coverage scans leave generated forms to their plain functions.
