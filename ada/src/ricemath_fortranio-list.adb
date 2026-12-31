@@ -114,6 +114,7 @@ package body Ricemath_Fortranio.List is
       return V;
    end Convert;
 
+   pragma Annotate (GNATcheck, Exempt_On, "Metrics_Cyclomatic_Complexity", "a table-driven decoder with many branches; a split would hide the format rules");
    procedure Read_List
      (Text          : String;
       Kinds         : Kind_Array;
@@ -201,7 +202,9 @@ package body Ricemath_Fortranio.List is
          if Is_Sep (B (I)) or else (DC and then B (I) = ',' and then (I = B'Last or else Blank (B (I + 1)))) then
             I := I + 1;
             Slot := Slot + 1;
+            pragma Annotate (GNATcheck, Exempt_On, "Goto_Statements", "a goto to the loop end replaces a deeply nested else branch");
             goto Continue;
+            pragma Annotate (GNATcheck, Exempt_Off, "Goto_Statements");
          end if;
          declare
             Repeat : Long_Long_Integer := 1;
@@ -262,6 +265,7 @@ package body Ricemath_Fortranio.List is
          <<Continue>>
       end loop;
    end Read_List;
+   pragma Annotate (GNATcheck, Exempt_Off, "Metrics_Cyclomatic_Complexity");
 
    -----------------------------------------------------------------------------------------------------------
    --  Output

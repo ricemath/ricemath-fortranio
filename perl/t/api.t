@@ -1,3 +1,5 @@
+package main;
+
 use strict;
 use warnings;
 
@@ -103,3 +105,5 @@ isa_ok( $@, $E, 'replay of bad data' );
 ok( length $@->name, 'replay: the error has a name' );
 
 done_testing;
+
+1;

@@ -1,3 +1,5 @@
+package main;
+
 use strict;
 use warnings;
 
@@ -29,3 +31,5 @@ my $got = qx{"$^X" "-I$lib" "$file"};
 is( $got, $want, 'the example prints the output of the README' );
 
 done_testing;
+
+1;
