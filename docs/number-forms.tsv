@@ -1,0 +1,19 @@
+module	function	f64	f32	uncertain	ratio	integer	formula	example	reason
+capture	encode_header	-	-	-	-	-			no real number
+capture	encode_call	-	-	-	-	-			no real number
+capture	replay	-	-	-	-	-			no real number
+capture	reduce	-	-	-	-	-			no real number
+capture	extract	-	-	-	-	-			no real number
+compare	compare_text	-	-	-	-	-			no real number
+compare	compare_arrays	yes	-	-	-	-		&[1.0, 2.0, 3.0, 4.0], &[1.0, 2.0, 3.0, 4.5], &[2, 2], &Options::default()	f32: existing compare_arrays_f32 preserves its signature and f32 ULP distances; ratio: generated imports crate::Error and number::fill, but these are in value and exact_number; uncertain: the comparison report has no uncertainty propagation
+fixed	expand_tabs	-	-	-	-	-			no real number
+fixed	fixed_columns	-	-	-	-	-			no real number
+format/read	read_formatted	-	-	-	-	-			no real number
+format/read	read_formatted_with	-	-	-	-	-			no real number
+format/write	write_formatted	-	-	-	-	-			no real number
+format/write	write_formatted_to	-	-	-	-	-			no real number
+list	read_list	-	-	-	-	-			no real number
+list	read_list_with	-	-	-	-	-			no real number
+list	write_list	-	-	-	-	-			no real number
+unformatted	detect_layout	-	-	-	-	-			no real number
+unformatted	parse_layout	-	-	-	-	-			no real number
