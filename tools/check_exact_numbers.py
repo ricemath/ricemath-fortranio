@@ -91,27 +91,27 @@ def skip_at(text: str, i: int) -> int:
 
 def split_code(text: str) -> tuple[list[str], dict[int, str]]:
     """Return the code lines (strings and comments blanked) and the `//` comments by line."""
-    code: list[str] = []
     comments: dict[int, str] = {}
     out: list[str] = []
     i = 0
+    line = 1
     while i < len(text):
         if text.startswith("//", i):
             end = text.find("\n", i)
             end = len(text) if end < 0 else end
-            comments[len(code) + 1] = text[i + 2 : end]
+            comments[line] = text[i + 2 : end]
             i = end
             continue
         end = skip_at(text, i)
         if end > i:
             out.append("".join(ch for ch in text[i:end] if ch == "\n") or " ")
+            line += text.count("\n", i, end)
             i = end
             continue
         out.append(text[i])
+        line += text[i] == "\n"
         i += 1
-    for line in "".join(out).split("\n"):
-        code.append(line)
-    return code, comments
+    return "".join(out).split("\n"), comments
 
 
 def is_decimal(token: str) -> Fraction | None:
@@ -126,7 +126,7 @@ def is_decimal(token: str) -> Fraction | None:
         return None
     if suffix and suffix[0] in "iu":
         return None
-    return Fraction((mant.rstrip(".") or "0") + ("." in mant and ".0" or "")) * Fraction(10) ** int(exp or 0)
+    return Fraction(mant.rstrip(".") or "0") * Fraction(10) ** int(exp or 0)
 
 
 def exact(value: Fraction) -> bool:
@@ -155,7 +155,7 @@ def decimals(line: str) -> list[str]:
     return bad
 
 
-def update_state(comment: str, state: dict[str, bool], name: str) -> str | None:
+def update_state(comment: str, state: dict[str, bool]) -> str | None:
     """Apply begin and end marks of a comment to state; return an error text or None."""
     for kind in MARKS:
         text = mark_text(comment, kind + "-begin")
@@ -178,7 +178,7 @@ def check_text(name: str, text: str) -> list[str]:
     state = {"cited": False, "exact-ok": False}
     for n, line in enumerate(code, 1):
         comment = comments.get(n, "")
-        err = update_state(comment, state, name)
+        err = update_state(comment, state)
         errors += [f"{name}:{n}: {err}"] if err else []
         errors += line_errors(name, n, line, comment, state)
         for kind in MARKS:
@@ -200,7 +200,9 @@ def line_errors(name: str, n: int, line: str, comment: str, state: dict[str, boo
                 errors.append(f"{name}:{n}: mark {kind} has no text")
     if allowed:
         return errors
-    errors += [f"{name}:{n}: literal {t} is not exact; use a fraction or mark" for t in decimals(line)]
+    errors.extend(
+        f"{name}:{n}: literal {t} is not exact; use a fraction or mark" for t in decimals(line)
+    )
     return errors
 
 
@@ -240,7 +242,10 @@ PASSES = [
     "let c = '\\''; let d = 'x'; let e = 1.0;",
 ]
 FAILS = [
-    ("let a = 0.3333333333333333;", "x:1: literal 0.3333333333333333 is not exact; use a fraction or mark"),
+    (
+        "let a = 0.3333333333333333;",
+        "x:1: literal 0.3333333333333333 is not exact; use a fraction or mark",
+    ),
     ("\nlet a = 0.1_f64;", "x:2: literal 0.1_f64 is not exact"),
     ("let a = 0.1f32;", "literal 0.1f32"),
     ("let a = 1e-7;", "literal 1e-7"),
