@@ -1,0 +1,1 @@
+- docs/sources/datcom/namelist.pdf is out of git; PROVENANCE.md keeps its link and SHA-256,.
