@@ -165,12 +165,9 @@ pub(crate) fn narrow(from: &[f64], to: &mut [f32]) -> Result<(), Error> {
 
 /// The test of an exact form: it agrees with the plain form to 12 digits.
 #[cfg(test)]
-#[expect(
-    clippy::unwrap_used,
-    reason = "a test: the exact value must exist, and a missing value is a failure"
-)]
 pub(crate) fn agrees(exact: Result<Fraction, Error>, plain: f64) {
-    let value = exact.map(nearest).unwrap();
+    // A missing exact value is NaN here, and the comparison then fails.
+    let value = exact.map_or(f64::NAN, nearest);
     assert!(
         (value - plain).abs() <= plain.abs() * 1e-12,
         "exact {value}, plain {plain}"
