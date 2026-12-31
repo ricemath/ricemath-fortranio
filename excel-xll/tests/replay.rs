@@ -42,19 +42,25 @@ fn err_code(v: &Xloper12) -> Option<i32> {
     if v.xltype & XLTYPE_MASK == XLTYPE_ERR {
         // SAFETY: the union field read matches the type bits.
         Some(unsafe { v.val.err })
-    } else { None }
+    } else {
+        None
+    }
 }
 
 fn num_of(v: &Xloper12) -> Option<f64> {
     if v.xltype & XLTYPE_MASK == XLTYPE_NUM {
         // SAFETY: the union field read matches the type bits.
         Some(unsafe { v.val.num })
-    } else { None }
+    } else {
+        None
+    }
 }
 
 fn check_real(want: Result<f64, ricemath_fortranio::value::Error>, r: &Xloper12, line: &str) {
     match want {
-        Ok(v) if v.is_finite() => assert_eq!(num_of(r).map(f64::to_bits), Some(v.to_bits()), "{line}"),
+        Ok(v) if v.is_finite() => {
+            assert_eq!(num_of(r).map(f64::to_bits), Some(v.to_bits()), "{line}")
+        }
         Ok(_) => assert_eq!(err_code(r), Some(XLERR_NUM), "{line}"),
         Err(_) => assert_eq!(err_code(r), Some(XLERR_VALUE), "{line}"),
     }
@@ -71,19 +77,25 @@ fn number_fixtures_agree_with_rust() -> Result<(), Box<dyn core::error::Error>> 
                 check_real(number::parse_real_free(p[1]), &r, line);
             }
             "FIELD" => {
-                let (k, w, d): (i32, u32, u32) = (
-                    p[2].parse()?,
-                    p[3].parse()?,
-                    p[4].parse()?,
-                );
+                let (k, w, d): (i32, u32, u32) = (p[2].parse()?, p[3].parse()?, p[4].parse()?);
                 let bz = if p[1] == "Z" { 1.0 } else { 0.0 };
-                let r = call(def("PARSE_REAL_FIELD")?, &[t(p[5]), n(f64::from(w)), n(f64::from(d)), n(f64::from(k)), n(bz)]);
+                let r = call(
+                    def("PARSE_REAL_FIELD")?,
+                    &[
+                        t(p[5]),
+                        n(f64::from(w)),
+                        n(f64::from(d)),
+                        n(f64::from(k)),
+                        n(bz),
+                    ],
+                );
                 let b = if p[1] == "Z" {
                     Blanks::Zero
                 } else {
                     Blanks::Null
                 };
-                let want = number::parse_real_field(p[5], usize::try_from(w)?, usize::try_from(d)?, k, b);
+                let want =
+                    number::parse_real_field(p[5], usize::try_from(w)?, usize::try_from(d)?, k, b);
                 check_real(want, &r, line);
             }
             "INT" => {
@@ -104,7 +116,9 @@ fn number_fixtures_agree_with_rust() -> Result<(), Box<dyn core::error::Error>> 
                 }
             }
             "LOGICAL" => {
-                let w: f64 = p[1].parse().unwrap_or(f64::from(u32::try_from(p[2].len())?));
+                let w: f64 = p[1]
+                    .parse()
+                    .unwrap_or(f64::from(u32::try_from(p[2].len())?));
                 let r = call(def("PARSE_LOGICAL_FIELD")?, &[t(p[2]), n(w)]);
                 assert!(
                     r.xltype & XLTYPE_MASK == XLTYPE_BOOL || err_code(&r).is_some(),
@@ -176,7 +190,10 @@ fn format_write_fixtures_agree_with_rust() -> Result<(), Box<dyn core::error::Er
 
 #[test]
 fn integers_are_written_with_the_i_descriptor() -> Result<(), Box<dyn core::error::Error>> {
-    let r = call(def("FORMAT_WRITE")?, &[t("(I5,F8.3)"), n(42.0), n("3.14159".parse()?)]);
+    let r = call(
+        def("FORMAT_WRITE")?,
+        &[t("(I5,F8.3)"), n(42.0), n("3.14159".parse()?)],
+    );
     assert_eq!(text_of(&r)?, "   42   3.142");
     Ok(())
 }
@@ -222,8 +239,14 @@ fn compare_text_and_ranges() -> Result<(), Box<dyn core::error::Error>> {
     };
     // SAFETY: boolean type in both reads.
     let eq = |r: &Xloper12| unsafe { r.val.xbool };
-    assert_eq!(eq(&call(def("COMPARE_RANGES")?, &[a.clone(), a.clone()])), 1);
-    assert_eq!(eq(&call(def("COMPARE_RANGES")?, &[a.clone(), b.clone()])), 0);
+    assert_eq!(
+        eq(&call(def("COMPARE_RANGES")?, &[a.clone(), a.clone()])),
+        1
+    );
+    assert_eq!(
+        eq(&call(def("COMPARE_RANGES")?, &[a.clone(), b.clone()])),
+        0
+    );
     assert_eq!(
         eq(&call(
             def("COMPARE_RANGES")?,
@@ -261,7 +284,7 @@ fn rejected_input_gives_error_kind_and_argument_name() -> Result<(), Box<dyn cor
 #[test]
 fn exports_free_their_results() -> Result<(), Box<dyn core::error::Error>> {
     use ricemath_fortranio_xll::{rm_xll_parse_real_free, xlAutoFree12};
-    let arg = Xloper12::text("2.5")?;
+    let arg = Xloper12::text("2.5").ok_or("text allocation rejected")?;
     // SAFETY: arg is a live Xloper12 value.
     let r = unsafe { rm_xll_parse_real_free(&raw const arg) };
     // SAFETY: the export returns an allocated result.

@@ -176,20 +176,26 @@ unsafe extern "system" fn fake_excel(
 ) -> i32 {
     if func == 9 {
         // SAFETY: `res` is writable.
-        let Some(text) = Xloper12::text("add-in.xll") else { return 1 };
+        let Some(text) = Xloper12::text("add-in.xll") else {
+            return 1;
+        };
         // SAFETY: res is the writable output supplied by register_all.
         unsafe { *res = text };
         return 0;
     }
     if func == 149 {
         // SAFETY: `args` holds `count` valid pointers.
-        let Ok(count) = usize::try_from(count) else { return 1 };
-        let shown = (0..count).map(|i| {
-            // SAFETY: args contains count pointers supplied by register_all.
-            let slot = unsafe { args.add(i) };
-            // SAFETY: slot points to an initialized argument pointer.
-            show(unsafe { *slot })
-        }).collect();
+        let Ok(count) = usize::try_from(count) else {
+            return 1;
+        };
+        let shown = (0..count)
+            .map(|i| {
+                // SAFETY: args contains count pointers supplied by register_all.
+                let slot = unsafe { args.add(i) };
+                // SAFETY: slot points to an initialized argument pointer.
+                show(unsafe { *slot })
+            })
+            .collect();
         CALLS.with(|c| c.borrow_mut().push((func, shown)));
     }
     0

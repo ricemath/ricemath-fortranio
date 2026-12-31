@@ -333,5 +333,141 @@ fn deck_structure_and_save() {
     let g = deck.resolved(3);
     assert!(g.iter().any(|g| g.name == "SYNTHS"));
     let f = g.iter().find(|g| g.name == "FLTCON").unwrap();
-    assert!(f.vars.iter().
-KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 4994 bytes)
+    assert!(f.vars.iter().any(|v| v.name == "HYPERS"));
+    // a case without SAVE gives nothing to the next one
+    let d = DatcomDeck::parse("$FLTCON NMACH=1.0$\nNEXT CASE\n$OPTINS SREF=1.0$\n").unwrap();
+    assert_eq!(d.resolved(1).len(), 1);
+    let d = DatcomDeck::parse("NACA-W-4-2412\nDIM M\nDERIV RAD\nBUILD\nPLOT\n").unwrap();
+    assert_eq!(d.write(), "NACA-W-4-2412\nDIM M\nDERIV RAD\nBUILD\nPLOT\n");
+}
+
+#[test]
+fn check_of_the_samples_and_of_bad_decks() {
+    for i in 1..=11 {
+        let d = DatcomDeck::parse(&read(&format!("ex{i}.inp"))).unwrap();
+        for f in d.check() {
+            assert!(
+                f.message.starts_with(&format!("card {}:", f.card)),
+                "{}",
+                f.message
+            );
+        }
+    }
+    assert_eq!(DatcomDeck::parse(&read("ex2.inp")).unwrap().check(), vec![]);
+    let text = " $FLTCON NMACH=2.0, MACH(1)=0.6, NALPHA=3, ALSCHD(1)=1.,2.,3.,\n   FOO=1.0$\n $OPTINS SREF=1., SREF2=2.$\n $BODY NX=2.0, X(1)=1.,2.,3.$\n $XYZ A=1.$\n";
+    let f = DatcomDeck::parse(text).unwrap().check();
+    let m: Vec<&str> = f.iter().map(|f| f.message.as_str()).collect();
+    assert!(
+        m.contains(&"card 1: NMACH is 2 but MACH has 1 values"),
+        "{m:?}"
+    );
+    assert!(
+        m.contains(&"card 1: NALPHA = 3 needs a decimal point"),
+        "{m:?}"
+    );
+    assert!(m.contains(&"card 2: unknown name FOO in $FLTCON"), "{m:?}");
+    assert!(
+        m.contains(&"card 3: unknown name SREF2 in $OPTINS"),
+        "{m:?}"
+    );
+    assert!(
+        m.iter()
+            .any(|s| s.starts_with("card 4: NX is 2 but X has 3 values")),
+        "{m:?}"
+    );
+    assert!(
+        m.iter()
+            .any(|s| s.starts_with("card 4: X holds 20 values") || s.starts_with("card 4: NX")),
+        "{m:?}"
+    );
+    assert!(m.contains(&"card 5: unknown group $XYZ"), "{m:?}");
+    assert!(m.iter().any(|s| s.contains("has no $SYNTHS")));
+    let f = DatcomDeck::parse(" $SYNTHS XCG=1.0$\n").unwrap().check();
+    assert_eq!(f.len(), 1);
+    assert!(f[0].message.contains("has no $FLTCON"));
+    let many = format!(
+        " $FLTCON MACH(1)={}$\n $SYNTHS XCG=1.$\n",
+        vec!["0.5"; 21].join(",")
+    );
+    let f = DatcomDeck::parse(&many).unwrap().check();
+    assert!(
+        f[0].message
+            .starts_with("card 1: MACH holds 20 values: 21 given"),
+        "{}",
+        f[0].message
+    );
+    let f = DatcomDeck::parse(" $FLTCON NMACH=1.0, MACH(1)=0.6$ $SYNTHS XCG=1.0, ZCG=1.,2.$\n")
+        .unwrap()
+        .check();
+    assert!(f[0].message.contains("ZCG is not an array"));
+}
+
+#[test]
+fn parse_errors_have_a_position() {
+    let e = DatcomDeck::parse("SAVE\nFROB 1\n").unwrap_err();
+    assert_eq!(e.position, 2);
+    let e = DatcomDeck::parse("\n\n $BODY X(1)=1.\n").unwrap_err();
+    assert_eq!(e.position, 3);
+}
+
+#[test]
+fn small_random_test_with_a_fixed_seed() {
+    let mut seed: u64 = 0x2545_f491_4f6c_dd1d;
+    let mut next = move || {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        seed
+    };
+    let alphabet = b" \n\t$=,.()*0123456789EeDd+-'\"!&/ABCNMXYZ_NDMNA1";
+    let samples = [
+        read("ex9.out"),
+        read("ex11.out"),
+        read("ex9.inp"),
+        read("ex10.inp"),
+        read("ex4.inp"),
+    ];
+    for round in 0..600 {
+        let len = (next() % 300) as usize;
+        let bytes: Vec<u8> = (0..len)
+            .map(|_| {
+                if next() % 4 == 0 {
+                    next() as u8
+                } else {
+                    alphabet[(next() % alphabet.len() as u64) as usize]
+                }
+            })
+            .collect();
+        let mut text = String::from_utf8_lossy(&bytes).into_owned();
+        if round % 2 == 1 {
+            let s = &samples[round % samples.len()];
+            let mut b = s.as_bytes().to_vec();
+            for _ in 0..(next() % 20) {
+                let at = (next() as usize) % b.len();
+                b[at] = alphabet[(next() % alphabet.len() as u64) as usize];
+            }
+            b.truncate((next() as usize) % (b.len() + 1));
+            text = String::from_utf8_lossy(&b).into_owned();
+        }
+        if let Ok(d) = DatcomDeck::parse(&text) {
+            let _ = d.check();
+            let _ = d.resolved(0);
+            let _ = DatcomDeck::parse(&d.write());
+        } else if let Err(e) = DatcomDeck::parse(&text) {
+            assert!(e.position <= text.lines().count().max(1) + text.len());
+        }
+        if let Ok(o) = DatcomOutput::parse(&text) {
+            let _ = o.to_csv();
+            let _ = o.to_json();
+        }
+    }
+}
+
+/// The register keeps the SHA-256 of namelist.pdf; the PDF itself is not in git.
+#[test]
+fn namelist_pdf_hash_is_registered() {
+    const SHA: &str = "66a8c356eabe238d3ec8a626044df3072302b0facc037804178eb549622a9ad6";
+    let register = std::fs::read_to_string("PROVENANCE.d/last-points.md").expect("register part");
+    assert!(register.contains(SHA));
+    assert!(register.contains("https://www.pdas.com/packages/datcom.zip"));
+}

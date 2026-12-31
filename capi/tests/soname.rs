@@ -69,15 +69,14 @@ fn library_or_skip() -> Result<Option<PathBuf>, Box<dyn core::error::Error>> {
         );
         return Ok(None);
     }
-    Ok(Some(library.ok_or("no built shared library in the Cargo target directory")?))
+    Ok(Some(library.ok_or(
+        "no built shared library in the Cargo target directory",
+    )?))
 }
 
 /// The text of `readelf -d` for one file.
 fn dynamic_section(path: &Path) -> Result<String, Box<dyn core::error::Error>> {
-    let out = Command::new("readelf")
-        .arg("-d")
-        .arg(path)
-        .output()?;
+    let out = Command::new("readelf").arg("-d").arg(path).output()?;
     assert!(out.status.success(), "readelf failed on {}", path.display());
     Ok(String::from_utf8(out.stdout)?)
 }
@@ -110,7 +109,8 @@ fn shared_library_has_soname_with_short_name() -> Result<(), Box<dyn core::error
 }
 
 #[test]
-fn program_linked_with_full_path_needs_only_short_name() -> Result<(), Box<dyn core::error::Error>> {
+fn program_linked_with_full_path_needs_only_short_name() -> Result<(), Box<dyn core::error::Error>>
+{
     let Some(library) = library_or_skip()? else {
         return Ok(());
     };
