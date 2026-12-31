@@ -82,3 +82,34 @@ fn the_check_finds_a_new_function_and_an_open_cell() {
     );
     fs::remove_dir_all(&root).unwrap();
 }
+
+#[test]
+fn explicitly_listed_number_module_is_joined_and_current() {
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !tool_present("python3", "--version") || !here.join("tools").is_dir() {
+        return;
+    }
+    let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("number-forms-number");
+    fs::create_dir_all(root.join("src")).unwrap();
+    fs::create_dir_all(root.join("tools")).unwrap();
+    let script = "tools/gen_number_forms.py";
+    fs::copy(here.join(script), root.join(script)).unwrap();
+    // A text result needs a reason rather than a form with a standard deviation.
+    fs::write(
+        root.join("src/number.rs"),
+        "pub fn digits_exp() -> (String, i32) {}\n",
+    )
+    .unwrap();
+    assert!(tool(&root, &["--write", "number"]).0);
+    assert!(tool(&root, &["--join"]).0);
+    let (ok, message) = tool(&root, &["--check", "--complete"]);
+    assert!(ok, "{message}");
+    let joined = fs::read_to_string(root.join("docs/number-forms.tsv")).unwrap();
+    assert!(
+        joined
+            .lines()
+            .any(|line| line.starts_with("number\tdigits_exp\t"))
+    );
+    let (ok, message) = tool(here, &["--check", "--complete"]);
+    assert!(ok, "{message}");
+}
