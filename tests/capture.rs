@@ -242,7 +242,7 @@ fn fuzz_random_and_mutated_bytes_never_panic() {
 
 fn random_index(value: u64) -> usize {
     let bytes = value.to_le_bytes();
-    let mut native = [0; core::mem::size_of::<usize>()];
+    let mut native = [0; size_of::<usize>()];
     for (out, byte) in native.iter_mut().zip(bytes) {
         *out = byte;
     }

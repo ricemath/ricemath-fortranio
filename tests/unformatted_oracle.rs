@@ -322,17 +322,17 @@ fn random_input_never_panics() {
                 &parse_layout("i4, 3*r8, c8, l2, a5, i1, i2, i8, r4, c4, l1, l4, l8").unwrap(),
                 100,
             );
-            let _ = r.get_array::<f64>(rnrandom_index(g.next()));
+            let _ = r.get_array::<f64>(random_index(rng.next()));
             let _ = r.logical(rng.next().to_le_bytes()[0]);
-            let _ = r.text(rnrandom_index(g.next()) % 50);
-            let _ = r.seek(rnrandom_index(g.next()));
+            let _ = r.text(random_index(rng.next()) % 50);
+            let _ = r.seek(random_index(rng.next()));
             let _ = r.finish();
             let _ = DirectFile {
                 record_length: (rng.next() % 40) as usize,
                 unit_bytes: (rng.next() % 5) as usize,
             }
             .record(&b, rng.next() % 6);
-            let _ = DirectFile::new(rnrandom_index(g.next())).offset(rng.next());
+            let _ = DirectFile::new(random_index(rng.next())).offset(rng.next());
             let _ =
                 DirectFile::new(8).read_from(&mut std::io::Cursor::new(b.clone()), rng.next() % 12);
         }
@@ -345,7 +345,7 @@ fn random_input_never_panics() {
 
 fn random_index(value: u64) -> usize {
     let bytes = value.to_le_bytes();
-    let mut native = [0; core::mem::size_of::<usize>()];
+    let mut native = [0; size_of::<usize>()];
     for (out, byte) in native.iter_mut().zip(bytes) {
         *out = byte;
     }

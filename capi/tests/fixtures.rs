@@ -264,7 +264,8 @@ fn check_fixed(
 fn number_fixtures_match_rust_bits() -> Result<(), Box<dyn core::error::Error>> {
     let mut count = 0;
     for line in NUM.lines() {
-        let p: Vec<&str> = line.split('|').collect();
+        let fields: Vec<&str> = line.split('|').collect();
+        let p = fields.as_slice();
         let mut det = detail();
 
         match field(p, 0)? {
@@ -361,7 +362,8 @@ fn refs(spec: &str) -> Result<Vec<ValueRef<'_>>, Box<dyn core::error::Error>> {
 fn format_write_fixtures_match_rust() -> Result<(), Box<dyn core::error::Error>> {
     let mut seen = std::collections::BTreeSet::new();
     for line in FMT.lines() {
-        let p: Vec<&str> = line.splitn(4, '|').collect();
+        let fields: Vec<&str> = line.splitn(4, '|').collect();
+        let p = fields.as_slice();
         if !seen.insert((field(p, 0)?.to_string(), field(p, 1)?.to_string())) {
             continue;
         }

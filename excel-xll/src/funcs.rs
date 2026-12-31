@@ -873,7 +873,9 @@ pub fn call(def: &FnDef, args: &[Arg]) -> Xloper12 {
 /// Each pointer is null or points to a valid `Xloper12`.
 #[must_use]
 pub unsafe fn entry(index: usize, ptrs: &[*const Xloper12]) -> *mut Xloper12 {
-    let def = &FUNCTIONS[index];
+    let Some(def) = FUNCTIONS.get(index) else {
+        return into_result(Xloper12::error(XLERR_VALUE));
+    };
     // SAFETY: by the contract of this function.
     let args: Vec<Arg> = ptrs.iter().map(|&p| unsafe { read_arg(p) }).collect();
     into_result(call(def, &args))
