@@ -67,6 +67,13 @@ test('Given a locked shared cache, when Swift gate runs, then every Swift comman
     const result = runGate('clean');
     assert.equal(result.status, 0, result.stdout + result.stderr);
     assert.equal(result.calls.length, 4);
+    for (const args of result.calls) {
+        assert.equal(args[args.indexOf('--manifest-cache') + 1], 'none');
+        for (const option of ['--cache-path', '--config-path', '--security-path']) {
+            assert.ok(args.includes(option), `${args[0]} lacks ${option}`);
+            assert.match(args[args.indexOf(option) + 1], /\/target\/swift\//);
+        }
+    }
     assert.match(result.stdout, /Swift: tests and example passed/);
     assert.doesNotMatch(result.stdout, /warning:/);
 });
