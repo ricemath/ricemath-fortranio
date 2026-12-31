@@ -394,12 +394,8 @@ fn fuzz_never_panics() {
         5e-324,
     ];
     for _ in 0..500 {
-        let a: Vec<f64> = (0..4)
-            .map(|_| vals[g.below(vals.len())])
-            .collect();
-        let b: Vec<f64> = (0..4)
-            .map(|_| vals[g.below(vals.len())])
-            .collect();
+        let a: Vec<f64> = (0..4).map(|_| vals[g.below(vals.len())]).collect();
+        let b: Vec<f64> = (0..4).map(|_| vals[g.below(vals.len())]).collect();
         let r = compare_arrays(&a, &b, &[2, 2], &opts).unwrap();
         let _ = (r.to_text(), r.to_json());
     }
