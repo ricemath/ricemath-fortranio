@@ -40,6 +40,9 @@ export async function init(source) {
   wasm = (module.instance || module).exports;
 }
 
+/** Same as `init`: with no argument it loads fortranio.wasm next to this file. */
+export const load = init;
+
 /** Bytes of memory that the module holds for the input and result areas (0 between calls). */
 export function heldBytes() {
   return wasm.held();

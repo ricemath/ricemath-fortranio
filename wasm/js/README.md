@@ -21,15 +21,15 @@ npm install @ricemath/fortranio
 ```
 
 The package is an ES module. It needs `fortranio.wasm`, which is in the package next to `index.js`.
-Call `init()` once and wait for it. In a web page, `init()` fetches the file next to the module; you can also give
-the bytes or a `Response`: `await init(await fetch(url))`.
+Call `load()` once and wait for it. With no argument it loads the file next to the module (Node reads it, a web page
+fetches it); you can also give the bytes or a `Response`: `await load(await fetch(url))`. `init` is the same function.
 
 ## Example
 
 ```js
-import { init, parseRealFree, formatWrite, formatRead, FortranioError } from '@ricemath/fortranio';
+import { load, parseRealFree, formatWrite, formatRead, FortranioError } from '@ricemath/fortranio';
 
-await init();
+await load();
 console.log(parseRealFree('1.5D3'));
 console.log(formatWrite('(I5,F8.3,A)', [42, Math.PI, 'pi'], ['i4', 'r8', 'a']));
 console.log(formatRead('(F6.2/F5.0)', ['1234', '12+3'], ['r8', 'r8']));
@@ -74,7 +74,7 @@ The memory of a call is given back after each call, also after an error (`heldBy
 
 | Function | Result |
 |---|---|
-| `init(source?)` | Promise; loads the WebAssembly file |
+| `load(source?)` (also `init`) | Promise; loads the WebAssembly file |
 | `heldBytes()` | `number`; memory held between calls (0) |
 | `parseRealFree(text)` | `number`; free-form real |
 | `parseRealFreeF32(text)` | `number`; rounded once to `f32` |

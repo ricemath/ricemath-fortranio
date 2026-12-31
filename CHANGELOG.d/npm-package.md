@@ -1,0 +1,2 @@
+- The npm package @ricemath/fortranio has publish settings, `load()` with no argument, wasm/build-npm.sh, an archive test and the workflow .github/workflows/npm.yml (a manual run is a dry run).
+- Record why the Excel add-in does not expose the npm loader as a worksheet function.

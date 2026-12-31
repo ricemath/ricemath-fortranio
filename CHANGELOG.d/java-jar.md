@@ -1,0 +1,1 @@
+- The Java package is one jar with its native libraries (java/pom.xml, .github/workflows/maven.yml). The loader reads native/<os>-<arch>/<file> from the jar. The gate replays from a jar built here and checks that the pom version equals Cargo.toml.
