@@ -8,6 +8,12 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <RootNamespace>RiceMath.FortranIo</RootNamespace>
     <AssemblyName>RiceMath.FortranIo</AssemblyName>
+    <PackageId>RiceMath.FortranIo</PackageId>
+    <Authors>Kevin J. Rice</Authors>
+    <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/ricemath/ricemath-fortranio</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>Fortran;FORMAT;NAMELIST;binary;compare;replay</PackageTags>
     <Version>0.1.0</Version>
     <Description>Read and write the text and binary files of Fortran programs.</Description>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
@@ -15,5 +21,8 @@
   </PropertyGroup>
   <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="/" />
+    <None Include="$(NativeDir)**/*" Pack="true"
+          PackagePath="runtimes/%(RecursiveDir)%(Filename)%(Extension)"
+          Condition="'$(NativeDir)' != ''" />
   </ItemGroup>
 </Project>
