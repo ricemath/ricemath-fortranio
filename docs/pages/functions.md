@@ -4,6 +4,14 @@
 
 ## In plain words
 
+### Number types
+
+Each real-number function `name` takes `f64`. `name_f32` takes `f32` and rounds the result one time. `name_u` takes measured numbers. `name_ratio` takes integers and exact ratios; its result is exact when the function has an exact formula. An integer that `f64` cannot hold is an error. The list of forms is in `docs/number-forms.tsv`.
+
+For example, `number::parse_real_free("1.5")` returns `Ok(1.5)`; `number::parse_real_free_f32("0.1")` returns `Ok(0.1f32)`; `ExactNumber::to_f64(7_u32)` returns `Some(7.0)`; and `ExactNumber::to_f64((1_i64, 3_i64))` returns the nearest `f64` to one third. A ratio result is exact for a function whose list gives an exact formula.
+
+**How it fits:** the number forms are read by [`parse_real_free`](#parse-real-free) and the other readers. Each form uses the [floating-point](https://en.wikipedia.org/wiki/Floating-point_arithmetic) type named in its list entry.
+
 This library reads and writes files used by [Fortran](https://en.wikipedia.org/wiki/Fortran) programs.
 It also compares numerical outputs and replays recorded calls to help you replace an old routine.
 

@@ -1,0 +1,1 @@
+- Number forms: docs/number-forms.tsv lists each function's input types; the gate fails when a public function has no line. A user page section explains the `_f32`, `_u` and `_ratio` forms (docs/pages/functions.md).
