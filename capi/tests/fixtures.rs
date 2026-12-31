@@ -45,13 +45,13 @@ fn check_free(
     // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
     let s = unsafe {
         rm_fortranio_parse_real_free(
-            *p.get(1).ok_or("missing fixture field")?.as_ptr().cast(),
-            *p.get(1).ok_or("missing fixture field")?.len(),
+            (*p.get(1).ok_or("missing fixture field")?).as_ptr().cast(),
+            (*p.get(1).ok_or("missing fixture field")?).len(),
             &raw mut o,
             &raw mut *det,
         )
     };
-    match number::parse_real_free(*p.get(1).ok_or("missing fixture field")?) {
+    match number::parse_real_free((*p.get(1).ok_or("missing fixture field")?)) {
         Ok(v) => assert!(
             s == 0 && (v.to_bits() == o.to_bits() || v.is_nan()),
             "{line}"
@@ -71,13 +71,13 @@ fn check_free4(
     // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
     let s = unsafe {
         rm_fortranio_parse_real_free_f32(
-            *p.get(1).ok_or("missing fixture field")?.as_ptr().cast(),
-            *p.get(1).ok_or("missing fixture field")?.len(),
+            (*p.get(1).ok_or("missing fixture field")?).as_ptr().cast(),
+            (*p.get(1).ok_or("missing fixture field")?).len(),
             &raw mut o,
             &raw mut *det,
         )
     };
-    match number::parse_real_free_f32(*p.get(1).ok_or("missing fixture field")?) {
+    match number::parse_real_free_f32((*p.get(1).ok_or("missing fixture field")?)) {
         Ok(v) => assert!(
             s == 0 && (v.to_bits() == o.to_bits() || v.is_nan()),
             "{line}"
@@ -94,30 +94,30 @@ fn check_field(
     det: &mut rm_fortranio_detail,
 ) -> Result<(), Box<dyn core::error::Error>> {
     let (k, w, d): (i32, usize, usize) = (
-        *p.get(2).ok_or("missing fixture field")?.parse()?,
-        *p.get(3).ok_or("missing fixture field")?.parse()?,
-        *p.get(4).ok_or("missing fixture field")?.parse()?,
+        (*p.get(2).ok_or("missing fixture field")?).parse()?,
+        (*p.get(3).ok_or("missing fixture field")?).parse()?,
+        (*p.get(4).ok_or("missing fixture field")?).parse()?,
     );
     let mut o = 1.5f64;
     // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
     let s = unsafe {
         rm_fortranio_parse_real_field(
-            *p.get(5).ok_or("missing fixture field")?.as_ptr().cast(),
-            *p.get(5).ok_or("missing fixture field")?.len(),
+            (*p.get(5).ok_or("missing fixture field")?).as_ptr().cast(),
+            (*p.get(5).ok_or("missing fixture field")?).len(),
             w,
             d,
             k,
-            blanks(*p.get(1).ok_or("missing fixture field")?),
+            blanks((*p.get(1).ok_or("missing fixture field")?)),
             &raw mut o,
             &raw mut *det,
         )
     };
     match number::parse_real_field(
-        *p.get(5).ok_or("missing fixture field")?,
+        (*p.get(5).ok_or("missing fixture field")?),
         w,
         d,
         k,
-        rb(*p.get(1).ok_or("missing fixture field")?),
+        rb((*p.get(1).ok_or("missing fixture field")?)),
     ) {
         Ok(v) => assert!(
             s == 0 && (v.to_bits() == o.to_bits() || v.is_nan()),
@@ -134,23 +134,23 @@ fn check_int(
     line: &str,
     det: &mut rm_fortranio_detail,
 ) -> Result<(), Box<dyn core::error::Error>> {
-    let w: usize = *p.get(2).ok_or("missing fixture field")?.parse()?;
+    let w: usize = (*p.get(2).ok_or("missing fixture field")?).parse()?;
     let mut o = 77i64;
     // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
     let s = unsafe {
         rm_fortranio_parse_int_field(
-            *p.get(3).ok_or("missing fixture field")?.as_ptr().cast(),
-            *p.get(3).ok_or("missing fixture field")?.len(),
+            (*p.get(3).ok_or("missing fixture field")?).as_ptr().cast(),
+            (*p.get(3).ok_or("missing fixture field")?).len(),
             w,
-            blanks(*p.get(1).ok_or("missing fixture field")?),
+            blanks((*p.get(1).ok_or("missing fixture field")?)),
             &raw mut o,
             &raw mut *det,
         )
     };
     match number::parse_int_field(
-        *p.get(3).ok_or("missing fixture field")?,
+        (*p.get(3).ok_or("missing fixture field")?),
         w,
-        rb(*p.get(1).ok_or("missing fixture field")?),
+        rb((*p.get(1).ok_or("missing fixture field")?)),
     ) {
         Ok(v) => assert!(s == 0 && v == o, "{line}"),
         Err(_) => assert!(s != 0 && o == 77, "{line}"),
@@ -165,15 +165,15 @@ fn check_radix(
     det: &mut rm_fortranio_detail,
 ) -> Result<(), Box<dyn core::error::Error>> {
     let (base, w): (u32, usize) = (
-        *p.get(1).ok_or("missing fixture field")?.parse()?,
-        *p.get(2).ok_or("missing fixture field")?.parse()?,
+        (*p.get(1).ok_or("missing fixture field")?).parse()?,
+        (*p.get(2).ok_or("missing fixture field")?).parse()?,
     );
     let mut o = 77u64;
     // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
     let s = unsafe {
         rm_fortranio_parse_radix_field(
-            *p.get(3).ok_or("missing fixture field")?.as_ptr().cast(),
-            *p.get(3).ok_or("missing fixture field")?.len(),
+            (*p.get(3).ok_or("missing fixture field")?).as_ptr().cast(),
+            (*p.get(3).ok_or("missing fixture field")?).len(),
             w,
             base,
             0,
@@ -182,7 +182,7 @@ fn check_radix(
         )
     };
     match number::parse_radix_field(
-        *p.get(3).ok_or("missing fixture field")?,
+        (*p.get(3).ok_or("missing fixture field")?),
         w,
         base,
         Blanks::Null,
@@ -199,19 +199,19 @@ fn check_logical(
     line: &str,
     det: &mut rm_fortranio_detail,
 ) -> Result<(), Box<dyn core::error::Error>> {
-    let w: usize = *p.get(1).ok_or("missing fixture field")?.parse()?;
+    let w: usize = (*p.get(1).ok_or("missing fixture field")?).parse()?;
     let mut o = 9i32;
     // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
     let s = unsafe {
         rm_fortranio_parse_logical_field(
-            *p.get(2).ok_or("missing fixture field")?.as_ptr().cast(),
-            *p.get(2).ok_or("missing fixture field")?.len(),
+            (*p.get(2).ok_or("missing fixture field")?).as_ptr().cast(),
+            (*p.get(2).ok_or("missing fixture field")?).len(),
             w,
             &raw mut o,
             &raw mut *det,
         )
     };
-    match number::parse_logical_field(*p.get(2).ok_or("missing fixture field")?, w) {
+    match number::parse_logical_field((*p.get(2).ok_or("missing fixture field")?), w) {
         Ok(v) => assert!(s == 0 && o == i32::from(v), "{line}"),
         Err(_) => assert!(s != 0 && o == 9, "{line}"),
     }
@@ -225,14 +225,14 @@ fn check_fixed(
     det: &mut rm_fortranio_detail,
 ) -> Result<(), Box<dyn core::error::Error>> {
     let x = f64::from_bits(u64::from_str_radix(
-        *p.get(1).ok_or("missing fixture field")?,
+        (*p.get(1).ok_or("missing fixture field")?),
         16,
     )?);
-    let d: usize = *p.get(2).ok_or("missing fixture field")?.parse()?;
+    let d: usize = (*p.get(2).ok_or("missing fixture field")?).parse()?;
     let mut buf = [0u8; 600];
     let mut need = 0usize;
     let mut ex = 0i32;
-    let (s, want) = if *p.get(0).ok_or("missing fixture field")? == "FIXED" {
+    let (s, want) = if (*p.get(0).ok_or("missing fixture field")?) == "FIXED" {
         (
             // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
             unsafe {
@@ -282,7 +282,7 @@ fn number_fixtures_match_rust_bits() -> Result<(), Box<dyn core::error::Error>> 
         let p: Vec<&str> = line.split('|').collect();
         let mut det = detail();
 
-        match *p.get(0).ok_or("missing fixture field")? {
+        match (*p.get(0).ok_or("missing fixture field")?) {
             "FREE" => check_free(&p, line, &mut det)?,
             "FREE4" => check_free4(&p, line, &mut det)?,
             "FIELD" => check_field(&p, line, &mut det)?,
@@ -378,20 +378,20 @@ fn format_write_fixtures_match_rust() -> Result<(), Box<dyn core::error::Error>>
     for line in FMT.lines() {
         let p: Vec<&str> = line.splitn(4, '|').collect();
         if !seen.insert((
-            *p.get(0).ok_or("missing fixture field")?.to_string(),
-            *p.get(1).ok_or("missing fixture field")?.to_string(),
+            (*p.get(0).ok_or("missing fixture field")?).to_string(),
+            (*p.get(1).ok_or("missing fixture field")?).to_string(),
         )) {
             continue;
         }
-        let vals = to_c(*p.get(1).ok_or("missing fixture field")?)?;
-        let f = Format::parse(*p.get(0).ok_or("missing fixture field")?);
+        let vals = to_c((*p.get(1).ok_or("missing fixture field")?))?;
+        let f = Format::parse((*p.get(0).ok_or("missing fixture field")?));
         let mut h: *mut rm_fortranio_format = null_mut();
         let mut det = detail();
         // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
         let s = unsafe {
             rm_fortranio_format_parse(
-                *p.get(0).ok_or("missing fixture field")?.as_ptr().cast(),
-                *p.get(0).ok_or("missing fixture field")?.len(),
+                (*p.get(0).ok_or("missing fixture field")?).as_ptr().cast(),
+                (*p.get(0).ok_or("missing fixture field")?).len(),
                 &raw mut h,
                 &raw mut det,
             )
@@ -406,7 +406,7 @@ fn format_write_fixtures_match_rust() -> Result<(), Box<dyn core::error::Error>>
                 f
             }
         };
-        let want = write_formatted(&f, &refs(*p.get(1).ok_or("missing fixture field")?)?);
+        let want = write_formatted(&f, &refs((*p.get(1).ok_or("missing fixture field")?))?);
         let cv: Vec<_> = vals.iter().map(|v| v.0).collect();
         let mut buf = vec![0u8; 4096];
         let mut need = 0usize;
