@@ -10,7 +10,7 @@ fn root() -> PathBuf {
 /// The text of `name` under the crate root, or None when its folder is not in this tree (unpacked crate file).
 fn read(name: &str) -> Option<String> {
     let path = root().join(name);
-    if !path.parent().is_some_and(|p| p.is_dir()) {
+    if !path.parent().is_some_and(std::path::Path::is_dir) {
         println!("{name}: folder not present, skipped");
         return None;
     }
