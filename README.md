@@ -58,7 +58,7 @@ The function reads the number as a Fortran program reads it. A bad number gives 
 
 Each real-number function `name` takes `f64`. `name_f32` takes `f32` and rounds the result one time. `name_u` takes measured numbers. `name_ratio` takes integers and exact ratios; its result is exact when the function has an exact formula. An integer that `f64` cannot hold is an error. The list of forms is in `docs/number-forms.tsv`.
 
-For example, `parse_real_free("1.5")` reads `1.5`; `write_formatted_f32(&format, &[1.25])` writes the same value using `f32`; `compare_arrays_u(&a, &b, &[2, 2], &opts)` compares measured arrays; and `size_ratio(4_i32, 3_i32)` returns the exact ratio `4/3`.
+For example, `number::parse_real_free("1.5")` returns `Ok(1.5)`; `number::parse_real_free_f32("0.1")` returns `Ok(0.1f32)`; `ExactNumber::to_f64(7_u32)` returns `Some(7.0)`; and `ExactNumber::to_f64((1_i64, 3_i64))` returns the nearest `f64` to one third. A ratio result is exact for a function whose list gives an exact formula.
 
 [Task guides](docs/guide/index.md) show how to read numbers, use a FORMAT, and read NAMELIST settings.
 
