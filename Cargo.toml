@@ -29,9 +29,10 @@ members = ["cli", "capi", "excel-xll", "wasm"]
 name = "ricemath_fortranio"
 
 [features]
-default = []
-std = []
-datcom = []
+default = ["alloc"]
+alloc = []
+std = ["alloc"]
+datcom = ["alloc"]
 
 [[example]]
 name = "unformatted_records"
@@ -86,6 +87,7 @@ opt-level = 2
 [[example]]
 name = "replay"
 path = "examples/replay/main.rs"
+required-features = ["alloc"]
 
 [[example]]
 name = "datcom_stats"
