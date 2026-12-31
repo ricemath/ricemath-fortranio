@@ -42,7 +42,7 @@ Both examples print the count and seconds:
 | Name | Unit | Range | Outside the range |
 | --- | --- | --- | --- |
 | FORMAT text | none | [Supported descriptors](../../spec/format.md); each number at most 100000; at most 8 nested groups | Parse error with position |
-| `values` | caller's units | Types that match the descriptors | `TypeMismatch` |
+| `values` | caller's units | Types that match the descriptors | `Type` |
 | Field width | characters | A result must fit in its field | Asterisks replace a number that does not fit |
 
 ## Errors
@@ -65,4 +65,4 @@ See [the writing rules](../../spec/format.md#format-rules-of-writing-srcformatwr
 
 ## Related
 
-[Functions](../pages/functions.md#format) · [Read fixed-width records](read-fixed-width-records.md) · [Python setup](../../python/README.md) · [Guide index](index.md)
+[Functions](../pages/functions.md#formatparse) · [Read fixed-width records](read-fixed-width-records.md) · [Python setup](../../python/README.md) · [Guide index](index.md)

@@ -64,4 +64,4 @@ Quoted text can contain separators.
 
 ## Related
 
-[Functions](../pages/functions.md#namelist) · [Read Fortran numbers](read-fortran-numbers.md) · [Python setup](../../python/README.md) · [Guide index](index.md)
+[Functions](../pages/functions.md#namelistparse-namelistparse_with-namelistselect) · [Read Fortran numbers](read-fortran-numbers.md) · [Python setup](../../python/README.md) · [Guide index](index.md)

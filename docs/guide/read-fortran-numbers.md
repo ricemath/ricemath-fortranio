@@ -60,4 +60,4 @@ A blank fixed-width field follows different rules.
 
 ## Related
 
-[Functions](../pages/functions.md#number) · [Read fixed-width records](read-fixed-width-records.md) · [Guide index](index.md)
+[Functions](../pages/functions.md#parse_real_free) · [Read fixed-width records](read-fixed-width-records.md) · [Guide index](index.md)

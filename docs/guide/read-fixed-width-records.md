@@ -2,7 +2,6 @@
 
 Use `read_formatted` when a Fortran FORMAT describes the columns.
 Give each input line as a separate record.
-Give the type of each result.
 
 ## Rust
 
@@ -68,4 +67,4 @@ Use `Kind::Real4` and Python kind `r4` for `f32` results.
 
 ## Related
 
-[Functions](../pages/functions.md#format) · [Number rules](../../spec/number.md) · [Write formatted records](write-formatted-records.md) · [Python setup](../../python/README.md) · [Guide index](index.md)
+[Functions](../pages/functions.md#formatparse) · [Number rules](../../spec/number.md) · [Write formatted records](write-formatted-records.md) · [Python setup](../../python/README.md) · [Guide index](index.md)

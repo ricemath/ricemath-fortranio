@@ -73,7 +73,7 @@ fn guide_pages() -> io::Result<Vec<PathBuf>> {
     Ok(pages)
 }
 
-fn blocks(text: &str) -> io::Result<Vec<(String, String)>> {
+fn blocks(text: &str) -> Vec<(String, String)> {
     let mut blocks = Vec::new();
     let mut lines = text.lines();
     while let Some(line) = lines.next() {
@@ -96,7 +96,7 @@ fn blocks(text: &str) -> io::Result<Vec<(String, String)>> {
             blocks.push((language.to_string(), body));
         }
     }
-    Ok(blocks)
+    blocks
 }
 
 fn output_matches(actual: &[u8], expected: &str) -> bool {
@@ -114,15 +114,24 @@ fn run_example(language: &str, code: &str, tag: &str) -> io::Result<Vec<u8>> {
         let deps = exe
             .parent()
             .ok_or_else(|| io::Error::other("test executable folder"))?;
+        let profile = exe
+            .ancestors()
+            .find(|dir| dir.join("build").is_dir())
+            .ok_or_else(|| io::Error::other("Cargo artifact folder"))?;
+        let mut folders = vec![profile.to_path_buf()];
         let mut libraries = Vec::new();
-        for entry in std::fs::read_dir(deps)? {
-            let path = entry?.path();
-            if path
-                .file_name()
-                .is_some_and(|name| name.to_string_lossy().starts_with("libricemath_fortranio-"))
-                && path.extension().is_some_and(|ext| ext == "rlib")
-            {
-                libraries.push((std::fs::metadata(&path)?.modified()?, path));
+        while let Some(folder) = folders.pop() {
+            for entry in std::fs::read_dir(folder)? {
+                let entry = entry?;
+                let path = entry.path();
+                if entry.file_type()?.is_dir() {
+                    folders.push(path);
+                } else if path.file_name().is_some_and(|name| {
+                    name.to_string_lossy().starts_with("libricemath_fortranio-")
+                }) && path.extension().is_some_and(|ext| ext == "rlib")
+                {
+                    libraries.push((std::fs::metadata(&path)?.modified()?, path));
+                }
             }
         }
         libraries.sort();
@@ -162,7 +171,7 @@ fn run_example(language: &str, code: &str, tag: &str) -> io::Result<Vec<u8>> {
 fn check_examples(language: &str) -> io::Result<()> {
     for page in guide_pages()? {
         let text = std::fs::read_to_string(&page)?;
-        let blocks = blocks(&text)?;
+        let blocks = blocks(&text);
         let expected = blocks
             .iter()
             .find(|(lang, _)| lang == "text")
@@ -222,7 +231,7 @@ fn wrong_guide_number_is_rejected() -> io::Result<()> {
         return Ok(());
     }
     let page = std::fs::read_to_string(root().join("docs/guide/read-fortran-numbers.md"))?;
-    let blocks = blocks(&page)?;
+    let blocks = blocks(&page);
     let code = blocks
         .iter()
         .find(|(lang, _)| lang == "rust")
