@@ -24,6 +24,10 @@ var rustPubFn = regexp.MustCompile(`(?m)^pub (?:const )?fn ([a-z0-9_]+)`)
 func rustFunctions(root string) ([]string, error) {
 	var names []string
 	err := filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+		// Generated forms follow the plain function in language port tasks.
+		if err == nil && d.IsDir() && d.Name() == "generated" {
+			return filepath.SkipDir
+		}
 		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".rs") {
 			return err
 		}
