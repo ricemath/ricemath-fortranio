@@ -60,12 +60,7 @@ fn shared_library() -> Option<PathBuf> {
 fn library_or_skip() -> Option<PathBuf> {
     let library = shared_library();
     if library.is_none()
-        && (cfg!(target_env = "musl")
-            || cfg!(target_arch = "x86")
-            || cfg!(target_arch = "arm")
-            || cfg!(target_arch = "s390x")
-            || cfg!(target_arch = "riscv64")
-            || cfg!(target_arch = "powerpc64"))
+        && (cfg!(target_env = "musl") || std::env::var_os("CARGO_BUILD_TARGET").is_some())
     {
         eprintln!(
             "shared C library is unavailable for this musl or emulated target; soname check ended"
