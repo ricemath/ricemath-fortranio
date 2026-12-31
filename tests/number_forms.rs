@@ -95,13 +95,21 @@ fn explicitly_listed_number_module_is_joined_and_current() {
     let script = "tools/gen_number_forms.py";
     fs::copy(here.join(script), root.join(script)).unwrap();
     // A text result needs a reason rather than a form with a standard deviation.
-    fs::write(root.join("src/number.rs"), "pub fn digits_exp() -> (String, i32) {}\n").unwrap();
+    fs::write(
+        root.join("src/number.rs"),
+        "pub fn digits_exp() -> (String, i32) {}\n",
+    )
+    .unwrap();
     assert!(tool(&root, &["--write", "number"]).0);
     assert!(tool(&root, &["--join"]).0);
     let (ok, message) = tool(&root, &["--check", "--complete"]);
     assert!(ok, "{message}");
     let joined = fs::read_to_string(root.join("docs/number-forms.tsv")).unwrap();
-    assert!(joined.lines().any(|line| line.starts_with("number\tdigits_exp\t")));
+    assert!(
+        joined
+            .lines()
+            .any(|line| line.starts_with("number\tdigits_exp\t"))
+    );
     let (ok, message) = tool(here, &["--check", "--complete"]);
     assert!(ok, "{message}");
 }
