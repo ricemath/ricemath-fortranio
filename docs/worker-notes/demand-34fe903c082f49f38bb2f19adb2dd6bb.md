@@ -3,3 +3,4 @@ I will keep the crate no_std and place allocation behind an explicit feature if 
 I will add focused Rust regression coverage and run the relevant checks offline.
 The full gate is reserved for merge tests, as required by this task.
 Confirmed all public modules use alloc; will preserve default API compatibility with a default alloc feature and make std/datcom imply it. Added a compiler regression that denies access to both alloc and std before changing the library.
+The regression failed on the original unconditional extern crate alloc (0.11 s). Added the alloc feature guards, compatibility default, implication edges, documentation, changelog part and focused gate step. mw-test is incompatible with Cargo here (--collect-only); using explicit focused Cargo targets instead.

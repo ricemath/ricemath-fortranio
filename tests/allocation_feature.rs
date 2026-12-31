@@ -7,7 +7,8 @@ use std::process::Command;
 #[test]
 fn no_features_build_without_alloc_or_std() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let output_dir = std::env::temp_dir().join(format!("fortranio-no-alloc-{}", std::process::id()));
+    let output_dir =
+        std::env::temp_dir().join(format!("fortranio-no-alloc-{}", std::process::id()));
     fs::create_dir_all(&output_dir).expect("create isolated compiler output folder");
     let unavailable = output_dir.join("unavailable.rlib");
     let output = Command::new("rustc")
