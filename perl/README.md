@@ -20,12 +20,30 @@ You need Perl 5.20 or newer, the module FFI::Platypus, and the shared C library 
 (`libricemath_fortranio_capi.so` on Linux).
 
 ```sh
-cpanm --installdeps .
-perl Makefile.PL && make && make test && make install
+cpanm Math::RiceMath::FortranIo
 ```
 
-Tell the module where the C library is: set the environment variable `RICEMATH_FORTRANIO_LIB` to its full path.
-Without it, the module looks for the library in the library path of the system.
+To install from a source folder instead: `cpanm --installdeps .`, then `perl Makefile.PL && make && make test && make install`.
+
+### Get the C library
+
+The Perl package does not contain the C library. Get it in one of these ways:
+
+- Download the C archive of your platform from the release page of
+  [ricemath-fortranio](https://github.com/ricemath/ricemath-fortranio/releases) and unpack it.
+- Or build it from the source: `cargo build --release -p ricemath-fortranio-capi`. The file is in `target/release/`.
+- Or install the module `Alien::RiceMath`, when it is available for your system.
+
+The module looks for the library in this order:
+
+1. The environment variable `RICEMATH_FORTRANIO_LIB`: the full path of the library file.
+2. The module `Alien::RiceMath`, when it is installed (it is not required).
+3. The library folders of the system, through FFI::CheckLib.
+4. The `target/release` and `target/debug` folders of the repository.
+
+The file is `libricemath_fortranio_capi.so` on Linux, `libricemath_fortranio_capi.dylib` on macOS and
+`ricemath_fortranio_capi.dll` on Windows. When the module finds nothing, it dies with one error that says what to
+install and which variable to set.
 
 ## Example
 
@@ -120,7 +138,7 @@ capture writers of the Rust library are not in the C library yet, so they are no
 
 ## Release notes
 
-0.001: first version. All functions of the C library have a Perl function. The tests replay the gfortran fixtures of
+v0.1.0: first version. All functions of the C library have a Perl function. The tests replay the gfortran fixtures of
 the library and check each result bit for bit.
 
 ---

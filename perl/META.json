@@ -1,6 +1,6 @@
 {
    "abstract" : "Read and write numbers and records as a Fortran program does",
-   "author" : [ "Kevin J. Rice" ],
+   "author" : [ "Kevin J. Rice <info@ricemath.com>" ],
    "dynamic_config" : 0,
    "generated_by" : "hand written",
    "license" : [ "mit", "apache_2_0" ],
@@ -8,6 +8,7 @@
    "name" : "Math-RiceMath-FortranIo",
    "prereqs" : {
       "runtime" : {
+         "recommends" : { "Alien::RiceMath" : "0" },
          "requires" : {
             "FFI::CheckLib" : "0",
             "FFI::Platypus" : "2.00",
@@ -19,7 +20,13 @@
    },
    "release_status" : "stable",
    "resources" : {
-      "repository" : { "type" : "git", "url" : "https://github.com/ricemath/ricemath-fortranio" }
+      "bugtracker" : { "web" : "https://github.com/ricemath/ricemath-fortranio/issues" },
+      "homepage" : "https://ricemath.com",
+      "repository" : {
+         "type" : "git",
+         "url" : "https://github.com/ricemath/ricemath-fortranio.git",
+         "web" : "https://github.com/ricemath/ricemath-fortranio"
+      }
    },
-   "version" : "0.001"
+   "version" : "v0.1.0"
 }

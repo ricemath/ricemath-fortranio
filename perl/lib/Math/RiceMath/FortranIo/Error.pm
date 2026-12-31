@@ -3,7 +3,7 @@ package Math::RiceMath::FortranIo::Error;
 use strict;
 use warnings;
 
-our $VERSION = '0.001';
+our $VERSION = 'v0.1.0';
 
 use overload
     '""'     => \&message,

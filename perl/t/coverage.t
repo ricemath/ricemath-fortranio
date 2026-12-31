@@ -20,6 +20,9 @@ sub slurp {
     return $text;
 }
 
+my $header_path = File::Spec->catfile( $Bin, File::Spec->updir, File::Spec->updir, 'capi', 'include', 'ricemath_fortranio.h' );
+plan skip_all => 'the C header of the repository is not in this archive' if !-f $header_path;
+
 my $header = slurp( File::Spec->updir, 'capi', 'include', 'ricemath_fortranio.h' );
 my $module = slurp( 'lib', 'Math', 'RiceMath', 'FortranIo.pm' );
 my $page   = slurp('README.md');
