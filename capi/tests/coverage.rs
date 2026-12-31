@@ -1,8 +1,4 @@
 //! Every public free function of the Rust crate has a C export, or is listed here with the reason it has none.
-#![expect(
-    clippy::unwrap_used,
-    reason = "test code: unwrap, indexing and casts stop a failing test at once"
-)]
 use std::fs;
 use std::path::Path;
 
@@ -56,8 +52,10 @@ const EXCLUDED: &[(&str, &str)] = &[
 ];
 
 fn files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
-    for e in fs::read_dir(dir).unwrap() {
-        let p = e.unwrap().path();
+    let listing = fs::read_dir(dir);
+    assert!(listing.is_ok(), "cannot list {}", dir.display());
+    for e in listing.into_iter().flatten().flatten() {
+        let p = e.path();
         if p.is_dir() {
             files(&p, out);
         } else if p.extension().is_some_and(|x| x == "rs") {
@@ -74,10 +72,12 @@ fn each_public_function_has_an_export_or_a_reason() {
     let header = fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("include/ricemath_fortranio.h"),
     )
-    .unwrap();
+    .unwrap_or_default();
+    assert!(!header.is_empty(), "the header is missing");
     let mut found = 0;
     for f in fs_ {
-        for line in fs::read_to_string(&f).unwrap().lines() {
+        let text = fs::read_to_string(&f).unwrap_or_default();
+        for line in text.lines() {
             let Some(rest) = line.strip_prefix("pub fn ") else {
                 continue;
             };

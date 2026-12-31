@@ -1,8 +1,4 @@
-//! Tests for Format::parse: parts of each edit descriptor, the normal form, errors and limits.
-#![expect(
-    clippy::pedantic,
-    reason = "test and port code; pedantic style lints are not worth the noise here"
-)]
+//! Tests for `Format::parse`: parts of each edit descriptor, the normal form, errors and limits.
 
 use ricemath_fortranio::format::{Format, Item, Node};
 use ricemath_fortranio::value::ErrorKind;
@@ -131,7 +127,7 @@ fn comma_is_optional_only_where_fortran_allows() {
         let e = Format::parse(bad).unwrap_err();
         assert_eq!(e.kind, ErrorKind::BadFormat, "{bad}");
         assert_eq!(e.position, pos, "{bad}: {}", e.reason);
-        assert!(!e.reason.is_empty());
+        assert_ne!(e.reason, "");
     }
     assert!(Format::parse("(I5").unwrap_err().reason.contains("')'"));
     assert!(
