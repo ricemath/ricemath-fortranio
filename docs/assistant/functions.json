@@ -1,0 +1,1941 @@
+{
+ "library": "ricemath-fortranio",
+ "groups": [
+  {
+   "id": "numbers",
+   "title": "Reading and writing single numbers"
+  },
+  {
+   "id": "formats",
+   "title": "FORMAT and list-directed input and output"
+  },
+  {
+   "id": "unformatted",
+   "title": "Unformatted binary files"
+  },
+  {
+   "id": "compare",
+   "title": "Comparing outputs by their numbers"
+  },
+  {
+   "id": "capture",
+   "title": "Recorded calls and replay"
+  },
+  {
+   "id": "text",
+   "title": "Lines of text and card images"
+  }
+ ],
+ "functions": [
+  {
+   "function": "compare_arrays",
+   "summary": "Differences between two arrays of numbers within a tolerance",
+   "other_names": [
+    "diff arrays",
+    "array tolerance compare",
+    "allclose",
+    "numpy allclose",
+    "isclose"
+   ],
+   "group": "compare",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "same as the numbers",
+     "meaning": "first array, column-major"
+    },
+    {
+     "name": "b",
+     "unit": "same as the numbers",
+     "meaning": "second array, column-major"
+    },
+    {
+     "name": "shape",
+     "unit": "1",
+     "meaning": "size of each dimension"
+    },
+    {
+     "name": "opts",
+     "unit": "1",
+     "meaning": "optional rules dictionary of the comparison"
+    },
+    {
+     "name": "abs_tol",
+     "unit": "same as the numbers",
+     "meaning": "largest allowed absolute difference"
+    },
+    {
+     "name": "rel_tol",
+     "unit": "1",
+     "meaning": "largest allowed relative difference"
+    },
+    {
+     "name": "printed_digits",
+     "unit": "1",
+     "meaning": "true: allow the rounding of the printed digits"
+    },
+    {
+     "name": "nan_equal",
+     "unit": "1",
+     "meaning": "true: treat NaN as equal to NaN"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "report",
+     "unit": "text",
+     "meaning": "yes or no, and the list of differences"
+    }
+   ],
+   "forms": [
+    "compare_arrays_f32"
+   ],
+   "example": {
+    "arguments": {
+     "a": [
+      1.0,
+      2.0
+     ],
+     "b": [
+      1.0,
+      2.0000001
+     ],
+     "shape": [
+      2
+     ],
+     "abs_tol": 0.001
+    },
+    "result": "EQUAL\nnumbers compared: 2; equal bits: 1; within tolerance: 1; outside tolerance: 0\ntext differences: 0; lines only in A: 0; lines only in B: 0\nlargest absolute difference: 9.999999983634211e-8 (2.0 vs 2.0000001) at element (2) index 2\nlargest relative difference: 4.9999997418171186e-8 (2.0 vs 2.0000001) at element (2) index 2\nlargest difference in units in the last place: 225179981\n"
+   },
+   "source": "definition"
+  },
+  {
+   "function": "compare_files",
+   "summary": "Differences between the numbers of two output files within a tolerance",
+   "other_names": [
+    "diff output files",
+    "compare two files",
+    "numeric diff",
+    "file tolerance compare"
+   ],
+   "group": "compare",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "path",
+     "meaning": "first text file"
+    },
+    {
+     "name": "b",
+     "unit": "path",
+     "meaning": "second text file"
+    },
+    {
+     "name": "rel",
+     "unit": "1",
+     "meaning": "largest allowed relative difference"
+    },
+    {
+     "name": "abs",
+     "unit": "same as the numbers",
+     "meaning": "largest allowed absolute difference"
+    },
+    {
+     "name": "printed_digits",
+     "unit": "1",
+     "meaning": "true: allow the rounding of the printed digits"
+    },
+    {
+     "name": "nan_equal",
+     "unit": "1",
+     "meaning": "true: treat NaN as equal to NaN"
+    },
+    {
+     "name": "exact_blanks",
+     "unit": "1",
+     "meaning": "true: blanks must be equal"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "report",
+     "unit": "text",
+     "meaning": "yes or no, and the list of differences"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": "tests/data/compare/table_a.txt",
+     "b": "tests/data/compare/table_b.txt",
+     "rel": 1e-06
+    },
+    "result": "DIFFERENT\nnumbers compared: 12; equal bits: 5; within tolerance: 0; outside tolerance: 7\ntext differences: 0; lines only in A: 0; lines only in B: 0\nlargest absolute difference: 2.3e1 (25.0 vs 2.0) at A line 2 column 15, B line 2 column 15, number 3\nlargest relative difference: 1e0 (11.0 vs 0.0) at A line 2 column 21, B line 2 column 21, number 5\nfirst 7 of 7 differences:\n  A line 2 column 7, B line 2 column 7, number 1: number 2026 vs 2027\n  A line 2 column 12, B line 2 column 12, number 2: number 12 vs 01\n  A line 2 column 15, B line 2 column 15, number 3: number 25 vs 02\n  A line 2 column 18, B line 2 column 18, number 4: number 10 vs 09\n  A line 2 column 21, B line 2 column 21, number 5: number 11 vs 00\n  A line 2 column 24, B line 2 column 24, number 6: number 12 vs 01\n  A line 5 column 18, B line 5 column 15, number 3: number 3.75000 vs 3.76000\n"
+   },
+   "source": "definition"
+  },
+  {
+   "function": "compare_text",
+   "summary": "Differences between two output texts, read by their numbers within a tolerance",
+   "other_names": [
+    "diff outputs",
+    "compare outputs",
+    "text tolerance compare",
+    "numeric diff"
+   ],
+   "group": "compare",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "text",
+     "meaning": "first output text"
+    },
+    {
+     "name": "b",
+     "unit": "text",
+     "meaning": "second output text"
+    },
+    {
+     "name": "opts",
+     "unit": "1",
+     "meaning": "optional rules dictionary"
+    },
+    {
+     "name": "abs_tol",
+     "unit": "same as the numbers",
+     "meaning": "largest allowed absolute difference"
+    },
+    {
+     "name": "rel_tol",
+     "unit": "1",
+     "meaning": "largest allowed relative difference"
+    },
+    {
+     "name": "printed_digits",
+     "unit": "1",
+     "meaning": "true: allow the rounding of the printed digits"
+    },
+    {
+     "name": "nan_equal",
+     "unit": "1",
+     "meaning": "true: treat NaN as equal to NaN"
+    },
+    {
+     "name": "exact_blanks",
+     "unit": "1",
+     "meaning": "true: blanks must be equal"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "report",
+     "unit": "text",
+     "meaning": "yes or no, and the list of differences"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": "x = 0.1000E+01\n",
+     "b": "x = 1.00000\n"
+    },
+    "result": "EQUAL\nnumbers compared: 1; equal bits: 1; within tolerance: 0; outside tolerance: 0\ntext differences: 0; lines only in A: 0; lines only in B: 0\n"
+   },
+   "source": "definition"
+  },
+  {
+   "function": "detect_layout",
+   "summary": "Record marker size and byte order of an unformatted binary file",
+   "other_names": [
+    "find record marker",
+    "endianness",
+    "guess unformatted layout",
+    "byte order of file"
+   ],
+   "group": "unformatted",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "first",
+     "unit": "bytes",
+     "meaning": "first bytes of the file"
+    },
+    {
+     "name": "file_len",
+     "unit": "bytes",
+     "meaning": "length of the file"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "layouts",
+     "unit": "list",
+     "meaning": "pairs of marker size in bytes and byte order"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "first": [
+      8,
+      0,
+      0,
+      0,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      8,
+      0,
+      0,
+      0
+     ],
+     "file_len": 16
+    },
+    "result": [
+     [
+      4,
+      "little"
+     ]
+    ]
+   },
+   "source": "detect_layout"
+  },
+  {
+   "function": "digits_exp",
+   "summary": "Decimal digits of a number in scientific form, with the exponent",
+   "other_names": [
+    "scientific digits",
+    "significant digits",
+    "round to n digits",
+    "exponent form"
+   ],
+   "group": "numbers",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "1",
+     "meaning": "number to write"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "count of significant digits"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "digits",
+     "unit": "text",
+     "meaning": "the digits"
+    },
+    {
+     "name": "exponent",
+     "unit": "1",
+     "meaning": "power of ten"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "x": 12345.0,
+     "n": 3
+    },
+    "result": [
+     "123",
+     4
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "digits_fixed",
+   "summary": "Decimal digits of a number rounded to a number of places after the point",
+   "other_names": [
+    "round to decimals",
+    "fixed point digits",
+    "format F",
+    "ROUND function"
+   ],
+   "group": "numbers",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "1",
+     "meaning": "number to write"
+    },
+    {
+     "name": "d",
+     "unit": "1",
+     "meaning": "count of places after the decimal point"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "digits",
+     "unit": "text",
+     "meaning": "the digits"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "x": 0.25,
+     "d": 1
+    },
+    "result": "0.2"
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "encode_call",
+   "summary": "Binary bytes of one recorded call of a Fortran routine",
+   "other_names": [
+    "write rmcase call",
+    "record a call",
+    "serialise call"
+   ],
+   "group": "capture",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "c",
+     "unit": "1",
+     "meaning": "dictionary with name, number and args of the call"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "bytes",
+     "unit": "bytes",
+     "meaning": "the call in the rmcase 1 form"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "c": {
+      "name": "F",
+      "number": 1,
+      "args": []
+     }
+    },
+    "result": [
+     67,
+     65,
+     76,
+     76,
+     1,
+     0,
+     0,
+     0,
+     70,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "encode_header",
+   "summary": "Binary bytes at the start of a file of recorded calls",
+   "other_names": [
+    "rmcase header",
+    "start of case file",
+    "magic bytes"
+   ],
+   "group": "capture",
+   "whole_task": false,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "bytes",
+     "unit": "bytes",
+     "meaning": "the file header in the rmcase 1 form"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {},
+    "result": [
+     114,
+     109,
+     99,
+     97,
+     115,
+     101,
+     32,
+     49,
+     10,
+     98,
+     121,
+     116,
+     101,
+     45,
+     111,
+     114,
+     100,
+     101,
+     114,
+     32,
+     108,
+     105,
+     116,
+     116,
+     108,
+     101,
+     10,
+     119,
+     114,
+     105,
+     116,
+     101,
+     114,
+     32,
+     114,
+     105,
+     99,
+     101,
+     109,
+     97,
+     116,
+     104,
+     45,
+     102,
+     111,
+     114,
+     116,
+     114,
+     97,
+     110,
+     105,
+     111,
+     10,
+     100,
+     97,
+     116,
+     97,
+     10
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "expand_tabs",
+   "summary": "Text line with each tab changed to blanks up to the next tab stop of 8",
+   "other_names": [
+    "detab",
+    "tabs to spaces",
+    "expandtabs",
+    "tab stops"
+   ],
+   "group": "text",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "line",
+     "unit": "text",
+     "meaning": "one line of text"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "line",
+     "unit": "text",
+     "meaning": "the line with blanks in place of tabs"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "line": "a\tb"
+    },
+    "result": "a       b"
+   },
+   "source": "definition"
+  },
+  {
+   "function": "extract",
+   "summary": "Recorded calls with chosen numbers, copied to a new file of calls",
+   "other_names": [
+    "select calls",
+    "subset of calls",
+    "cut cases",
+    "filter recorded calls"
+   ],
+   "group": "capture",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "cases",
+     "unit": "bytes",
+     "meaning": "file of recorded calls"
+    },
+    {
+     "name": "keep",
+     "unit": "1",
+     "meaning": "call numbers to keep, counted from 1"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "cases",
+     "unit": "bytes",
+     "meaning": "new file with the chosen calls"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "cases": [
+      114,
+      109,
+      99,
+      97,
+      115,
+      101,
+      32,
+      49,
+      10,
+      98,
+      121,
+      116,
+      101,
+      45,
+      111,
+      114,
+      100,
+      101,
+      114,
+      32,
+      108,
+      105,
+      116,
+      116,
+      108,
+      101,
+      10,
+      119,
+      114,
+      105,
+      116,
+      101,
+      114,
+      32,
+      114,
+      105,
+      99,
+      101,
+      109,
+      97,
+      116,
+      104,
+      45,
+      102,
+      111,
+      114,
+      116,
+      114,
+      97,
+      110,
+      105,
+      111,
+      10,
+      100,
+      97,
+      116,
+      97,
+      10,
+      67,
+      65,
+      76,
+      76,
+      1,
+      0,
+      0,
+      0,
+      70,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      67,
+      65,
+      76,
+      76,
+      1,
+      0,
+      0,
+      0,
+      70,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "keep": [
+      2
+     ]
+    },
+    "result": [
+     114,
+     109,
+     99,
+     97,
+     115,
+     101,
+     32,
+     49,
+     10,
+     98,
+     121,
+     116,
+     101,
+     45,
+     111,
+     114,
+     100,
+     101,
+     114,
+     32,
+     108,
+     105,
+     116,
+     116,
+     108,
+     101,
+     10,
+     119,
+     114,
+     105,
+     116,
+     101,
+     114,
+     32,
+     114,
+     105,
+     99,
+     101,
+     109,
+     97,
+     116,
+     104,
+     45,
+     102,
+     111,
+     114,
+     116,
+     114,
+     97,
+     110,
+     105,
+     111,
+     10,
+     100,
+     97,
+     116,
+     97,
+     10,
+     67,
+     65,
+     76,
+     76,
+     1,
+     0,
+     0,
+     0,
+     70,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "fixed_columns",
+   "summary": "Fields of a card image cut at fixed column widths",
+   "other_names": [
+    "split by column widths",
+    "fixed width fields",
+    "card columns",
+    "cut columns"
+   ],
+   "group": "text",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "line",
+     "unit": "text",
+     "meaning": "one line of text"
+    },
+    {
+     "name": "widths",
+     "unit": "characters",
+     "meaning": "width of each field"
+    },
+    {
+     "name": "tabs",
+     "unit": "1",
+     "meaning": "true: expand tabs first"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "fields",
+     "unit": "text",
+     "meaning": "one text for each field"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "line": "  12  3.5abc",
+     "widths": [
+      4,
+      2,
+      3
+     ]
+    },
+    "result": [
+     "  12",
+     "  ",
+     "3.5"
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "iter_records",
+   "summary": "Records of a sequential unformatted Fortran file held in memory",
+   "other_names": [
+    "split records",
+    "read binary records",
+    "record iterator",
+    "walk records"
+   ],
+   "group": "unformatted",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "data",
+     "unit": "bytes",
+     "meaning": "whole content of the file"
+    },
+    {
+     "name": "marker",
+     "unit": "bytes",
+     "meaning": "size of the record marker, 4 or 8"
+    },
+    {
+     "name": "endian",
+     "unit": "1",
+     "meaning": "byte order, little or big"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "records",
+     "unit": "bytes",
+     "meaning": "the bytes of each record"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "data": [
+      8,
+      0,
+      0,
+      0,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      8,
+      0,
+      0,
+      0
+     ],
+     "marker": 4,
+     "endian": "little"
+    },
+    "result": [
+     [
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72
+     ]
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "parse_int_field",
+   "summary": "Whole number read from a fixed-width integer field of a Fortran record",
+   "other_names": [
+    "read Iw",
+    "integer field",
+    "read integer",
+    "atoi",
+    "VALUE"
+   ],
+   "group": "numbers",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "text",
+     "unit": "text",
+     "meaning": "the characters of the field"
+    },
+    {
+     "name": "w",
+     "unit": "characters",
+     "meaning": "width of the field"
+    },
+    {
+     "name": "blanks",
+     "unit": "1",
+     "meaning": "how blanks count: null or zero"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "1",
+     "meaning": "the integer"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "text": " -12",
+     "w": 4
+    },
+    "result": -12
+   },
+   "source": "parse_int_field"
+  },
+  {
+   "function": "parse_layout",
+   "summary": "Size and type of each item in a description of the fields of a record",
+   "other_names": [
+    "record layout",
+    "parse field list",
+    "struct layout",
+    "record fields"
+   ],
+   "group": "unformatted",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "text",
+     "unit": "text",
+     "meaning": "layout such as i4, 3*r8, a10"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "items",
+     "unit": "list",
+     "meaning": "repeat count, type letter and size of each item"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "text": "i4, 3*r8, a10"
+    },
+    "result": [
+     [
+      1,
+      "i",
+      4
+     ],
+     [
+      3,
+      "r",
+      8
+     ],
+     [
+      1,
+      "a",
+      10
+     ]
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "parse_logical_field",
+   "summary": "True or false read from a fixed-width logical field of a Fortran record",
+   "other_names": [
+    "read Lw",
+    "logical field",
+    "read boolean",
+    "parse .true."
+   ],
+   "group": "numbers",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "text",
+     "unit": "text",
+     "meaning": "the characters of the field"
+    },
+    {
+     "name": "w",
+     "unit": "characters",
+     "meaning": "width of the field"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "1",
+     "meaning": "true or false"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "text": ".false.",
+     "w": 7
+    },
+    "result": false
+   },
+   "source": "parse_logical_field"
+  },
+  {
+   "function": "parse_radix_field",
+   "summary": "Whole number read from a binary, octal or hex field of a Fortran record",
+   "other_names": [
+    "read Bw Ow Zw",
+    "hex field",
+    "octal field",
+    "binary field",
+    "strtol"
+   ],
+   "group": "numbers",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "text",
+     "unit": "text",
+     "meaning": "the characters of the field"
+    },
+    {
+     "name": "w",
+     "unit": "characters",
+     "meaning": "width of the field"
+    },
+    {
+     "name": "radix",
+     "unit": "1",
+     "meaning": "base of the number: 2, 8 or 16"
+    },
+    {
+     "name": "blanks",
+     "unit": "1",
+     "meaning": "how blanks count: null or zero"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "1",
+     "meaning": "the unsigned integer"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "text": "ff",
+     "w": 2,
+     "radix": 16
+    },
+    "result": 255
+   },
+   "source": "parse_radix_field"
+  },
+  {
+   "function": "parse_real_field",
+   "summary": "Real number read from a fixed-width field; with no point the last digits are the fraction",
+   "other_names": [
+    "read Fw.d",
+    "real field",
+    "read E field",
+    "read D field",
+    "strtod",
+    "implied decimal point"
+   ],
+   "group": "numbers",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "text",
+     "unit": "text",
+     "meaning": "the characters of the field"
+    },
+    {
+     "name": "w",
+     "unit": "characters",
+     "meaning": "width of the field"
+    },
+    {
+     "name": "d",
+     "unit": "characters",
+     "meaning": "count of digits after the implied point"
+    },
+    {
+     "name": "scale",
+     "unit": "1",
+     "meaning": "scale factor, power of ten"
+    },
+    {
+     "name": "blanks",
+     "unit": "1",
+     "meaning": "how blanks count: null or zero"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "1",
+     "meaning": "the real number"
+    }
+   ],
+   "forms": [
+    "parse_real_field_f32"
+   ],
+   "example": {
+    "arguments": {
+     "text": "  1234",
+     "w": 6,
+     "d": 2
+    },
+    "result": 12.34
+   },
+   "source": "parse_real_field"
+  },
+  {
+   "function": "parse_real_free",
+   "summary": "Real number read from free text, such as 1.5-3, 1D3 or inf",
+   "other_names": [
+    "list-directed real",
+    "read free real",
+    "strtod",
+    "parse D exponent",
+    "float from text"
+   ],
+   "group": "numbers",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "text",
+     "unit": "text",
+     "meaning": "the number as written"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "1",
+     "meaning": "the real number"
+    }
+   ],
+   "forms": [
+    "parse_real_free_f32"
+   ],
+   "example": {
+    "arguments": {
+     "text": "1.5-3"
+    },
+    "result": 0.0015
+   },
+   "source": "parse_real_free"
+  },
+  {
+   "function": "read_formatted",
+   "summary": "Values read from lines of text by a FORMAT such as (I4,F8.3)",
+   "other_names": [
+    "read with format",
+    "READ fmt",
+    "formatted read",
+    "sscanf",
+    "fixed format input"
+   ],
+   "group": "formats",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "format",
+     "unit": "text",
+     "meaning": "the FORMAT, in brackets"
+    },
+    {
+     "name": "records",
+     "unit": "text",
+     "meaning": "the lines of text"
+    },
+    {
+     "name": "kinds",
+     "unit": "1",
+     "meaning": "type of each wanted value"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "values",
+     "unit": "list",
+     "meaning": "the values read"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "format": "(F6.2/F5.0)",
+     "records": [
+      "1234",
+      "12+3"
+     ],
+     "kinds": [
+      "r8",
+      "r8"
+     ]
+    },
+    "result": [
+     12.34,
+     12000.0
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "read_formatted_with",
+   "summary": "Values read from lines of text by a FORMAT, with options such as no padding",
+   "other_names": [
+    "read with format options",
+    "strict formatted read",
+    "READ fmt pad"
+   ],
+   "group": "formats",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "format",
+     "unit": "text",
+     "meaning": "the FORMAT, in brackets"
+    },
+    {
+     "name": "records",
+     "unit": "text",
+     "meaning": "the lines of text"
+    },
+    {
+     "name": "kinds",
+     "unit": "1",
+     "meaning": "type of each wanted value"
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "options, for example pad"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "values",
+     "unit": "list",
+     "meaning": "the values read"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "format": "(I4)",
+     "records": [
+      "  42"
+     ],
+     "kinds": [
+      "i4"
+     ],
+     "options": {
+      "pad": true
+     }
+    },
+    "result": [
+     42
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "read_list",
+   "summary": "Values read from free text with blanks, commas, repeats like 2*4, and null items",
+   "other_names": [
+    "list-directed read",
+    "READ *",
+    "free format input",
+    "parse csv numbers",
+    "read free text"
+   ],
+   "group": "formats",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "text",
+     "unit": "text",
+     "meaning": "the text to read"
+    },
+    {
+     "name": "kinds",
+     "unit": "1",
+     "meaning": "type of each wanted value"
+    },
+    {
+     "name": "out",
+     "unit": "1",
+     "meaning": "values that stay when an item is null"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "values",
+     "unit": "list",
+     "meaning": "the values read"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "text": "2*4,/",
+     "kinds": [
+      "r8",
+      "r8",
+      "r8"
+     ],
+     "out": [
+      -99.0,
+      -99.0,
+      -99.0
+     ]
+    },
+    "result": [
+     true,
+     true,
+     false
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "read_list_with",
+   "summary": "Values read from free text, with options such as a comma for the decimal point",
+   "other_names": [
+    "decimal comma read",
+    "European number read",
+    "list-directed options",
+    "READ * decimal comma"
+   ],
+   "group": "formats",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "text",
+     "unit": "text",
+     "meaning": "the text to read"
+    },
+    {
+     "name": "kinds",
+     "unit": "1",
+     "meaning": "type of each wanted value"
+    },
+    {
+     "name": "out",
+     "unit": "1",
+     "meaning": "values that stay when an item is null"
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "options dictionary"
+    },
+    {
+     "name": "decimal_comma",
+     "unit": "1",
+     "meaning": "true: the comma is the decimal point"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "values",
+     "unit": "list",
+     "meaning": "the values read"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "text": "1,5; 2,5",
+     "kinds": [
+      "r8",
+      "r8"
+     ],
+     "decimal_comma": true
+    },
+    "result": [
+     1.5,
+     2.5
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "read_unformatted",
+   "summary": "Records of an unformatted binary file written by a Fortran program",
+   "other_names": [
+    "read binary file",
+    "read Fortran binary",
+    "sequential unformatted",
+    "open unformatted",
+    "read records from file"
+   ],
+   "group": "unformatted",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "path",
+     "unit": "path",
+     "meaning": "the file"
+    },
+    {
+     "name": "dtype",
+     "unit": "1",
+     "meaning": "type of the numbers in a record, or none for bytes"
+    },
+    {
+     "name": "marker",
+     "unit": "bytes",
+     "meaning": "size of the record marker, found if not given"
+    },
+    {
+     "name": "endian",
+     "unit": "1",
+     "meaning": "byte order, found if not given"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "records",
+     "unit": "bytes",
+     "meaning": "the content of each record"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "path": "tests/data/assistant_records.bin"
+    },
+    "result": [
+     [
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72
+     ]
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "reduce",
+   "summary": "Call numbers of the worst differences, from the summary of a replay",
+   "other_names": [
+    "pick worst calls",
+    "shrink test cases",
+    "largest differences",
+    "select extremes"
+   ],
+   "group": "capture",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "report",
+     "unit": "1",
+     "meaning": "summary of a replay, with a record for each call"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "count of worst calls to keep"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "numbers",
+     "unit": "1",
+     "meaning": "call numbers counted from 1, sorted"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "report": {
+      "summaries": [
+       {
+        "number": 1,
+        "max_abs": 0.1,
+        "ranges": []
+       },
+       {
+        "number": 2,
+        "max_abs": 0.5,
+        "ranges": []
+       }
+      ]
+     },
+     "n": 1
+    },
+    "result": [
+     2
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "replay",
+   "summary": "Differences between recorded outputs of an old routine and the new ones",
+   "other_names": [
+    "regression replay",
+    "rerun recorded calls",
+    "golden test",
+    "compare old and new routine"
+   ],
+   "group": "capture",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "cases",
+     "unit": "bytes",
+     "meaning": "file of recorded calls"
+    },
+    {
+     "name": "abs_tol",
+     "unit": "same as the numbers",
+     "meaning": "largest allowed absolute difference"
+    },
+    {
+     "name": "rel_tol",
+     "unit": "1",
+     "meaning": "largest allowed relative difference"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "report",
+     "unit": "text",
+     "meaning": "yes or no, and the list of differences"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "cases": [
+      114,
+      109,
+      99,
+      97,
+      115,
+      101,
+      32,
+      49,
+      10,
+      98,
+      121,
+      116,
+      101,
+      45,
+      111,
+      114,
+      100,
+      101,
+      114,
+      32,
+      108,
+      105,
+      116,
+      116,
+      108,
+      101,
+      10,
+      119,
+      114,
+      105,
+      116,
+      101,
+      114,
+      32,
+      114,
+      105,
+      99,
+      101,
+      109,
+      97,
+      116,
+      104,
+      45,
+      102,
+      111,
+      114,
+      116,
+      114,
+      97,
+      110,
+      105,
+      111,
+      10,
+      100,
+      97,
+      116,
+      97,
+      10,
+      67,
+      65,
+      76,
+      76,
+      1,
+      0,
+      0,
+      0,
+      70,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      67,
+      65,
+      76,
+      76,
+      1,
+      0,
+      0,
+      0,
+      70,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "result": "calls: 2\nresult: equal within the tolerances\n"
+   },
+   "source": "definition"
+  },
+  {
+   "function": "trim",
+   "summary": "Text without the blanks at its end",
+   "other_names": [
+    "TRIM",
+    "rstrip",
+    "remove trailing blanks",
+    "strip trailing spaces"
+   ],
+   "group": "text",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "text",
+     "unit": "text",
+     "meaning": "the text"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "text",
+     "unit": "text",
+     "meaning": "the text without final blanks"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "text": "abc   "
+    },
+    "result": "abc"
+   },
+   "source": "definition"
+  },
+  {
+   "function": "write_formatted",
+   "summary": "Lines of text made from values by a FORMAT such as (I3,F7.2)",
+   "other_names": [
+    "write with format",
+    "WRITE fmt",
+    "formatted output",
+    "sprintf",
+    "print with format"
+   ],
+   "group": "formats",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "format",
+     "unit": "text",
+     "meaning": "the FORMAT, in brackets"
+    },
+    {
+     "name": "values",
+     "unit": "1",
+     "meaning": "the values to write"
+    },
+    {
+     "name": "kinds",
+     "unit": "1",
+     "meaning": "type of each value"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "records",
+     "unit": "text",
+     "meaning": "the lines of text"
+    }
+   ],
+   "forms": [
+    "write_formatted_to"
+   ],
+   "example": {
+    "arguments": {
+     "format": "(I3,F7.2)",
+     "values": [
+      5,
+      0.5
+     ]
+    },
+    "result": [
+     "  5   0.50"
+    ]
+   },
+   "source": "write_formatted"
+  },
+  {
+   "function": "write_formatted_to",
+   "summary": "Lines of text made from values by a FORMAT and put into a stream or list",
+   "other_names": [
+    "write with format to stream",
+    "WRITE to unit",
+    "formatted output to file"
+   ],
+   "group": "formats",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "format",
+     "unit": "text",
+     "meaning": "the FORMAT, in brackets"
+    },
+    {
+     "name": "values",
+     "unit": "1",
+     "meaning": "the values to write"
+    },
+    {
+     "name": "out",
+     "unit": "1",
+     "meaning": "list or stream that takes the lines"
+    },
+    {
+     "name": "kinds",
+     "unit": "1",
+     "meaning": "type of each value"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "count",
+     "unit": "1",
+     "meaning": "count of lines written"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "format": "(I3,F7.2)",
+     "values": [
+      5,
+      0.5
+     ],
+     "out": [
+      "  5   0.50",
+      "  5   0.50",
+      "  5   0.50"
+     ]
+    },
+    "result": 1
+   },
+   "source": "definition"
+  },
+  {
+   "function": "write_list",
+   "summary": "Lines of text of values in the form of PRINT * of gfortran",
+   "other_names": [
+    "PRINT *",
+    "list-directed write",
+    "free format output",
+    "print numbers like gfortran"
+   ],
+   "group": "formats",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "values",
+     "unit": "1",
+     "meaning": "the values to write"
+    },
+    {
+     "name": "line_length",
+     "unit": "characters",
+     "meaning": "line width, 0 for no break"
+    },
+    {
+     "name": "kinds",
+     "unit": "1",
+     "meaning": "type of each value"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "records",
+     "unit": "text",
+     "meaning": "the lines of text"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "values": [
+      1.5
+     ]
+    },
+    "result": [
+     "   1.5000000000000000     "
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "write_records",
+   "summary": "Bytes of a sequential unformatted Fortran file made from records",
+   "other_names": [
+    "write binary records",
+    "make unformatted file",
+    "write Fortran binary",
+    "record markers"
+   ],
+   "group": "unformatted",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "records",
+     "unit": "bytes",
+     "meaning": "the bytes of each record"
+    },
+    {
+     "name": "marker",
+     "unit": "bytes",
+     "meaning": "size of the record marker, 4 or 8"
+    },
+    {
+     "name": "endian",
+     "unit": "1",
+     "meaning": "byte order, little or big"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "data",
+     "unit": "bytes",
+     "meaning": "the file content"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "records": [
+      [
+       65,
+       66,
+       67,
+       68
+      ]
+     ]
+    },
+    "result": [
+     4,
+     0,
+     0,
+     0,
+     65,
+     66,
+     67,
+     68,
+     4,
+     0,
+     0,
+     0
+    ]
+   },
+   "source": "definition"
+  }
+ ]
+}

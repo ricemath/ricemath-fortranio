@@ -2,6 +2,7 @@
 //! recorded calls. Always `no_std`; the default `alloc` feature enables the public APIs.
 //! Disable default features to build without allocation. The `std` feature enables file I/O
 //! and implies `alloc`, as does `datcom`.
+//! The `_f32` forms take `f32`. The `_ratio` forms take integers and exact ratios ([`ExactNumber`]).
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -17,6 +18,8 @@ pub mod compare;
 #[cfg(feature = "datcom")]
 pub mod datcom;
 #[cfg(feature = "alloc")]
+mod exact_number;
+#[cfg(feature = "alloc")]
 pub mod fixed;
 #[cfg(feature = "alloc")]
 pub mod format;
@@ -30,6 +33,9 @@ pub mod number;
 pub mod unformatted;
 #[cfg(feature = "alloc")]
 pub mod value;
+
+#[cfg(feature = "alloc")]
+pub use exact_number::{ExactNumber, Fraction};
 
 #[cfg(feature = "alloc")]
 use alloc::string::String;

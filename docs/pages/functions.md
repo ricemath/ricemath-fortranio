@@ -2,7 +2,119 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-fortranio/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-fortranio/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-fortranio/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-fortranio/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-fortranio/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-fortranio/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-fortranio/blob/main/perl/README.md) | [Java](https://github.com/ricemath/ricemath-fortranio/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-fortranio/blob/main/ada/README.md) | [Kotlin](https://github.com/ricemath/ricemath-fortranio/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-fortranio/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-fortranio/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-fortranio/blob/main/matlab/README.md) | [C# and .NET](https://github.com/ricemath/ricemath-fortranio/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-fortranio/blob/main/excel/README.md) | [PHP](https://github.com/ricemath/ricemath-fortranio/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-fortranio/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-fortranio/blob/main/vb/README.md)
 
+## In plain words
+
+This library reads and writes files used by [Fortran](https://en.wikipedia.org/wiki/Fortran) programs.
+It also compares numerical outputs and replays recorded calls to help you replace an old routine.
+
+**What you can do with it:**
+
+- Read a number with [`parse_real_free`](#parse-real-free).
+- Read or write text with a layout through [`Format::parse`](#format-parse), [`read_formatted`](#read-formatted) and [`write_formatted`](#write-formatted).
+- Read values without a layout through [`read_list`](#read-list).
+- Read named settings through [`Namelist::parse`](#namelist-parse).
+- Read [binary files](https://en.wikipedia.org/wiki/Binary_file) through [`Records::new`](#records-new).
+- Compare numerical outputs through [`compare_text`](#compare-text) or [`compare_arrays`](#compare-arrays).
+- Test a replacement routine through [`replay`](#replay).
+- Read [USAF Digital DATCOM](https://en.wikipedia.org/wiki/USAF_Digital_DATCOM) input and output through [`DatcomDeck::parse`](#datcom-deck) and [`DatcomOutput::parse`](#datcom-output).
+
+**Who uses it:**
+
+- Software engineers compare an old routine's recorded outputs with a replacement's outputs.
+- Scientific programmers read text and binary results from Fortran programs.
+- Aerospace engineers check DATCOM input cards and export output tables.
+
+**Main topics:**
+
+- [Parsing](https://en.wikipedia.org/wiki/Parsing): turn number text and layout text into values the program can use.
+- [Input and output](https://en.wikipedia.org/wiki/Input/output): read and write Fortran text <abbr title="A record is a unit of data handled together, such as a text line.">records</abbr> and named groups.
+- [Binary files](https://en.wikipedia.org/wiki/Binary_file): read and write records with an explicit <abbr title="A byte is a unit of storage used to hold file data.">byte</abbr> layout.
+- [Regression testing](https://en.wikipedia.org/wiki/Regression_testing): compare outputs and replay calls after a routine changes.
+- [USAF Digital DATCOM](https://en.wikipedia.org/wiki/USAF_Digital_DATCOM): read input cards and output tables for aerodynamic work.
+
+## Words to know
+
+These links explain words; the Sources lines below give the sources of the functions.
+
+- [Fortran](https://en.wikipedia.org/wiki/Fortran) is a programming language used for scientific programs.
+- [Parsing](https://en.wikipedia.org/wiki/Parsing) means reading text according to rules to recover its parts and values.
+- [Input and output](https://en.wikipedia.org/wiki/Input/output) mean the data a program reads and writes.
+- [FORMAT](https://en.wikipedia.org/wiki/Fortran) describes how Fortran places values in text fields.
+- [List-directed input and output](https://en.wikipedia.org/wiki/Fortran) let Fortran read or write values without an explicit FORMAT.
+- [NAMELIST](https://en.wikipedia.org/wiki/Fortran) is a Fortran text form that assigns values by name within a named group.
+- [Record](https://en.wikipedia.org/wiki/Record_(computer_science)) means a unit of data handled together, such as a text line or a binary payload.
+- [Field](https://en.wikipedia.org/wiki/Field_(computer_science)) means one part of a record that holds a value.
+- [Descriptor](https://en.wikipedia.org/wiki/Fortran) means a FORMAT instruction for a value or a change of position or mode.
+- [Reversion](https://en.wikipedia.org/wiki/Fortran) means using part of a FORMAT again when values remain.
+- [Scale factor](https://en.wikipedia.org/wiki/Scientific_notation) changes the power of ten used to read or print a number.
+- [Radix](https://en.wikipedia.org/wiki/Radix) means the base of a number system.
+- [Exponent](https://en.wikipedia.org/wiki/Scientific_notation) tells how many powers of the base multiply a number.
+- [Floating-point number](https://en.wikipedia.org/wiki/Floating-point_arithmetic) stores a finite set of significant digits with an exponent.
+- [Rounding](https://en.wikipedia.org/wiki/Rounding) replaces a value with a nearby value that fits the available digits.
+- [Ties to even](https://en.wikipedia.org/wiki/Rounding) choose the result whose last digit is even when the value lies halfway between results.
+- [Infinity](https://en.wikipedia.org/wiki/IEEE_754) is a special floating-point value used beyond the finite range.
+- [NaN](https://en.wikipedia.org/wiki/NaN) means a floating-point value that is not a number.
+- [Overflow](https://en.wikipedia.org/wiki/Arithmetic_overflow) means a result exceeds the range its representation can hold.
+- [Integer](https://en.wikipedia.org/wiki/Integer) means a whole number.
+- [Logical value](https://en.wikipedia.org/wiki/Boolean_data_type) means true or false.
+- [Complex number](https://en.wikipedia.org/wiki/Complex_number) has a real part and an imaginary part.
+- [Byte](https://en.wikipedia.org/wiki/Byte) means a unit of storage used to hold file data.
+- [Binary file](https://en.wikipedia.org/wiki/Binary_file) stores bytes that need a layout to interpret them as values.
+- [Endianness](https://en.wikipedia.org/wiki/Endianness) means the order of bytes within a stored number.
+- [Record marker](https://en.wikipedia.org/wiki/Fortran) means a length stored beside an unformatted sequential record.
+- [Subrecord](https://en.wikipedia.org/wiki/Fortran) means a stored piece of a larger unformatted record.
+- [Sequential access](https://en.wikipedia.org/wiki/Sequential_access) reads records in their stored order.
+- [Direct access](https://en.wikipedia.org/wiki/Random_access) finds a record by its number and fixed length.
+- [Stream](https://en.wikipedia.org/wiki/Stream_(computing)) means data read or written as a sequence without record markers.
+- [Iterator](https://en.wikipedia.org/wiki/Iterator) provides the next item each time you ask for it.
+- [Array](https://en.wikipedia.org/wiki/Array_(data_structure)) holds values selected by their positions, called subscripts.
+- [Column-major order](https://en.wikipedia.org/wiki/Row-_and_column-major_order) stores adjacent rows of a column before moving to the next column.
+- [Rank](https://en.wikipedia.org/wiki/Array_(data_structure)) means the number of dimensions in an array.
+- [Schema](https://en.wikipedia.org/wiki/Data_model) describes the allowed names, types and shapes of data.
+- [Edit distance](https://en.wikipedia.org/wiki/Edit_distance) measures how many edits turn one name into another.
+- [Absolute and relative difference](https://en.wikipedia.org/wiki/Approximation_error) compare a gap directly or in relation to the values being compared.
+- [Tolerance](https://en.wikipedia.org/wiki/Approximation_error) means an allowed difference when comparing numerical results.
+- [Unit in the last place](https://en.wikipedia.org/wiki/Unit_in_the_last_place) measures the spacing of nearby floating-point values.
+- [Regression testing](https://en.wikipedia.org/wiki/Regression_testing) checks whether a change alters behavior that should stay the same.
+- [Closure](https://en.wikipedia.org/wiki/Closure_(computer_programming)) is a callable piece of code that can use values from its surrounding scope.
+- [Serialization](https://en.wikipedia.org/wiki/Serialization) turns structured values into bytes or text that can be stored and read back.
+- [CSV](https://en.wikipedia.org/wiki/Comma-separated_values) stores table rows as text fields separated by commas.
+- [JSON](https://en.wikipedia.org/wiki/JSON) stores structured values as text with named fields and lists.
+- [DATCOM](https://en.wikipedia.org/wiki/USAF_Digital_DATCOM) is a program for estimating aircraft stability and control characteristics.
+- [Control card](https://en.wikipedia.org/wiki/Punched_card) means a line of instructions in the card-based input form.
+- [Aerodynamics](https://en.wikipedia.org/wiki/Aerodynamics) studies air motion and the forces it produces.
+- [Derivative](https://en.wikipedia.org/wiki/Derivative) describes how a quantity changes as another quantity changes.
+- [Owned and borrowed values](https://en.wikipedia.org/wiki/Rust_(programming_language)) distinguish values held by the caller from references to values held elsewhere.
+
+- [Scientific notation](https://en.wikipedia.org/wiki/Scientific_notation) writes a number as significant digits multiplied by a power of ten.
+- [Fixed-point form](https://en.wikipedia.org/wiki/Fixed-point_arithmetic) places a set number of digits after the point.
+- [Null value](https://en.wikipedia.org/wiki/Fortran) in list-directed input leaves the corresponding destination value unchanged.
+- [Padding](https://en.wikipedia.org/wiki/Padding_(computing)) fills unused positions with extra characters such as blanks.
+- [Offset](https://en.wikipedia.org/wiki/Offset_(computer_science)) means a position counted from the start of some data.
+- [Shape and bounds](https://en.wikipedia.org/wiki/Array_(data_structure)) give an array's dimension lengths and allowed subscript ranges.
+- [Kind](https://en.wikipedia.org/wiki/Data_type) identifies how a value is represented, such as a real number or an integer of a chosen storage size.
+- [Allocation](https://en.wikipedia.org/wiki/Memory_management) reserves memory to hold values while a program runs.
+- [Trait](https://en.wikipedia.org/wiki/Trait_(computer_programming)) describes operations a type provides, such as writing text.
+- [Feature](https://en.wikipedia.org/wiki/Rust_(programming_language)) means a build option that enables part of this crate, such as file access through `std`.
+- [gfortran](https://en.wikipedia.org/wiki/GNU_Fortran) is the Fortran compiler used as the text-output reference for this library.
+- [Tab stop](https://en.wikipedia.org/wiki/Tab_key) is a column position where text resumes after a tab.
+
+## How the parts fit together
+
+- Numbers: use [`parse_real_free`](#parse-real-free) for standalone text or [`parse_real_field`](#parse-real-field) for a field with FORMAT rules; use [`digits_fixed` or `digits_exp`](#digits) for digit text.
+- Formatted records: call [`Format::parse`](#format-parse), then pass the result to [`read_formatted`](#read-formatted) or [`write_formatted`](#write-formatted); use [`fixed_columns`](#fixed-columns) when you only need to split a line.
+- Lists and named groups: use [`read_list`](#read-list) and [`write_list`](#write-list) without a FORMAT; for named values, call [`Namelist::parse`](#namelist-parse), [`Namelist::check`](#namelist-check), then the [typed getters](#namelist-getters) or [`Namelist::write`](#namelist-write).
+- Binary records: call [`detect_layout`](#detect-layout) when the record-marker layout is unknown, choose a confirmed layout, then use [`Records::new`](#records-new) and [`RecordReader`](#record-codec); use [`DirectFile` or `StreamCursor`](#direct-stream) for files without sequential record markers.
+- Binary output: fill a [`RecordEncoder`](#record-codec), then pass its bytes to [`RecordWriter`](#records-new) for sequential records; [`parse_layout`](#parse-layout) instead describes the fields inside a record for `read_fields`.
+- Comparisons: optionally call [`Rules::parse`](#rules-parse), then [`compare_text`](#compare-text); use [`compare_arrays`](#compare-arrays) when the values are already arrays.
+- Recorded calls: create a [`CaseReader`](#case-reader), pass it to [`replay`](#replay), then use [`reduce` and `extract`](#reduce-extract) to keep selected calls for later tests; the [encoding helpers](#case-codec) create case files from Rust.
+- DATCOM: parse a deck with [`DatcomDeck::parse`](#datcom-deck) before checking or writing it; parse result text with [`DatcomOutput::parse`](#datcom-output) before exporting tables.
+
+![Call paths for formatted text, sequential binary records, and recorded-call replay](../images/fortranio-call-map.svg)
+
 ## Reading numbers (`ricemath_fortranio::number`)
+
+<a id="parse-real-free"></a>
 
 ### `parse_real_free`
 ```rust
@@ -12,6 +124,10 @@ Reads `1.5`, `.5`, `5.`, `1E3`, `1D3`, `1.5Q2`, `1.5+3`, `inf`, `nan`. Errors: k
 byte. Limits: too large gives infinity; any length. `parse_real_free_f32` rounds to `f32`.
 Sources: `parse_real_free`: algorithm, docs/methods/number.md#parse_real_free. <!-- bibliography -->
 
+**How it fits:** Use this parser for a standalone [floating-point number](https://en.wikipedia.org/wiki/Floating-point_arithmetic). Use [`parse_real_field`](#parse-real-field) when a field has FORMAT rules, or [`read_list`](#read-list) for a sequence of values.
+
+<a id="parse-real-field"></a>
+
 ### `parse_real_field`
 ```rust
 use ricemath_fortranio::number::{parse_real_field, Blanks};
@@ -20,6 +136,10 @@ let x = parse_real_field("  1234", 6, 2, 0, Blanks::Null).unwrap(); // 12.34
 Rules of F, E, D, G input: no point means the last `d` digits are the fraction; `BZ` (`Blanks::Zero`) reads blanks as zeros;
 the scale factor applies only without an exponent. Errors: `BadNumber`.
 Sources: `parse_real_field`: algorithm, docs/methods/number.md#parse_real_field. <!-- bibliography -->
+
+**How it fits:** Use this parser after [`fixed_columns`](#fixed-columns) when you already know the field settings. Use [`read_formatted`](#read-formatted) to apply a whole FORMAT; both support [scientific notation](https://en.wikipedia.org/wiki/Scientific_notation).
+
+<a id="parse-other-fields"></a>
 
 ### `parse_int_field`, `parse_radix_field`, `parse_logical_field`
 ```rust
@@ -31,7 +151,11 @@ assert_eq!(parse_logical_field(".false.", 7), Ok(false));
 Errors: `BadNumber`, `Overflow` (integer above `i64`, radix above 64 bits), `BadLogical`.
 Sources: `parse_int_field`: algorithm, docs/methods/number.md#parse_int_field; `parse_radix_field`: algorithm, docs/methods/number.md#parse_radix_field; `parse_logical_field`: algorithm, docs/methods/number.md#parse_logical_field. <!-- bibliography -->
 
+**How it fits:** These functions read individual [fields](https://en.wikipedia.org/wiki/Field_(computer_science)) after [`fixed_columns`](#fixed-columns) splits a line. Use [`read_formatted`](#read-formatted) when a FORMAT describes the whole record.
+
 ## Writing digits
+
+<a id="digits"></a>
 
 ### `digits_fixed`, `digits_exp`
 ```rust
@@ -42,7 +166,11 @@ assert_eq!(digits_exp(12345.0, 3), ("123".into(), 4));
 Exact digits from the binary value. Not a number or infinity: empty result. Work grows with `d`, `n` and the size of `x`.
 Sources: `digits_fixed`: derived, docs/methods/number.md#digits_fixed; `digits_exp`: derived, docs/methods/number.md#digits_exp. <!-- bibliography -->
 
+**How it fits:** Use these helpers when you need digit text with explicit [rounding](https://en.wikipedia.org/wiki/Rounding). Use [`write_formatted`](#write-formatted) when you also need field widths and FORMAT descriptors.
+
 ## FORMAT (`ricemath_fortranio::format`)
+
+<a id="format-parse"></a>
 
 ### `Format::parse`
 ```rust
@@ -51,6 +179,10 @@ assert_eq!(f.to_string(), "(I5,2(F8.3,1X),A)");
 ```
 Errors: `BadFormat` with position and the missing part; `Limit` for more than 8 nested groups or a number above 100000.
 Sources: `Format::parse` is a source gap: only a paid standard; closed by the owner's decision of 2026-12-25. <!-- bibliography -->
+
+**How it fits:** This [parsing](https://en.wikipedia.org/wiki/Parsing) step produces the layout used by [`write_formatted`](#write-formatted) and [`read_formatted`](#read-formatted). Parse a layout before passing it to either function.
+
+<a id="write-formatted"></a>
 
 ### `write_formatted`, `write_formatted_to`
 ```rust
@@ -86,12 +218,16 @@ this repository describes another compiler for these rules):
 | `G12.4` | 1e10 | `|  0.1000E+11|` |
 Sources: `write_formatted`: algorithm, docs/methods/format.md#write_formatted; `write_formatted_to`: same-as. <!-- bibliography -->
 
+**How it fits:** Pass the result of [`Format::parse`](#format-parse) here to produce [Fortran](https://en.wikipedia.org/wiki/Fortran) text records. Use `write_formatted_to` for a text sink, or [`write_list`](#write-list) when no explicit FORMAT is needed.
+
 ## Unformatted files (`ricemath_fortranio::unformatted`)
 
 Files from gfortran. Sequential files have a length marker before and after each record (4 or 8 bytes, little or
 big endian). A record longer than `-fmax-subrecord-length` is in subrecords: the marker before the data is negative
 when more subrecords of the record follow; the marker after the data is negative when a subrecord came before. With
 a limit of 16 and 20 bytes of data the markers are `-16`, 16 bytes, `16`, `4`, 4 bytes, `-4`.
+
+<a id="records-new"></a>
 
 ### `Records::new`, `RecordWriter`
 ```rust
@@ -110,6 +246,10 @@ is the size of the biggest record. `FileRecords` (feature `std`) reads from `Rea
 checks each marker against the file length before it allocates.
 Sources: `Records::new`: definition, docs/methods/unformatted.md#records-accessors. <!-- bibliography -->
 
+**How it fits:** Choose the record-marker layout first, using [`detect_layout`](#detect-layout) when needed. Pass each payload to [`RecordReader`](#record-codec), or pass bytes from `RecordEncoder` to `RecordWriter` for [serialization](https://en.wikipedia.org/wiki/Serialization).
+
+<a id="detect-layout"></a>
+
 ### `detect_layout`
 ```rust
 use ricemath_fortranio::unformatted::*;
@@ -119,6 +259,10 @@ assert!(matches!(detect_layout(&data, 10), Detection::One(_)));
 Tries the 4 layouts on the first bytes; a layout fits when each marker fits in the file and each second marker
 agrees. Answers `One`, `Several` (for example a file of empty records) or `NoMatch`. Limit: only the bytes given are checked.
 Sources: `detect_layout`: algorithm, docs/methods/unformatted.md#detect_layout. <!-- bibliography -->
+
+**How it fits:** Use this check before [`Records::new`](#records-new) when marker size and [endianness](https://en.wikipedia.org/wiki/Endianness) are unknown. Resolve a `Several` result before choosing a layout; use [`DirectFile` or `StreamCursor`](#direct-stream) for files without these markers.
+
+<a id="direct-stream"></a>
 
 ### `DirectFile`, `StreamCursor`
 ```rust
@@ -130,6 +274,10 @@ assert_eq!(words.offset(2).unwrap(), 16);
 ```
 Errors: `BadRecordNumber` (record 0), `Truncated`. A stream file has no markers: use `StreamCursor` (the same type as
 `RecordReader`, with `seek`).
+
+**How it fits:** Use `DirectFile` for fixed-length [random access](https://en.wikipedia.org/wiki/Random_access), or `StreamCursor` for a stream without markers. Use [`Records::new`](#records-new) instead for sequential records, and [`RecordReader`](#record-codec) to decode their payloads.
+
+<a id="record-codec"></a>
 
 ### `RecordReader`, `RecordEncoder`
 ```rust
@@ -145,6 +293,10 @@ Reads `i8 i16 i32 i64 f32 f64` (generic), `complex`, `logical` (1, 2, 4, 8 bytes
 `finish()` fails with `BytesLeft` when bytes remain. Errors: `EndOfRecord`, `BadValue`. The size of an array is checked before
 memory is used.
 
+**How it fits:** Use these helpers to decode or encode values with explicit [endianness](https://en.wikipedia.org/wiki/Endianness). Read payloads from [`Records::new`](#records-new), or give encoded bytes to `RecordWriter`; [`parse_layout`](#parse-layout) supplies field descriptions for `read_fields`.
+
+<a id="parse-layout"></a>
+
 ### `parse_layout`
 ```rust
 use ricemath_fortranio::unformatted::*;
@@ -155,7 +307,11 @@ Items `i1 i2 i4 i8`, `r4 r8`, `c4 c8`, `l1 l2 l4 l8`, `aN`, with a repeat count.
 The example `examples/unformatted_records.rs` prints the records of a file with such a layout.
 Sources: `parse_layout`: definition, docs/methods/unformatted.md#parse_layout. <!-- bibliography -->
 
+**How it fits:** This [parsing](https://en.wikipedia.org/wiki/Parsing) step describes the values inside a binary record for [`RecordReader::read_fields`](#record-codec). It serves a different layer from [`detect_layout`](#detect-layout), which checks record markers.
+
 ## Reading with a FORMAT, and list-directed input and output
+
+<a id="read-formatted"></a>
 
 ### `read_formatted`
 ```rust
@@ -173,6 +329,10 @@ Kinds: `BadNumber`, `BadLogical`, `Overflow`, `EndOfInput`, `Mismatch`, `NoData`
 width 0), `Limit`. Limits: 5 million items per call; a field wider than 4096 must lie inside the record.
 Sources: `read_formatted` is a source gap: no entry yet; the part of the register for this module is not written. <!-- bibliography -->
 
+**How it fits:** Call [`Format::parse`](#format-parse) first, then read records using that layout. Use [`read_list`](#read-list) for [Fortran](https://en.wikipedia.org/wiki/Fortran) list-directed input without a FORMAT, or [`write_formatted`](#write-formatted) for output.
+
+<a id="read-list"></a>
+
 ### `read_list`
 ```rust
 use ricemath_fortranio::list::read_list;
@@ -186,6 +346,10 @@ lines), logicals. `read_list_with` and `ListOptions { decimal_comma: true }` rea
 `Overflow`, `BadLogical`, `EndOfInput` (values read before stay), `Mismatch`. Repeat counts up to 1000000000.
 Sources: `read_list` is a source gap: no entry yet; the part of the register for this module is not written. <!-- bibliography -->
 
+**How it fits:** Use this reader for [Fortran](https://en.wikipedia.org/wiki/Fortran) values without an explicit layout. Use [`read_formatted`](#read-formatted) when field positions matter, or [`Namelist::parse`](#namelist-parse) when values have names.
+
+<a id="write-list"></a>
+
 ### `write_list`
 ```rust
 use ricemath_fortranio::list::write_list;
@@ -198,6 +362,10 @@ gfortran, and a comparison with the output of another compiler needs the number-
 is the gfortran form (no new record); with 80 a new record starts before an item that does not fit. No errors.
 Sources: `write_list` is a source gap: no entry yet; the part of the register for this module is not written. <!-- bibliography -->
 
+**How it fits:** Use this writer for [Fortran](https://en.wikipedia.org/wiki/Fortran) list-directed text. Use [`write_formatted`](#write-formatted) for an explicit layout, and [`compare_text`](#compare-text) to compare numerical output across text forms.
+
+<a id="fixed-columns"></a>
+
 ### `fixed_columns`
 ```rust
 use ricemath_fortranio::fixed::fixed_columns;
@@ -206,7 +374,11 @@ assert_eq!(fixed_columns("  12  3.5abc", &[4, 2, 3], false), ["  12", "  ", "3.5
 Cuts a card image into fields; `true` as third argument expands tabs to stops of 8. No errors; short lines give empty fields.
 Sources: `fixed_columns` is a source gap: no entry yet; the part of the register for this module is not written. <!-- bibliography -->
 
+**How it fits:** Use this helper to split a [record](https://en.wikipedia.org/wiki/Record_(computer_science)) before calling [`parse_real_field`](#parse-real-field) or the [other field parsers](#parse-other-fields). Use [`read_formatted`](#read-formatted) when a FORMAT should control the reading.
+
 ## Comparing outputs (`ricemath_fortranio::compare`)
+
+<a id="compare-text"></a>
 
 ### `compare_text`
 ```rust
@@ -222,6 +394,10 @@ report has a note. Rules: see spec/compare.md. Command line: `fortranio-compare 
 (result 0 equal, 1 different, 2 error).
 Sources: `compare_text`: definition, docs/methods/compare.md#compare_text. <!-- bibliography -->
 
+**How it fits:** Load optional rules with [`Rules::parse`](#rules-parse) before comparing text for [regression testing](https://en.wikipedia.org/wiki/Regression_testing). Use [`compare_arrays`](#compare-arrays) when the values are already decoded.
+
+<a id="compare-arrays"></a>
+
 ### `compare_arrays`, `compare_arrays_f32`
 ```rust
 use ricemath_fortranio::compare::{compare_arrays, Options};
@@ -232,6 +408,10 @@ The same report for arrays; subscripts from 1, column-major; differences also in
 (length and shape do not agree), `Limit` (shape too large).
 Sources: `compare_arrays`: definition, docs/methods/compare.md#compare_arrays; `compare_arrays_f32`: same-as. <!-- bibliography -->
 
+**How it fits:** Use these functions after a reader has produced numerical [arrays](https://en.wikipedia.org/wiki/Array_(data_structure)). Use [`compare_text`](#compare-text) when you need to compare numbers within text, or [`replay`](#replay) to compare recorded routine calls.
+
+<a id="rules-parse"></a>
+
 ### `Rules::parse`
 ```rust
 let rules = ricemath_fortranio::compare::Rules::parse("ignore line Date:*\n").unwrap();
@@ -239,9 +419,13 @@ let rules = ricemath_fortranio::compare::Rules::parse("ignore line Date:*\n").un
 Reads the rules file. Errors: `Mismatch`, `BadNumber`, with the position of the bad line.
 Sources: `Rules::parse`: definition, docs/methods/compare.md#rules-parse. <!-- bibliography -->
 
+**How it fits:** Put the parsed rules into the options passed to [`compare_text`](#compare-text). Rules select which text matters during [regression testing](https://en.wikipedia.org/wiki/Regression_testing).
+
 ## Recorded calls (`ricemath_fortranio::capture`)
 
 The file form is in spec/rmcase.md; the Fortran module that writes it is fortran-capture/rm_capture.f90.
+
+<a id="replay"></a>
 
 ### `replay`
 ```rust
@@ -259,6 +443,10 @@ has, for each argument: calls, largest absolute and relative difference with cal
 Errors: a bad case file (byte position and reason). Limits: one small summary is kept for each call; text has no tolerance.
 Sources: `replay`: definition, docs/methods/capture.md#replay. <!-- bibliography -->
 
+**How it fits:** Create a [`CaseReader`](#case-reader) first, then supply the replacement routine as a [closure](https://en.wikipedia.org/wiki/Closure_(computer_programming)). Pass the report to [`reduce`](#reduce-extract) when you want a smaller selection of calls.
+
+<a id="case-reader"></a>
+
 ### `CaseReader::new`, `CaseReader::next_call`
 ```rust
 use ricemath_fortranio::capture::*;
@@ -270,6 +458,10 @@ Read the header, then one call at a time; with the feature `std`, `IoSource` rea
 Errors: bad header, other byte order, bad call data. Limits: names 256 bytes, 4096 arguments, rank 3.
 Sources: `CaseReader::new`: definition, docs/methods/capture.md#casereader-new; `CaseReader::next_call`: definition, docs/methods/capture.md#casereader-next_call. <!-- bibliography -->
 
+**How it fits:** Use these readers to recover calls from the [serialized](https://en.wikipedia.org/wiki/Serialization) case file. Pass a reader to [`replay`](#replay), or process calls individually with `next_call`; the [encoding helpers](#case-codec) write the corresponding file form.
+
+<a id="reduce-extract"></a>
+
 ### `reduce`, `extract`
 ```rust
 use ricemath_fortranio::capture::*;
@@ -280,6 +472,10 @@ assert!(reduce(&rep, 3).is_empty());
 input; `extract` writes a case file with these calls. Errors (`extract`): a bad case file.
 Sources: `reduce`: definition, docs/methods/capture.md#reduce; `extract`: definition, docs/methods/capture.md#extract. <!-- bibliography -->
 
+**How it fits:** Call `reduce` after [`replay`](#replay), then give the selected call numbers and the original case file to `extract`. Replay the extracted file for a smaller [regression test](https://en.wikipedia.org/wiki/Regression_testing).
+
+<a id="case-codec"></a>
+
 ### `encode_header`, `encode_call`, `Data::to_bytes`, `Arg::before_data`, `Arg::after_data`
 ```rust
 use ricemath_fortranio::capture::*;
@@ -288,7 +484,11 @@ assert_eq!(Data::Int(vec![1]).to_bytes(Kind::I4).unwrap(), vec![1, 0, 0, 0]);
 Write a case file from Rust, and decode the bytes of an argument as numbers. Errors: data that does not fit its kind.
 Sources: `encode_header`: definition, docs/methods/capture.md#encode_header; `encode_call`: definition, docs/methods/capture.md#encode_call; `Data::to_bytes`: definition, docs/methods/capture.md#data-to_bytes; `Arg::before_data`: definition, docs/methods/capture.md#arg-before_data; `Arg::after_data`: definition, docs/methods/capture.md#arg-after_data. <!-- bibliography -->
 
+**How it fits:** Use these helpers for [serialization](https://en.wikipedia.org/wiki/Serialization) of recorded calls and conversion of argument bytes. Write the header before the calls, then open the result with [`CaseReader::new`](#case-reader) for [`replay`](#replay).
+
 ## NAMELIST groups (`ricemath_fortranio::namelist`)
+
+<a id="namelist-parse"></a>
 
 ### `Namelist::parse`, `Namelist::parse_with`, `Namelist::select`
 ```rust
@@ -302,6 +502,10 @@ DATCOM cards. `select` keeps the groups with one name. Errors: kind `BadFormat`,
 offset. Limits: 7 subscripts, 16 components, repeat count up to 1e9 (not expanded).
 Sources: `Namelist::parse`: definition, docs/methods/namelist.md#namelist-functions; `Namelist::parse_with`: definition, docs/methods/namelist.md#namelist-functions; `Namelist::select`: definition, docs/methods/namelist.md#namelist-functions. <!-- bibliography -->
 
+**How it fits:** Parse named [Fortran](https://en.wikipedia.org/wiki/Fortran) settings before using the [typed getters](#namelist-getters), [`Namelist::check`](#namelist-check) or [`Namelist::write`](#namelist-write). Use [`DatcomDeck::parse`](#datcom-deck) for a deck that also contains control cards.
+
+<a id="namelist-getters"></a>
+
 ### `get_real`, `get_int`, `get_logical`, `get_text`, `get_complex`, `get_array`, `get_array_from`
 ```rust
 use ricemath_fortranio::namelist::Namelist;
@@ -312,6 +516,10 @@ assert_eq!(n.get_array::<i64>("m", &[2, 2], 0).unwrap(), [0, 0, 1, 2]);
 Typed values; the last assignment wins, a missing name gives the default. Arrays are column-major; `get_array_from` takes the lower
 bounds. Errors: the type is wrong (`BadNumber`, `BadLogical`), or a subscript is out of range or there are too many values
 (`Limit`), with the offset of the value. Limits: 2^24 elements.
+
+**How it fits:** Use these getters after [`Namelist::parse`](#namelist-parse) to recover values and [arrays](https://en.wikipedia.org/wiki/Array_(data_structure)). Use [`Namelist::check`](#namelist-check) to report problems across a schema rather than retrieving one value at a time.
+
+<a id="namelist-write"></a>
 
 ### `Namelist::write`
 ```rust
@@ -324,6 +532,10 @@ The plain form (the default) keeps the values as read and reads back to the same
 Errors: none. Limits: long lines are not broken.
 Sources: `Namelist::write`: definition, docs/methods/namelist.md#namelist-functions. <!-- bibliography -->
 
+**How it fits:** Call this writer after [`Namelist::parse`](#namelist-parse) to emit named [Fortran](https://en.wikipedia.org/wiki/Fortran) settings. Use [`write_list`](#write-list) for values without names, or [`DatcomDeck::write`](#datcom-deck) for a full deck.
+
+<a id="namelist-check"></a>
+
 ### `Namelist::check`
 ```rust
 use ricemath_fortranio::namelist::{Entry, Namelist, Schema, Type};
@@ -335,7 +547,11 @@ Reports unknown names (with the nearest known name), wrong types, too many value
 line and column. Errors: none. Limits: edit distance against each entry.
 Sources: `Namelist::check`: definition, docs/methods/namelist.md#namelist-functions. <!-- bibliography -->
 
+**How it fits:** Call this check after [`Namelist::parse`](#namelist-parse) and before the [typed getters](#namelist-getters) when you want all schema findings together. Name suggestions use [edit distance](https://en.wikipedia.org/wiki/Edit_distance).
+
 ## DATCOM input and output (`ricemath_fortranio::datcom`, feature `datcom`)
+
+<a id="datcom-deck"></a>
 
 ### `DatcomDeck::parse`, `DatcomDeck::write`, `DatcomDeck::resolved`, `DatcomDeck::check`
 ```rust
@@ -355,6 +571,10 @@ Numbers are kept as text, so a deck is written as it was read.
 Sources: definition, docs/methods/datcom.md#datcom-functions.
 Sources: `DatcomDeck::parse`: definition, docs/methods/datcom.md#datcom-functions; `DatcomDeck::write`: definition, docs/methods/datcom.md#datcom-functions; `DatcomDeck::resolved`: definition, docs/methods/datcom.md#datcom-functions; `DatcomDeck::check`: definition, docs/methods/datcom.md#datcom-functions. <!-- bibliography -->
 
+**How it fits:** For [USAF Digital DATCOM](https://en.wikipedia.org/wiki/USAF_Digital_DATCOM), parse the deck before checking, resolving or writing its cases. Use [`Namelist::parse_with`](#namelist-parse) for a group alone, and [`DatcomOutput::parse`](#datcom-output) for result tables.
+
+<a id="datcom-output"></a>
+
 ### `DatcomOutput::parse`, `DatcomOutput::case_titles`, `DatcomOutput::to_csv`, `DatcomOutput::to_json`
 ```rust
 use ricemath_fortranio::datcom::{Cell, DatcomOutput};
@@ -369,6 +589,8 @@ reader does not know (the echo of the cards, the `BD(` and `IOM(` dumps) are in 
 `to_csv` and `to_json` write the tables. Errors: kind `Limit` for more than 2 million lines; other text never fails. No aerodynamics is
 calculated. Sources: definition, docs/methods/datcom.md#datcom-functions.
 Sources: `DatcomOutput::parse`: definition, docs/methods/datcom.md#datcom-functions; `DatcomOutput::case_titles`: definition, docs/methods/datcom.md#datcom-functions; `DatcomOutput::to_csv`: definition, docs/methods/datcom.md#datcom-functions; `DatcomOutput::to_json`: definition, docs/methods/datcom.md#datcom-functions. <!-- bibliography -->
+
+**How it fits:** Parse [USAF Digital DATCOM](https://en.wikipedia.org/wiki/USAF_Digital_DATCOM) result text before selecting titles or exporting tables to CSV or JSON. Use [`DatcomDeck::parse`](#datcom-deck) for input cards, or [`compare_text`](#compare-text) for numerical comparisons of result text.
 
 ## Small helpers
 
@@ -390,6 +612,8 @@ These functions are short. Each has an example in its documentation comment that
 | `unformatted::RecordEncoder::put_complex(re, im)` | Writes a complex number as two reals. | None. |
 | `unformatted::RecordEncoder::put_logical(kind, v)` | Writes a logical of kind 1, 2, 4 or 8. | Error for another kind. |
 | `unformatted::RecordEncoder::put_text(text, width)` | Writes text cut or padded with blanks to `width` bytes. | None. |
+
+**How it fits:** These helpers support the larger [input and output](https://en.wikipedia.org/wiki/Input/output) calls. Use the binary helpers with [`Records::new`](#records-new) and [`RecordReader`](#record-codec), or inspect a report after [`compare_text`](#compare-text).
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
