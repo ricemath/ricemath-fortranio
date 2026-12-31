@@ -13,14 +13,10 @@ printf '#!/bin/sh\n[ ! -e matlab/bad.m ]\n' >"$fakebin/mh_lint"
 printf '#!/bin/sh\nexit 0\n' >"$fakebin/perlcritic"
 cp "$fakebin/perlcritic" "$fakebin/podchecker"
 chmod +x "$fakebin"/*
-# Runner-provided tool wrappers can need Python even when the fake linters do not.
-for tool in python3 git sh dirname mktemp rm cat cut sort grep touch printf tee test; do
-    path=$(command -v "$tool") || { echo "ERROR: required tool $tool is not installed"; exit 1; }
-    # Forward to the original path: wrappers may find helper files beside themselves.
-    case $path in
-        /*) printf '#!/bin/sh\nexec "%s" "$@"\n' "$path" >"$fakebin/$tool"
-            chmod +x "$fakebin/$tool" ;;
-    esac
+# Use standard utility paths: PATH wrappers may need helpers absent from this isolated PATH.
+for tool in git sh dirname mktemp rm cat cut sort grep touch printf tee test; do
+    path=$(command -p -v "$tool") || { echo "ERROR: required tool $tool is not installed"; exit 1; }
+    ln -s "$path" "$fakebin/$tool" 2>/dev/null || true
 done
 cp "$here/tools/lint.sh" "$repo/tools/lint.sh"
 touch "$repo/matlab/a.m" "$repo/perl/lib/A.pm"
