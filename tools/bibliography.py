@@ -44,6 +44,9 @@ def public_functions(root):
     """Return {name: (relative path, line index)} for the public functions of src/."""
     found = {}
     for path in sorted((root / "src").rglob("*.rs")):
+        # Generated forms inherit the citation of the plain function.
+        if "generated" in path.relative_to(root / "src").parts:
+            continue
         rel = path.relative_to(root).as_posix()
         for index, name, _ in scan_functions(path.read_text().split("\n")):
             found[name] = (rel, index)

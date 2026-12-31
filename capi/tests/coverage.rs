@@ -57,7 +57,10 @@ fn files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
     for e in listing.into_iter().flatten().flatten() {
         let p = e.path();
         if p.is_dir() {
-            files(&p, out);
+            // Generated forms follow the plain function in language port tasks.
+            if p.file_name().is_none_or(|name| name != "generated") {
+                files(&p, out);
+            }
         } else if p.extension().is_some_and(|x| x == "rs") {
             out.push(p);
         }
