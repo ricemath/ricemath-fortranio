@@ -2,13 +2,14 @@
 
 use std::fs;
 
-const OWN: [&str; 6] = [
+const OWN: [&str; 7] = [
     "platform-tests.yml",
     "platform-wheels.yml",
     "c-release.yml",
     "release-ci.yml",
     "wheels.yml",
     "release.yml",
+    "maven.yml",
 ];
 
 fn read(name: &str) -> String {
@@ -190,7 +191,7 @@ fn wheels_publish_job_is_the_only_pypi_upload() {
     }
 }
 
-const ALL: [&str; 8] = [
+const ALL: [&str; 9] = [
     "platform-tests.yml",
     "platform-wheels.yml",
     "c-release.yml",
@@ -198,6 +199,7 @@ const ALL: [&str; 8] = [
     "wheels.yml",
     "release.yml",
     "ci.yml",
+    "maven.yml",
     "gate-setup.sh",
 ];
 
