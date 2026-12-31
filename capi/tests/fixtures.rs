@@ -42,15 +42,16 @@ fn check_free(
     det: &mut rm_fortranio_detail,
 ) -> Result<(), Box<dyn core::error::Error>> {
     let mut o = 1.5f64;
-    let s =
-// SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-unsafe { rm_fortranio_parse_real_free(
-                        p[1].as_ptr().cast(),
-                        p[1].len(),
-                        &raw mut o,
-                        &raw mut *det,
-                    ) };
-    match number::parse_real_free(p[1]) {
+    // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+    let s = unsafe {
+        rm_fortranio_parse_real_free(
+            *p.get(1).ok_or("missing fixture field")?.as_ptr().cast(),
+            *p.get(1).ok_or("missing fixture field")?.len(),
+            &raw mut o,
+            &raw mut *det,
+        )
+    };
+    match number::parse_real_free(*p.get(1).ok_or("missing fixture field")?) {
         Ok(v) => assert!(
             s == 0 && (v.to_bits() == o.to_bits() || v.is_nan()),
             "{line}"
@@ -67,15 +68,16 @@ fn check_free4(
     det: &mut rm_fortranio_detail,
 ) -> Result<(), Box<dyn core::error::Error>> {
     let mut o = 1.5f32;
-    let s =
-// SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-unsafe { rm_fortranio_parse_real_free_f32(
-                        p[1].as_ptr().cast(),
-                        p[1].len(),
-                        &raw mut o,
-                        &raw mut *det,
-                    ) };
-    match number::parse_real_free_f32(p[1]) {
+    // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+    let s = unsafe {
+        rm_fortranio_parse_real_free_f32(
+            *p.get(1).ok_or("missing fixture field")?.as_ptr().cast(),
+            *p.get(1).ok_or("missing fixture field")?.len(),
+            &raw mut o,
+            &raw mut *det,
+        )
+    };
+    match number::parse_real_free_f32(*p.get(1).ok_or("missing fixture field")?) {
         Ok(v) => assert!(
             s == 0 && (v.to_bits() == o.to_bits() || v.is_nan()),
             "{line}"
@@ -91,21 +93,32 @@ fn check_field(
     line: &str,
     det: &mut rm_fortranio_detail,
 ) -> Result<(), Box<dyn core::error::Error>> {
-    let (k, w, d): (i32, usize, usize) = (p[2].parse()?, p[3].parse()?, p[4].parse()?);
+    let (k, w, d): (i32, usize, usize) = (
+        *p.get(2).ok_or("missing fixture field")?.parse()?,
+        *p.get(3).ok_or("missing fixture field")?.parse()?,
+        *p.get(4).ok_or("missing fixture field")?.parse()?,
+    );
     let mut o = 1.5f64;
-    let s =
-// SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-unsafe { rm_fortranio_parse_real_field(
-                        p[5].as_ptr().cast(),
-                        p[5].len(),
-                        w,
-                        d,
-                        k,
-                        blanks(p[1]),
-                        &raw mut o,
-                        &raw mut *det,
-                    ) };
-    match number::parse_real_field(p[5], w, d, k, rb(p[1])) {
+    // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+    let s = unsafe {
+        rm_fortranio_parse_real_field(
+            *p.get(5).ok_or("missing fixture field")?.as_ptr().cast(),
+            *p.get(5).ok_or("missing fixture field")?.len(),
+            w,
+            d,
+            k,
+            blanks(*p.get(1).ok_or("missing fixture field")?),
+            &raw mut o,
+            &raw mut *det,
+        )
+    };
+    match number::parse_real_field(
+        *p.get(5).ok_or("missing fixture field")?,
+        w,
+        d,
+        k,
+        rb(*p.get(1).ok_or("missing fixture field")?),
+    ) {
         Ok(v) => assert!(
             s == 0 && (v.to_bits() == o.to_bits() || v.is_nan()),
             "{line}"
@@ -121,19 +134,24 @@ fn check_int(
     line: &str,
     det: &mut rm_fortranio_detail,
 ) -> Result<(), Box<dyn core::error::Error>> {
-    let w: usize = p[2].parse()?;
+    let w: usize = *p.get(2).ok_or("missing fixture field")?.parse()?;
     let mut o = 77i64;
-    let s =
-// SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-unsafe { rm_fortranio_parse_int_field(
-                        p[3].as_ptr().cast(),
-                        p[3].len(),
-                        w,
-                        blanks(p[1]),
-                        &raw mut o,
-                        &raw mut *det,
-                    ) };
-    match number::parse_int_field(p[3], w, rb(p[1])) {
+    // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+    let s = unsafe {
+        rm_fortranio_parse_int_field(
+            *p.get(3).ok_or("missing fixture field")?.as_ptr().cast(),
+            *p.get(3).ok_or("missing fixture field")?.len(),
+            w,
+            blanks(*p.get(1).ok_or("missing fixture field")?),
+            &raw mut o,
+            &raw mut *det,
+        )
+    };
+    match number::parse_int_field(
+        *p.get(3).ok_or("missing fixture field")?,
+        w,
+        rb(*p.get(1).ok_or("missing fixture field")?),
+    ) {
         Ok(v) => assert!(s == 0 && v == o, "{line}"),
         Err(_) => assert!(s != 0 && o == 77, "{line}"),
     }
@@ -146,20 +164,29 @@ fn check_radix(
     line: &str,
     det: &mut rm_fortranio_detail,
 ) -> Result<(), Box<dyn core::error::Error>> {
-    let (base, w): (u32, usize) = (p[1].parse()?, p[2].parse()?);
+    let (base, w): (u32, usize) = (
+        *p.get(1).ok_or("missing fixture field")?.parse()?,
+        *p.get(2).ok_or("missing fixture field")?.parse()?,
+    );
     let mut o = 77u64;
-    let s =
-// SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-unsafe { rm_fortranio_parse_radix_field(
-                        p[3].as_ptr().cast(),
-                        p[3].len(),
-                        w,
-                        base,
-                        0,
-                        &raw mut o,
-                        &raw mut *det,
-                    ) };
-    match number::parse_radix_field(p[3], w, base, Blanks::Null) {
+    // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+    let s = unsafe {
+        rm_fortranio_parse_radix_field(
+            *p.get(3).ok_or("missing fixture field")?.as_ptr().cast(),
+            *p.get(3).ok_or("missing fixture field")?.len(),
+            w,
+            base,
+            0,
+            &raw mut o,
+            &raw mut *det,
+        )
+    };
+    match number::parse_radix_field(
+        *p.get(3).ok_or("missing fixture field")?,
+        w,
+        base,
+        Blanks::Null,
+    ) {
         Ok(v) => assert!(s == 0 && v == o, "{line}"),
         Err(_) => assert!(s != 0 && o == 77, "{line}"),
     }
@@ -172,18 +199,19 @@ fn check_logical(
     line: &str,
     det: &mut rm_fortranio_detail,
 ) -> Result<(), Box<dyn core::error::Error>> {
-    let w: usize = p[1].parse()?;
+    let w: usize = *p.get(1).ok_or("missing fixture field")?.parse()?;
     let mut o = 9i32;
-    let s =
-// SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-unsafe { rm_fortranio_parse_logical_field(
-                        p[2].as_ptr().cast(),
-                        p[2].len(),
-                        w,
-                        &raw mut o,
-                        &raw mut *det,
-                    ) };
-    match number::parse_logical_field(p[2], w) {
+    // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+    let s = unsafe {
+        rm_fortranio_parse_logical_field(
+            *p.get(2).ok_or("missing fixture field")?.as_ptr().cast(),
+            *p.get(2).ok_or("missing fixture field")?.len(),
+            w,
+            &raw mut o,
+            &raw mut *det,
+        )
+    };
+    match number::parse_logical_field(*p.get(2).ok_or("missing fixture field")?, w) {
         Ok(v) => assert!(s == 0 && o == i32::from(v), "{line}"),
         Err(_) => assert!(s != 0 && o == 9, "{line}"),
     }
@@ -196,14 +224,17 @@ fn check_fixed(
     line: &str,
     det: &mut rm_fortranio_detail,
 ) -> Result<(), Box<dyn core::error::Error>> {
-    let x = f64::from_bits(u64::from_str_radix(p[1], 16)?);
-    let d: usize = p[2].parse()?;
+    let x = f64::from_bits(u64::from_str_radix(
+        *p.get(1).ok_or("missing fixture field")?,
+        16,
+    )?);
+    let d: usize = *p.get(2).ok_or("missing fixture field")?.parse()?;
     let mut buf = [0u8; 600];
     let mut need = 0usize;
     let mut ex = 0i32;
-    let (s, want) = if p[0] == "FIXED" {
+    let (s, want) = if *p.get(0).ok_or("missing fixture field")? == "FIXED" {
         (
-            // SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
+            // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
             unsafe {
                 rm_fortranio_digits_fixed(
                     x,
@@ -219,7 +250,7 @@ fn check_fixed(
     } else {
         let (m, e) = number::digits_exp(x, d);
         (
-            // SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
+            // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
             unsafe {
                 rm_fortranio_digits_exp(
                     x,
@@ -251,7 +282,7 @@ fn number_fixtures_match_rust_bits() -> Result<(), Box<dyn core::error::Error>> 
         let p: Vec<&str> = line.split('|').collect();
         let mut det = detail();
 
-        match p[0] {
+        match *p.get(0).ok_or("missing fixture field")? {
             "FREE" => check_free(&p, line, &mut det)?,
             "FREE4" => check_free4(&p, line, &mut det)?,
             "FIELD" => check_field(&p, line, &mut det)?,
@@ -346,18 +377,25 @@ fn format_write_fixtures_match_rust() -> Result<(), Box<dyn core::error::Error>>
     let mut seen = std::collections::BTreeSet::new();
     for line in FMT.lines() {
         let p: Vec<&str> = line.splitn(4, '|').collect();
-        if !seen.insert((p[0].to_string(), p[1].to_string())) {
+        if !seen.insert((
+            *p.get(0).ok_or("missing fixture field")?.to_string(),
+            *p.get(1).ok_or("missing fixture field")?.to_string(),
+        )) {
             continue;
         }
-        let vals = to_c(p[1])?;
-        let f = Format::parse(p[0]);
+        let vals = to_c(*p.get(1).ok_or("missing fixture field")?)?;
+        let f = Format::parse(*p.get(0).ok_or("missing fixture field")?);
         let mut h: *mut rm_fortranio_format = null_mut();
         let mut det = detail();
-        let s =
-
-// SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-unsafe { rm_fortranio_format_parse(p[0].as_ptr().cast(), p[0].len(), &raw mut h, &raw mut det) }
-        ;
+        // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+        let s = unsafe {
+            rm_fortranio_format_parse(
+                *p.get(0).ok_or("missing fixture field")?.as_ptr().cast(),
+                *p.get(0).ok_or("missing fixture field")?.len(),
+                &raw mut h,
+                &raw mut det,
+            )
+        };
         let f = match f {
             Err(_) => {
                 assert!(s != 0 && h.is_null(), "{line}");
@@ -368,14 +406,13 @@ unsafe { rm_fortranio_format_parse(p[0].as_ptr().cast(), p[0].len(), &raw mut h,
                 f
             }
         };
-        let want = write_formatted(&f, &refs(p[1])?);
+        let want = write_formatted(&f, &refs(*p.get(1).ok_or("missing fixture field")?)?);
         let cv: Vec<_> = vals.iter().map(|v| v.0).collect();
         let mut buf = vec![0u8; 4096];
         let mut need = 0usize;
-        let s =
-
-// SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-unsafe { rm_fortranio_format_write(
+        // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+        let s = unsafe {
+            rm_fortranio_format_write(
                 h,
                 cv.as_ptr(),
                 cv.len(),
@@ -383,8 +420,8 @@ unsafe { rm_fortranio_format_write(
                 buf.len(),
                 &raw mut need,
                 &raw mut det,
-            ) }
-        ;
+            )
+        };
         match want {
             Ok(r) => {
                 assert_eq!(s, 0, "{line}");
@@ -398,7 +435,7 @@ unsafe { rm_fortranio_format_write(
             Err(_) => assert!(s != 0, "{line}"),
         }
 
-        // SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
+        // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
         unsafe { rm_fortranio_format_free(h) };
     }
     assert!(seen.len() > 100);
@@ -409,9 +446,8 @@ unsafe { rm_fortranio_format_write(
 fn null_pointer_and_bad_input_write_nothing() -> Result<(), Box<dyn core::error::Error>> {
     let mut det = detail();
     let mut o = 1.5f64;
-    let s =
-// SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-unsafe { rm_fortranio_parse_real_free(null(), 3, &raw mut o, &raw mut det) };
+    // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+    let s = unsafe { rm_fortranio_parse_real_free(null(), 3, &raw mut o, &raw mut det) };
     assert_eq!(s, RM_FORTRANIO_NULL_POINTER);
     assert_eq!(o, 1.5);
     assert_eq!(det.kind, RM_FORTRANIO_NULL_POINTER);
@@ -419,13 +455,14 @@ unsafe { rm_fortranio_parse_real_free(null(), 3, &raw mut o, &raw mut det) };
         cstr(&det.arg.map(|c| u8::from_ne_bytes(c.to_ne_bytes())))?,
         "text"
     );
+    // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
     let s =
-// SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-unsafe { rm_fortranio_parse_real_free(b"abc".as_ptr().cast(), 3, null_mut(), null_mut()) };
+        unsafe { rm_fortranio_parse_real_free(b"abc".as_ptr().cast(), 3, null_mut(), null_mut()) };
     assert_eq!(s, RM_FORTRANIO_NULL_POINTER);
-    let s =
-// SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-unsafe { rm_fortranio_parse_real_free(b"abc".as_ptr().cast(), 3, &raw mut o, &raw mut det) };
+    // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+    let s = unsafe {
+        rm_fortranio_parse_real_free(b"abc".as_ptr().cast(), 3, &raw mut o, &raw mut det)
+    };
     assert_eq!(s, RM_FORTRANIO_INVALID_INPUT);
     assert_eq!(o, 1.5);
     assert_ne!(
@@ -434,179 +471,87 @@ unsafe { rm_fortranio_parse_real_free(b"abc".as_ptr().cast(), 3, &raw mut o, &ra
     );
     // overflow
     let mut i = 5i64;
-    let s =
-// SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-unsafe { rm_fortranio_parse_int_field(
+    // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+    let s = unsafe {
+        rm_fortranio_parse_int_field(
             b"99999999999999999999".as_ptr().cast(),
             20,
             20,
             0,
             &raw mut i,
             &raw mut det,
-        ) };
+        )
+    };
     assert_eq!(s, RM_FORTRANIO_OVERFLOW);
     assert_eq!(i, 5);
     // short buffer: LENGTH, needed set, buffer unchanged
     let mut buf = [b'x'; 4];
     let mut need = 0usize;
-    let s =
-
-// SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-unsafe { rm_fortranio_digits_fixed(123.456, 3, buf.as_mut_ptr().cast(), 4, &raw mut need, &raw mut det) };
+    // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+    let s = unsafe {
+        rm_fortranio_digits_fixed(
+            123.456,
+            3,
+            buf.as_mut_ptr().cast(),
+            4,
+            &raw mut need,
+            &raw mut det,
+        )
+    };
     assert_eq!(s, RM_FORTRANIO_LENGTH);
     assert_eq!(need, 8);
     assert_eq!(&buf, b"xxxx");
     // not UTF-8
-    let s =
-// SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-unsafe { rm_fortranio_parse_real_free([0xffu8].as_ptr().cast(), 1, &raw mut o, &raw mut det) };
-    assert_eq!(s, RM_FORTRANIO_INVALID_INPUT);
-    // bad format and null handle
-    let mut h: *mut rm_fortranio_format = null_mut();
-    let s =
-// SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-unsafe { rm_fortranio_format_parse(b"(I".as_ptr().cast(), 2, &raw mut h, &raw mut det) };
-    assert_eq!(s, RM_FORTRANIO_INVALID_INPUT);
-    assert!(h.is_null());
-    let s =
-// SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-unsafe { rm_fortranio_format_write(null(), null(), 0, null_mut(), 0, &raw mut need, &raw mut det) };
-    assert_eq!(s, RM_FORTRANIO_NULL_POINTER);
-    // unknown kind code
-    let mut v = rm_fortranio_value {
-        kind: 99,
-        i: 0,
-        re: 0.0,
-        im: 0.0,
-        text: null_mut(),
-        text_len: 0,
+    // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+    let s = unsafe {
+        rm_fortranio_parse_real_free([0xffu8].as_ptr().cast(), 1, &raw mut o, &raw mut det)
     };
-    let s =
-// SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-unsafe { rm_fortranio_list_read(
-            b"1".as_ptr().cast(),
-            1,
-            0,
-            &raw mut v,
-            1,
-            null_mut(),
-            &raw mut det,
-        ) };
     assert_eq!(s, RM_FORTRANIO_INVALID_INPUT);
-    // bad layout
-    let mut r: *mut rm_fortranio_records = null_mut();
-    assert_eq!(
-        // SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-        unsafe { rm_fortranio_records_new(null(), 0, 3, 0, &raw mut r, null_mut()) },
-        RM_FORTRANIO_INVALID_INPUT
-    );
-    assert!(r.is_null());
-
+    check_bad_handles(&mut det);
     Ok(())
 }
 
 #[test]
-fn records_round_trip_and_list_and_compare() -> Result<(), Box<dyn core::error::Error>> {
+fn records_round_trip_and_list_and_compare() {
     let mut det = detail();
     let mut w: *mut rm_fortranio_writer = null_mut();
     assert_eq!(
-        // SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
+        // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
         unsafe { rm_fortranio_writer_new(4, 0, &raw mut w, &raw mut det) },
         0
     );
     assert_eq!(
-        // SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
+        // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
         unsafe { rm_fortranio_writer_write(w, b"abc".as_ptr(), 3, &raw mut det) },
         0
     );
     assert_eq!(
-        // SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
+        // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
         unsafe { rm_fortranio_writer_write(w, null(), 0, &raw mut det) },
         0
     );
     let mut buf = [0u8; 64];
     let mut need = 0usize;
     assert_eq!(
-        // SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
+        // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
         unsafe { rm_fortranio_writer_bytes(w, buf.as_mut_ptr(), 64, &raw mut need, &raw mut det) },
         0
     );
     assert_eq!(need, 4 + 3 + 4 + 8);
     let mut r: *mut rm_fortranio_records = null_mut();
     assert_eq!(
-        // SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
+        // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
         unsafe { rm_fortranio_records_new(buf.as_ptr(), need, 4, 0, &raw mut r, &raw mut det) },
         0
     );
     let (mut out, mut n, mut has) = ([0u8; 8], 0usize, 0i32);
-    assert_eq!(
-        // SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-        unsafe {
-            rm_fortranio_records_next(
-                r,
-                out.as_mut_ptr(),
-                2,
-                &raw mut n,
-                &raw mut has,
-                &raw mut det,
-            )
-        },
-        RM_FORTRANIO_LENGTH
-    );
-    assert_eq!(n, 3);
-    assert_eq!(
-        // SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-        unsafe {
-            rm_fortranio_records_next(
-                r,
-                out.as_mut_ptr(),
-                8,
-                &raw mut n,
-                &raw mut has,
-                &raw mut det,
-            )
-        },
-        0
-    );
-    assert_eq!((has, n, &out[..3]), (1, 3, &b"abc"[..]));
-    assert_eq!(
-        // SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-        unsafe {
-            rm_fortranio_records_next(
-                r,
-                out.as_mut_ptr(),
-                8,
-                &raw mut n,
-                &raw mut has,
-                &raw mut det,
-            )
-        },
-        0
-    );
-    assert_eq!((has, n), (1, 0));
-    assert_eq!(
-        // SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-        unsafe {
-            rm_fortranio_records_next(
-                r,
-                out.as_mut_ptr(),
-                8,
-                &raw mut n,
-                &raw mut has,
-                &raw mut det,
-            )
-        },
-        0
-    );
-    assert_eq!(has, 0);
+    check_record_reads(r, &mut out, &mut n, &mut has, &mut det);
 
-    // SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
+    // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
     unsafe { rm_fortranio_records_free(r) };
 
-    // SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
+    // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
     unsafe { rm_fortranio_writer_free(w) };
-
-    Ok(())
 }
 
 #[test]
@@ -633,7 +578,7 @@ fn list_round_trip() -> Result<(), Box<dyn core::error::Error>> {
         },
     ];
     assert_eq!(
-        // SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
+        // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
         unsafe {
             rm_fortranio_list_read(
                 b"7 2.5".as_ptr().cast(),
@@ -650,7 +595,7 @@ fn list_round_trip() -> Result<(), Box<dyn core::error::Error>> {
     assert_eq!((v[0].i, v[1].re), (7, 2.5));
     let mut out = [0u8; 100];
     assert_eq!(
-        // SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
+        // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
         unsafe {
             rm_fortranio_list_write(
                 v.as_ptr(),
@@ -677,9 +622,9 @@ fn compare_reports_difference() -> Result<(), Box<dyn core::error::Error>> {
     let (a, b) = ("1.0 2.0\n", "1.0 2.5\n");
     let mut eq = 9i32;
     let mut rep = [0u8; 1000];
-    let s =
-// SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-unsafe { rm_fortranio_compare_text(
+    // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+    let s = unsafe {
+        rm_fortranio_compare_text(
             a.as_ptr().cast(),
             a.len(),
             b.as_ptr().cast(),
@@ -690,7 +635,8 @@ unsafe { rm_fortranio_compare_text(
             &raw mut need,
             &raw mut eq,
             &raw mut det,
-        ) };
+        )
+    };
     assert_eq!((s, eq), (0, 0));
     assert!(cstr(&rep)?.starts_with("DIFFERENT"));
 
@@ -706,27 +652,30 @@ fn four_threads_get_the_same_results() {
                     let text = format!("{}.{}E{}", t + 1, k, k % 7);
                     let mut o = 0f64;
                     let mut det = detail();
-                    let s =
-
-// SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-unsafe { rm_fortranio_parse_real_free(
+                    // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+                    let s = unsafe {
+                        rm_fortranio_parse_real_free(
                             text.as_ptr().cast(),
                             text.len(),
                             &raw mut o,
                             &raw mut det,
-                        ) }
-                    ;
+                        )
+                    };
                     assert_eq!(s, 0);
                     assert_eq!(
                         o.to_bits(),
                         number::parse_real_free(&text).unwrap().to_bits()
                     );
                     let mut bad = 0f64;
-                    let s =
-
-// SAFETY: buffers and output slots are live for this call; handles come from successful constructors, and null arguments exercise documented validation.
-unsafe { rm_fortranio_parse_real_free(b"x".as_ptr().cast(), 1, &raw mut bad, &raw mut det) }
-                    ;
+                    // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+                    let s = unsafe {
+                        rm_fortranio_parse_real_free(
+                            b"x".as_ptr().cast(),
+                            1,
+                            &raw mut bad,
+                            &raw mut det,
+                        )
+                    };
                     assert_eq!(s, RM_FORTRANIO_INVALID_INPUT);
                     assert_eq!(det.kind, RM_FORTRANIO_INVALID_INPUT);
                 }
@@ -736,4 +685,127 @@ unsafe { rm_fortranio_parse_real_free(b"x".as_ptr().cast(), 1, &raw mut bad, &ra
     for h in hs {
         h.join().unwrap();
     }
+}
+
+fn check_bad_handles(det: &mut rm_fortranio_detail) {
+    let mut need = 0usize;
+    // bad format and null handle
+    let mut h: *mut rm_fortranio_format = null_mut();
+    // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+    let s =
+        unsafe { rm_fortranio_format_parse(b"(I".as_ptr().cast(), 2, &raw mut h, &raw mut *det) };
+    assert_eq!(s, RM_FORTRANIO_INVALID_INPUT);
+    assert!(h.is_null());
+    // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+    let s = unsafe {
+        rm_fortranio_format_write(
+            null(),
+            null(),
+            0,
+            null_mut(),
+            0,
+            &raw mut need,
+            &raw mut *det,
+        )
+    };
+    assert_eq!(s, RM_FORTRANIO_NULL_POINTER);
+    // unknown kind code
+    let mut v = rm_fortranio_value {
+        kind: 99,
+        i: 0,
+        re: 0.0,
+        im: 0.0,
+        text: null_mut(),
+        text_len: 0,
+    };
+    // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+    let s = unsafe {
+        rm_fortranio_list_read(
+            b"1".as_ptr().cast(),
+            1,
+            0,
+            &raw mut v,
+            1,
+            null_mut(),
+            &raw mut *det,
+        )
+    };
+    assert_eq!(s, RM_FORTRANIO_INVALID_INPUT);
+    // bad layout
+    let mut r: *mut rm_fortranio_records = null_mut();
+    assert_eq!(
+        // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+        unsafe { rm_fortranio_records_new(null(), 0, 3, 0, &raw mut r, null_mut()) },
+        RM_FORTRANIO_INVALID_INPUT
+    );
+    assert!(r.is_null());
+}
+
+fn check_record_reads(
+    r: *mut rm_fortranio_records,
+    out: &mut [u8; 8],
+    n: &mut usize,
+    has: &mut i32,
+    det: &mut rm_fortranio_detail,
+) {
+    assert_eq!(
+        // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+        unsafe {
+            rm_fortranio_records_next(
+                r,
+                out.as_mut_ptr(),
+                2,
+                &raw mut *n,
+                &raw mut *has,
+                &raw mut *det,
+            )
+        },
+        RM_FORTRANIO_LENGTH
+    );
+    assert_eq!(*n, 3);
+    assert_eq!(
+        // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+        unsafe {
+            rm_fortranio_records_next(
+                r,
+                out.as_mut_ptr(),
+                8,
+                &raw mut *n,
+                &raw mut *has,
+                &raw mut *det,
+            )
+        },
+        0
+    );
+    assert_eq!((*has, *n, &out[..3]), (1, 3, &b"abc"[..]));
+    assert_eq!(
+        // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+        unsafe {
+            rm_fortranio_records_next(
+                r,
+                out.as_mut_ptr(),
+                8,
+                &raw mut *n,
+                &raw mut *has,
+                &raw mut *det,
+            )
+        },
+        0
+    );
+    assert_eq!((*has, *n), (1, 0));
+    assert_eq!(
+        // SAFETY: input and output buffers live through the call; handles are live or null to test validation.
+        unsafe {
+            rm_fortranio_records_next(
+                r,
+                out.as_mut_ptr(),
+                8,
+                &raw mut *n,
+                &raw mut *has,
+                &raw mut *det,
+            )
+        },
+        0
+    );
+    assert_eq!(*has, 0);
 }

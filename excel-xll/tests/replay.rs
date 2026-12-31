@@ -56,10 +56,10 @@ fn num_of(v: &Xloper12) -> Option<f64> {
     }
 }
 
-fn check_real(want: Result<f64, ricemath_fortranio::value::Error>, r: &Xloper12, line: &str) {
+fn check_real(want: &Result<f64, ricemath_fortranio::value::Error>, r: &Xloper12, line: &str) {
     match want {
         Ok(v) if v.is_finite() => {
-            assert_eq!(num_of(r).map(f64::to_bits), Some(v.to_bits()), "{line}")
+            assert_eq!(num_of(r).map(f64::to_bits), Some(v.to_bits()), "{line}");
         }
         Ok(_) => assert_eq!(err_code(r), Some(XLERR_NUM), "{line}"),
         Err(_) => assert_eq!(err_code(r), Some(XLERR_VALUE), "{line}"),
@@ -74,7 +74,7 @@ fn number_fixtures_agree_with_rust() -> Result<(), Box<dyn core::error::Error>> 
         match p[0] {
             "FREE" => {
                 let r = call(def("PARSE_REAL_FREE")?, &[t(p[1])]);
-                check_real(number::parse_real_free(p[1]), &r, line);
+                check_real(&number::parse_real_free(p[1]), &r, line);
             }
             "FIELD" => {
                 let (k, w, d): (i32, u32, u32) = (p[2].parse()?, p[3].parse()?, p[4].parse()?);
@@ -96,7 +96,7 @@ fn number_fixtures_agree_with_rust() -> Result<(), Box<dyn core::error::Error>> 
                 };
                 let want =
                     number::parse_real_field(p[5], usize::try_from(w)?, usize::try_from(d)?, k, b);
-                check_real(want, &r, line);
+                check_real(&want, &r, line);
             }
             "INT" => {
                 let w: u32 = p[2].parse()?;
