@@ -52,7 +52,7 @@ fn shared_library() -> Option<PathBuf> {
     newest.map(|(_, path)| path)
 }
 
-fn library_or_skip() -> Result<Option<PathBuf>, Box<dyn std::error::Error>> {
+fn library_or_skip() -> Result<Option<PathBuf>, Box<dyn core::error::Error>> {
     let library = shared_library();
     if library.is_none()
         && (cfg!(target_env = "musl")
@@ -73,7 +73,7 @@ fn library_or_skip() -> Result<Option<PathBuf>, Box<dyn std::error::Error>> {
 }
 
 /// The text of `readelf -d` for one file.
-fn dynamic_section(path: &Path) -> Result<String, Box<dyn std::error::Error>> {
+fn dynamic_section(path: &Path) -> Result<String, Box<dyn core::error::Error>> {
     let out = Command::new("readelf")
         .arg("-d")
         .arg(path)
@@ -93,7 +93,7 @@ fn needed_names(section: &str) -> Vec<String> {
 }
 
 #[test]
-fn shared_library_has_soname_with_short_name() -> Result<(), Box<dyn std::error::Error>> {
+fn shared_library_has_soname_with_short_name() -> Result<(), Box<dyn core::error::Error>> {
     let Some(library) = library_or_skip()? else {
         return Ok(());
     };
@@ -110,7 +110,7 @@ fn shared_library_has_soname_with_short_name() -> Result<(), Box<dyn std::error:
 }
 
 #[test]
-fn program_linked_with_full_path_needs_only_short_name() -> Result<(), Box<dyn std::error::Error>> {
+fn program_linked_with_full_path_needs_only_short_name() -> Result<(), Box<dyn core::error::Error>> {
     let Some(library) = library_or_skip()? else {
         return Ok(());
     };

@@ -1,7 +1,15 @@
 //! Tests of the example in examples/replace-old-fortran/ and of the page docs/replace-old-fortran.md:
 //! the page's commands run in a copy of the example, gfortran records the old routine, the new routine
 //! replays the recorded calls, and each code block of the page equals its file.
+#![expect(
+    clippy::pedantic,
+    reason = "test code; pedantic style lints are not worth the noise here"
+)]
 
+#[expect(
+    unreachable_pub,
+    reason = "the example and the tests include the new routine as a module"
+)]
 #[path = "../examples/replace-old-fortran/new_mean.rs"]
 mod new_mean;
 

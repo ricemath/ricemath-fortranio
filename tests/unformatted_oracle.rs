@@ -1,6 +1,10 @@
 //! Unformatted files, checked against the output of tests/oracle/unfmt.f90 and the reader
 //! tests/oracle/rw/unfread.f90 (both gfortran).
 #![cfg(feature = "std")]
+#![expect(
+    clippy::pedantic,
+    reason = "test and port code; pedantic style lints are not worth the noise here"
+)]
 
 use ricemath_fortranio::unformatted::*;
 use ricemath_fortranio::value::Value;
@@ -336,9 +340,5 @@ fn random_input_never_panics() {
             let _ =
                 DirectFile::new(8).read_from(&mut std::io::Cursor::new(b.clone()), rng.next() % 12);
         }
-        let text: String = (0..(rng.next() % 20))
-            .map(|_| char::from(b" ,*0123456789iracl-A"[(rng.next() % 20) as usize]))
-            .collect();
-        let _ = parse_layout(&text);
-    }
-}
+        let text:
+KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 188 bytes)
