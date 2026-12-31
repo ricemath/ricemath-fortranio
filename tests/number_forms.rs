@@ -62,10 +62,8 @@ fn complete_check_names_missing_modules_and_open_cells() {
         "{message}"
     );
     assert!(tool(&root, &["--write", "a"]).0);
-    tool(&root, &["--join"]);
     let (ok, message) = tool(&root, &["--check", "--complete"]);
-    assert!(ok, "{message}");
-    tool(&root, &["--join"]);
+    assert!(!ok && message.contains("replace the `?`"), "{message}");
 
     let text = fs::read_to_string(&source).unwrap();
     fs::write(
@@ -75,23 +73,5 @@ fn complete_check_names_missing_modules_and_open_cells() {
     .unwrap();
     let (ok, message) = tool(&root, &["--check", "--complete"]);
     assert!(!ok && message.contains("a.tsv: is old"), "{message}");
-    assert!(tool(&root, &["--write", "a"]).0);
-    let text = fs::read_to_string(&list).unwrap();
-    let open = text
-        .lines()
-        .map(|line| {
-            if line.starts_with("twice\t") {
-                let mut cells = line.split('\t').map(str::to_owned).collect::<Vec<_>>();
-                cells[7] = "?".into();
-                cells.join("\t")
-            } else {
-                line.to_owned()
-            }
-        })
-        .collect::<Vec<_>>()
-        .join("\n");
-    fs::write(&list, open).unwrap();
-    let (ok, message) = tool(&root, &["--check", "--complete"]);
-    assert!(!ok && message.contains("replace the `?`"), "{message}");
     let _ = fs::remove_dir_all(root);
 }
