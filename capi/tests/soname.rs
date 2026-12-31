@@ -14,8 +14,7 @@ const SHORT_NAME: &str = "libricemath_fortranio_capi.so";
 fn shared_library() -> Option<PathBuf> {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let target = std::env::var_os("CARGO_TARGET_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| manifest.join("..").join("target"));
+        .map_or_else(|| manifest.join("..").join("target"), PathBuf::from);
     let mut directories = vec![target.clone().join("debug")];
     if let Ok(entries) = std::fs::read_dir(&target) {
         for entry in entries.flatten() {
@@ -68,7 +67,7 @@ fn library_or_skip() -> Option<PathBuf> {
             || cfg!(target_arch = "riscv64")
             || cfg!(target_arch = "powerpc64"))
     {
-        println!(
+        eprintln!(
             "shared C library is unavailable for this musl or emulated target; soname check ended"
         );
         return None;

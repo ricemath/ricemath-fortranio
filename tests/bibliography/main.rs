@@ -46,6 +46,7 @@ fn skip_without_tools_folder() -> bool {
 
 fn tool(root: &Path, flag: &str) -> (bool, String) {
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/bibliography.py");
+    assert!(script.is_file(), "tools/bibliography.py is missing");
     let out = Command::new("python3")
         .arg("-I")
         .arg(script)
