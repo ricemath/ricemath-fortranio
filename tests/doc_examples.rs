@@ -148,6 +148,11 @@ fn run_rust_example(exe: &Path, code: &str, tag: &str) -> io::Result<Output> {
     let (_, library) = libraries
         .last()
         .ok_or_else(|| io::Error::other("crate rlib"))?;
+    // Cargo may place the test executable in build/.../out. Resolve the
+    // library's transitive dependencies beside the rlib, independently of it.
+    let library_deps = library
+        .parent()
+        .ok_or_else(|| io::Error::other("crate dependency folder"))?;
     let work = deps.join(format!("guide-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&work)?;
     let source = work.join("main.rs");
@@ -159,7 +164,7 @@ fn run_rust_example(exe: &Path, code: &str, tag: &str) -> io::Result<Output> {
         .arg("--extern")
         .arg(format!("ricemath_fortranio={}", library.display()))
         .arg("-L")
-        .arg(format!("dependency={}", deps.display()))
+        .arg(format!("dependency={}", library_deps.display()))
         .arg("-o")
         .arg(&program)
         .output()?;
