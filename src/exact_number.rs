@@ -203,6 +203,13 @@ mod tests {
     }
 
     #[test]
+    fn a_pair_and_a_fraction_of_one_third_are_equal() {
+        let third = Fraction::new(1, 3);
+        assert!(third.is_some());
+        assert_eq!((1, 3).to_fraction(), third);
+    }
+
+    #[test]
     fn a_ratio_is_rounded_one_time() {
         // Both integers are exact in f64, so the hardware division is the nearest number.
         for n in -40_i32..40 {
