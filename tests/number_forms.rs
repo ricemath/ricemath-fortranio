@@ -25,7 +25,10 @@ fn an_integer_that_f64_cannot_hold_is_refused() {
     assert_eq!(u64::MAX.to_f64(), None);
     assert_eq!(i32::MIN.to_f64(), Some(-2_147_483_648.0));
     assert_eq!(7_u32.to_f64(), Some(7.0));
-    assert_eq!((1, 3).to_f64(), Fraction::new(1, 3).and_then(Fraction::to_float));
+    assert_eq!(
+        (1, 3).to_f64(),
+        Fraction::new(1, 3).and_then(Fraction::to_float)
+    );
     assert_eq!((1, 0).to_f64(), None);
 }
 
@@ -47,20 +50,38 @@ fn complete_check_names_missing_modules_and_open_cells() {
     )
     .unwrap();
     let source = root.join("src/a.rs");
-    fs::write(&source, "/// `half(1.0)`\npub fn half(x: f64) -> Result<f64, Error> {}\n").unwrap();
+    fs::write(
+        &source,
+        "/// `half(1.0)`\npub fn half(x: f64) -> Result<f64, Error> {}\n",
+    )
+    .unwrap();
+    let list = root.join("docs/number-forms/a.tsv");
+    fs::write(
+        &list,
+        "function\tf64\tf32\tuncertain\tratio\tinteger\tformula\texample\treason\nhalf\tyes\trounded\t-\trounded\tyes\t\t1.0\t\n",
+    )
+    .unwrap();
     let (ok, message) = tool(&root, &["--check", "--complete"]);
-    assert!(!ok && message.contains("no docs/number-forms/a.tsv"), "{message}");
+    assert!(
+        !ok && message.contains("no docs/number-forms/a.tsv"),
+        "{message}"
+    );
     assert!(tool(&root, &["--write", "a"]).0);
     let (ok, message) = tool(&root, &["--check", "--complete"]);
     assert!(ok, "{message}");
 
     let text = fs::read_to_string(&source).unwrap();
-    fs::write(&source, format!("{text}\npub fn twice(x: f64) -> f64 {{}}\n")).unwrap();
+    fs::write(
+        &source,
+        format!("{text}\npub fn twice(x: f64) -> f64 {{}}\n"),
+    )
+    .unwrap();
     let (ok, message) = tool(&root, &["--check", "--complete"]);
     assert!(!ok && message.contains("a.tsv: is old"), "{message}");
     assert!(tool(&root, &["--write", "a"]).0);
-    let list = root.join("docs/number-forms/a.tsv");
-    let text = fs::read_to_string(&list).unwrap().replace("twice\t", "twice\t?");
+    let text = fs::read_to_string(&list)
+        .unwrap()
+        .replace("twice\t", "twice\t?");
     fs::write(&list, text).unwrap();
     let (ok, message) = tool(&root, &["--check", "--complete"]);
     assert!(!ok && message.contains("replace the `?`"), "{message}");
