@@ -1,7 +1,6 @@
 # Read fixed-width records
 
 Use `read_formatted` when a Fortran FORMAT describes the columns.
-Give each input line as a separate record.
 
 ## Rust
 
@@ -14,7 +13,8 @@ use ricemath_fortranio::value::{Kind, Value};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let format = Format::parse("(F6.2/F5.0)")?;
-    let values = read_formatted(&format, &["1234", "12+3"], &[Kind::Real8, Kind::Real8])?;
+    let mut values = Vec::new();
+    read_formatted(&format, &["1234", "12+3"], &[Kind::Real8, Kind::Real8], &mut values)?;
     for value in values {
         if let Value::Real8(seconds) = value {
             println!("{seconds}");
