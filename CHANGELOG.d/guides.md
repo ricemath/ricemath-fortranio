@@ -1,0 +1,1 @@
+- Add task guides for numbers, FORMAT input and output, and NAMELIST settings, with a question index and executable Rust and Python examples.

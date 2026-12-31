@@ -1,7 +1,7 @@
 //! Guide structure and executable examples, including rejection of incorrect results.
 
 use std::io::{self, Write as _};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Command;
 
 fn root() -> PathBuf {
@@ -10,7 +10,10 @@ fn root() -> PathBuf {
 
 fn guides_present() -> io::Result<bool> {
     if !root().join("docs/guide").is_dir() && !root().join("tools").is_dir() {
-        writeln!(io::stderr(), "guide checks skipped: repository folders are not packaged")?;
+        writeln!(
+            io::stderr(),
+            "guide checks skipped: repository folders are not packaged"
+        )?;
         return Ok(false);
     }
     Ok(true)
@@ -26,17 +29,32 @@ fn index_links_complete_guides() -> io::Result<()> {
     let pages = guide_pages()?;
     assert!((4..=8).contains(&pages.len()));
     for page in pages {
-        let name = page.file_name().ok_or_else(|| io::Error::other("guide name"))?;
+        let name = page
+            .file_name()
+            .ok_or_else(|| io::Error::other("guide name"))?;
         assert!(index.contains(&format!("]({})", name.to_string_lossy())));
         let text = std::fs::read_to_string(page)?;
         assert!(text.lines().count() <= 70);
-        for required in ["```rust\n", "fn main()", "```python\n", "```text\n", "## Inputs", "## Errors", "## Pitfalls", "## Related"] {
+        for required in [
+            "```rust\n",
+            "fn main()",
+            "```python\n",
+            "```text\n",
+            "## Inputs",
+            "## Errors",
+            "## Pitfalls",
+            "## Related",
+        ] {
             assert!(text.contains(required), "missing {required}");
         }
     }
     let readme = std::fs::read_to_string(root().join("README.md"))?;
-    let install = readme.find("## Install").ok_or_else(|| io::Error::other("Install"))?;
-    let link = readme.find("](docs/guide/index.md)").ok_or_else(|| io::Error::other("guide link"))?;
+    let install = readme
+        .find("## Install")
+        .ok_or_else(|| io::Error::other("Install"))?;
+    let link = readme
+        .find("](docs/guide/index.md)")
+        .ok_or_else(|| io::Error::other("guide link"))?;
     assert!(link > install);
     Ok(())
 }
@@ -45,7 +63,9 @@ fn guide_pages() -> io::Result<Vec<PathBuf>> {
     let mut pages = Vec::new();
     for entry in std::fs::read_dir(root().join("docs/guide"))? {
         let path = entry?.path();
-        if path.extension().is_some_and(|ext| ext == "md") && path.file_name().is_some_and(|name| name != "index.md") {
+        if path.extension().is_some_and(|ext| ext == "md")
+            && path.file_name().is_some_and(|name| name != "index.md")
+        {
             pages.push(path);
         }
     }
@@ -69,7 +89,10 @@ fn blocks(text: &str) -> io::Result<Vec<(String, String)>> {
                 body.push('\n');
             }
             assert!(closed, "unclosed code block");
-            assert!(["rust", "python", "text"].contains(&language), "unchecked code block: {language}");
+            assert!(
+                ["rust", "python", "text"].contains(&language),
+                "unchecked code block: {language}"
+            );
             blocks.push((language.to_string(), body));
         }
     }
@@ -88,17 +111,24 @@ fn run_example(language: &str, code: &str, tag: &str) -> io::Result<Vec<u8>> {
             .output()?
     } else {
         let exe = std::env::current_exe()?;
-        let deps = exe.parent().ok_or_else(|| io::Error::other("test executable folder"))?;
+        let deps = exe
+            .parent()
+            .ok_or_else(|| io::Error::other("test executable folder"))?;
         let mut libraries = Vec::new();
         for entry in std::fs::read_dir(deps)? {
             let path = entry?.path();
-            if path.file_name().is_some_and(|name| name.to_string_lossy().starts_with("libricemath_fortranio-"))
-                && path.extension().is_some_and(|ext| ext == "rlib") {
+            if path
+                .file_name()
+                .is_some_and(|name| name.to_string_lossy().starts_with("libricemath_fortranio-"))
+                && path.extension().is_some_and(|ext| ext == "rlib")
+            {
                 libraries.push((std::fs::metadata(&path)?.modified()?, path));
             }
         }
         libraries.sort();
-        let (_, library) = libraries.last().ok_or_else(|| io::Error::other("crate rlib"))?;
+        let (_, library) = libraries
+            .last()
+            .ok_or_else(|| io::Error::other("crate rlib"))?;
         let work = deps.join(format!("guide-{tag}-{}", std::process::id()));
         std::fs::create_dir_all(&work)?;
         let source = work.join("main.rs");
@@ -109,12 +139,23 @@ fn run_example(language: &str, code: &str, tag: &str) -> io::Result<Vec<u8>> {
             .arg(&source)
             .arg("--extern")
             .arg(format!("ricemath_fortranio={}", library.display()))
-            .arg("-L").arg(format!("dependency={}", deps.display()))
-            .arg("-o").arg(&program).output()?;
-        assert!(built.status.success(), "{tag}: {}", String::from_utf8_lossy(&built.stderr));
+            .arg("-L")
+            .arg(format!("dependency={}", deps.display()))
+            .arg("-o")
+            .arg(&program)
+            .output()?;
+        assert!(
+            built.status.success(),
+            "{tag}: {}",
+            String::from_utf8_lossy(&built.stderr)
+        );
         Command::new(program).output()?
     };
-    assert!(output.status.success(), "{tag}: {}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{tag}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     Ok(output.stdout)
 }
 
@@ -122,14 +163,32 @@ fn check_examples(language: &str) -> io::Result<()> {
     for page in guide_pages()? {
         let text = std::fs::read_to_string(&page)?;
         let blocks = blocks(&text)?;
-        let expected = blocks.iter().find(|(lang, _)| lang == "text")
-            .map(|(_, body)| body).ok_or_else(|| io::Error::other("expected output"))?;
-        assert_eq!(blocks.len(), 3, "one Rust, Python, and output block per guide");
-        let code = blocks.iter().find(|(lang, _)| lang == language)
-            .map(|(_, body)| body).ok_or_else(|| io::Error::other("example code"))?;
-        let tag = page.file_stem().ok_or_else(|| io::Error::other("guide name"))?.to_string_lossy();
+        let expected = blocks
+            .iter()
+            .find(|(lang, _)| lang == "text")
+            .map(|(_, body)| body)
+            .ok_or_else(|| io::Error::other("expected output"))?;
+        assert_eq!(
+            blocks.len(),
+            3,
+            "one Rust, Python, and output block per guide"
+        );
+        let code = blocks
+            .iter()
+            .find(|(lang, _)| lang == language)
+            .map(|(_, body)| body)
+            .ok_or_else(|| io::Error::other("example code"))?;
+        let tag = page
+            .file_stem()
+            .ok_or_else(|| io::Error::other("guide name"))?
+            .to_string_lossy();
         let actual = run_example(language, code, &tag)?;
-        assert!(output_matches(&actual, expected), "{} ({language}): expected {expected:?}, got {:?}", page.display(), String::from_utf8_lossy(&actual));
+        assert!(
+            output_matches(&actual, expected),
+            "{} ({language}): expected {expected:?}, got {:?}",
+            page.display(),
+            String::from_utf8_lossy(&actual)
+        );
     }
     Ok(())
 }
@@ -148,7 +207,10 @@ fn guide_python_examples_match_page_results() -> io::Result<()> {
         if std::env::var_os("RICEMATH_FORTRANIO_LIB").is_some() {
             check_examples("python")?;
         } else {
-            writeln!(io::stderr(), "Python guide examples run in the guide gate step with the C library")?;
+            writeln!(
+                io::stderr(),
+                "Python guide examples run in the guide gate step with the C library"
+            )?;
         }
     }
     Ok(())
@@ -161,13 +223,22 @@ fn wrong_guide_number_is_rejected() -> io::Result<()> {
     }
     let page = std::fs::read_to_string(root().join("docs/guide/read-fortran-numbers.md"))?;
     let blocks = blocks(&page)?;
-    let code = blocks.iter().find(|(lang, _)| lang == "rust").map(|(_, body)| body)
+    let code = blocks
+        .iter()
+        .find(|(lang, _)| lang == "rust")
+        .map(|(_, body)| body)
         .ok_or_else(|| io::Error::other("Rust example"))?;
-    let expected = blocks.iter().find(|(lang, _)| lang == "text").map(|(_, body)| body)
+    let expected = blocks
+        .iter()
+        .find(|(lang, _)| lang == "text")
+        .map(|(_, body)| body)
         .ok_or_else(|| io::Error::other("expected output"))?;
     let actual = run_example("rust", code, "wrong-number")?;
     assert!(output_matches(&actual, expected));
-    let wrong: String = expected.chars().map(|ch| if ch == '0' { '9' } else { ch }).collect();
+    let wrong: String = expected
+        .chars()
+        .map(|ch| if ch == '0' { '9' } else { ch })
+        .collect();
     assert!(!output_matches(&actual, &wrong));
     let wrong_code = code.replace("1.5-3", "1.5+3");
     assert_ne!(&wrong_code, code);
