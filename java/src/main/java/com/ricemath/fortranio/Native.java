@@ -84,15 +84,60 @@ final class Native {
         };
     }
 
-    private static String libraryFileName() {
+    private static String osName() {
         String os = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT);
         if (os.contains("win")) {
-            return "ricemath_fortranio_capi.dll";
+            return "windows";
         }
-        if (os.contains("mac")) {
-            return "libricemath_fortranio_capi.dylib";
+        if (os.contains("mac") || os.contains("darwin")) {
+            return "macos";
         }
-        return "libricemath_fortranio_capi.so";
+        return "linux";
+    }
+
+    private static String archName() {
+        String arch = System.getProperty("os.arch", "").toLowerCase(java.util.Locale.ROOT);
+        if (arch.equals("aarch64") || arch.equals("arm64")) {
+            return "aarch64";
+        }
+        if (arch.equals("amd64") || arch.equals("x86_64") || arch.equals("x64")) {
+            return "x86_64";
+        }
+        return arch;
+    }
+
+    private static String libraryFileName() {
+        return switch (osName()) {
+            case "windows" -> "ricemath_fortranio_capi.dll";
+            case "macos" -> "libricemath_fortranio_capi.dylib";
+            default -> "libricemath_fortranio_capi.so";
+        };
+    }
+
+    /** Copies the library of this platform from the jar to a private folder; null when the jar has none. */
+    private static SymbolLookup fromJar(String platform, String file) {
+        try (InputStream in = Native.class.getResourceAsStream("/native/" + platform + "/" + file)) {
+            if (in == null) {
+                return null;
+            }
+            Path dir = Files.createTempDirectory("ricemath_fortranio");
+            Path tmp = dir.resolve(file);
+            Files.copy(in, tmp);
+            SymbolLookup lookup = SymbolLookup.libraryLookup(tmp, Arena.global());
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                try {
+                    Files.deleteIfExists(tmp);
+                    Files.deleteIfExists(dir);
+                } catch (IOException e) {
+                    tmp.toFile().deleteOnExit();
+                    dir.toFile().deleteOnExit();
+                }
+            }));
+            return lookup;
+        } catch (IOException | IllegalArgumentException e) {
+            throw new FortranioException(ErrorKind.LIBRARY, 0, PROPERTY,
+                "cannot load the packed C library for " + platform + ": " + e.getMessage());
+        }
     }
 
     private static SymbolLookup openLibrary() {
@@ -104,22 +149,17 @@ final class Native {
         if (path != null && !path.isEmpty()) {
             return SymbolLookup.libraryLookup(Path.of(path), Arena.global());
         }
-        try (InputStream in = Native.class.getResourceAsStream("/native/" + file)) {
-            if (in != null) {
-                Path tmp = Files.createTempFile("ricemath_fortranio", file);
-                tmp.toFile().deleteOnExit();
-                Files.copy(in, tmp, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                return SymbolLookup.libraryLookup(tmp, Arena.global());
-            }
-        } catch (IOException | IllegalArgumentException e) {
-            // fall through to the system library path
+        String platform = osName() + "-" + archName();
+        SymbolLookup packed = fromJar(platform, file);
+        if (packed != null) {
+            return packed;
         }
         try {
             return SymbolLookup.libraryLookup(file, Arena.global());
         } catch (IllegalArgumentException e) {
             throw new FortranioException(ErrorKind.LIBRARY, 0, PROPERTY,
-                "cannot load the C library; set the system property " + PROPERTY + " or the environment variable "
-                + ENVIRONMENT + " to the file " + file);
+                "the jar holds no C library for the platform " + platform + "; set the system property " + PROPERTY
+                + " or the environment variable " + ENVIRONMENT + " to the file " + file);
         }
     }
 
