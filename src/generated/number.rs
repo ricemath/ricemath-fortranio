@@ -2,7 +2,7 @@
 //! The `_f32` and `_ratio` forms of the module `number`.
 
 use super::{String};
-use crate::{Error, ExactNumber, number};
+use crate::{ExactNumber, value::Error, number};
 
 /// [`digits_fixed`](super::digits_fixed) with `f32` numbers. It calculates in `f64` and rounds the result one time.
 /// The numbers in the result stay `f64`.
