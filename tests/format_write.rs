@@ -1,13 +1,5 @@
 //! Writing with FORMAT: examples of the rules, errors, limits and a fuzz test with a fixed seed.
 //! The examples were also made with gfortran 15 (see tests/oracle/fmtwrite.f90 for the full comparison).
-#![expect(
-    clippy::std_instead_of_core,
-    reason = "test code: unwrap, indexing and casts stop a failing test at once"
-)]
-#![expect(
-    clippy::pedantic,
-    reason = "test and port code; pedantic style lints are not worth the noise here"
-)]
 
 use ricemath_fortranio::format::Format;
 use ricemath_fortranio::format::write::{write_formatted, write_formatted_to};
@@ -117,8 +109,8 @@ fn fuzz_never_panics() {
     let mut seed: u64 = 0x2026_1225;
     let mut next = move || {
         seed = seed
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         (seed >> 33) as usize
     };
     let vals = [
@@ -135,9 +127,9 @@ fn fuzz_never_panics() {
     let mut parsed = 0;
     for _ in 0..3000 {
         let n = 1 + next() % 14;
-        let f: String = std::iter::once('(')
+        let f: String = core::iter::once('(')
             .chain((0..n).map(|_| alphabet[next() % alphabet.len()]))
-            .chain(std::iter::once(')'))
+            .chain(core::iter::once(')'))
             .collect();
         if let Ok(fmt) = Format::parse(&f) {
             parsed += 1;

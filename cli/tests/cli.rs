@@ -1,8 +1,4 @@
 //! Tests of the command line tool.
-#![expect(
-    clippy::unwrap_used,
-    reason = "test code: unwrap, indexing and casts stop a failing test at once"
-)]
 use std::process::Command;
 
 fn data(name: &str) -> String {
@@ -13,12 +9,15 @@ fn data(name: &str) -> String {
 }
 
 fn run(args: &[&str]) -> (i32, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_fortranio-compare"))
+    let run = Command::new(env!("CARGO_BIN_EXE_fortranio-compare"))
         .args(args)
-        .output()
-        .unwrap();
+        .output();
+    assert!(run.is_ok(), "the tool did not start: {run:?}");
+    let Ok(out) = run else {
+        return (-1, String::new());
+    };
     (
-        out.status.code().unwrap(),
+        out.status.code().unwrap_or(-1),
         String::from_utf8_lossy(&out.stdout).into_owned(),
     )
 }
