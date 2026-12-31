@@ -1,0 +1,8 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+parse_real_free	yes	rounded	-	-	-		"1.5-3"	no real parameter
+parse_real_field	yes	rounded	-	-	-		" 1234", 6, 2, 0, Blanks::Null	no real parameter
+parse_int_field	-	-	-	-	-			no real number
+parse_radix_field	-	-	-	-	-			no real number
+parse_logical_field	-	-	-	-	-			no real number
+digits_fixed	yes	rounded	-	rounded	yes		0.25, 1	?
+digits_exp	yes	rounded	-	rounded	yes		12345.0, 3	?

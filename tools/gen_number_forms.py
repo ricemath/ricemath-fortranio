@@ -685,7 +685,7 @@ def modules() -> list[str]:
         p.relative_to(ROOT / "src").with_suffix("").as_posix()
         for p in sorted((ROOT / "src").rglob("*.rs"))
     ]
-    skip = {"lib", "number"}
+    skip = {"lib"}
     return [
         m for m in found if m not in skip and "generated/" not in m and read_module(m)
     ]
