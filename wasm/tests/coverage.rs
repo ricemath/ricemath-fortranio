@@ -77,10 +77,6 @@ fn camel(s: &str) -> String {
     o
 }
 
-#[expect(
-    clippy::unwrap_used,
-    reason = "a test helper; a failed read stops the test"
-)]
 fn files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
     for e in fs::read_dir(dir).unwrap() {
         let p = e.unwrap().path();

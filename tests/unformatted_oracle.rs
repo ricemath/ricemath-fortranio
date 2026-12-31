@@ -1,10 +1,6 @@
 //! Unformatted files, checked against the output of tests/oracle/unfmt.f90 and the reader
 //! tests/oracle/rw/unfread.f90 (both gfortran).
 #![cfg(feature = "std")]
-#![expect(
-    clippy::pedantic,
-    reason = "test and port code; pedantic style lints are not worth the noise here"
-)]
 
 use ricemath_fortranio::unformatted::*;
 use ricemath_fortranio::value::Value;

@@ -2,10 +2,6 @@
 //! This file starts gfortran and reads a file of the repository, so the crate package leaves it out.
 #![cfg(test)]
 #![cfg(feature = "std")]
-#![expect(
-    clippy::pedantic,
-    reason = "test and port code; pedantic style lints are not worth the noise here"
-)]
 
 use ricemath_fortranio::unformatted::*;
 use std::process::Command;

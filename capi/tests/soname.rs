@@ -1,10 +1,5 @@
 //! On Linux the shared library names itself (SONAME), so a program linked with its full path needs only the short name.
 #![cfg(target_os = "linux")]
-#![expect(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test code: unwrap and expect stop a failing test at once"
-)]
 use std::path::{Path, PathBuf};
 use std::process::Command;
 

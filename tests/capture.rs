@@ -1,13 +1,5 @@
 //! Tests of src/capture.rs: the case files written by gfortran (tests/data/capture.out), the example in
 //! examples/replay/, and reading of bad input.
-#![expect(
-    clippy::cognitive_complexity,
-    reason = "test code: unwrap, indexing and casts stop a failing test at once"
-)]
-#![expect(
-    clippy::pedantic,
-    reason = "test and port code; pedantic style lints are not worth the noise here"
-)]
 
 #[path = "../examples/replay/port.rs"]
 mod port;

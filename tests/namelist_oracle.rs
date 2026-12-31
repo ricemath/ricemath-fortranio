@@ -1,10 +1,5 @@
 //! NAMELIST read, write and check, compared with the output of tests/oracle/namelist.f90 and
 //! tests/oracle/namelist_write.f90 (gfortran).
-#![expect(
-    clippy::pedantic,
-    clippy::type_complexity,
-    reason = "test and port code; pedantic style lints are not worth the noise here; test table type"
-)]
 
 use ricemath_fortranio::namelist::*;
 

@@ -1,22 +1,4 @@
 //! Replays the fixtures of the root crate through the registered functions and compares them with the Rust results.
-#![expect(
-    clippy::borrow_as_ptr,
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
-    clippy::expect_used,
-    clippy::multiple_unsafe_ops_per_block,
-    clippy::semicolon_if_nothing_returned,
-    clippy::unwrap_used,
-    unused_qualifications,
-    reason = "test code: unwrap, indexing and casts stop a failing test at once"
-)]
-#![expect(
-    clippy::approx_constant,
-    clippy::unnecessary_lazy_evaluations,
-    reason = "test value is not the constant; test code keeps the closure form"
-)]
 use ricemath_fortranio::format::{Format, write::write_formatted};
 use ricemath_fortranio::number::{self, Blanks};
 use ricemath_fortranio::value::ValueRef;
