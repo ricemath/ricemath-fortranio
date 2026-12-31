@@ -55,7 +55,6 @@ fn complete_check_names_missing_modules_and_open_cells() {
         "/// `half(1.0)`\npub fn half(x: f64) -> Result<f64, Error> {}\n",
     )
     .unwrap();
-    let list = root.join("docs/number-forms/a.tsv");
     let (ok, message) = tool(&root, &["--check", "--complete"]);
     assert!(
         !ok && message.contains("no docs/number-forms/a.tsv"),
