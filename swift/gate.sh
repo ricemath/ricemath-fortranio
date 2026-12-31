@@ -16,10 +16,11 @@ libdir="$PWD/target/release"
 [ -f tests/data/numread.out ] || { echo "ERROR: tests/data/numread.out is missing"; exit 1; }
 
 out="$PWD/target/swift"
-mkdir -p "$out"
+mkdir -p "$out/cache" "$out/config" "$out/security"
 link=(-Xlinker -L"$libdir" -Xlinker -rpath -Xlinker "$libdir")
 # Keep concurrent checkouts away from the shared SwiftPM manifest database.
-cache=(--cache-path "$out/cache" --manifest-cache local)
+cache=(--cache-path "$out/cache" --config-path "$out/config"
+    --security-path "$out/security" --manifest-cache local)
 warn=(-Xswiftc -warnings-as-errors)
 
 swift test --package-path swift --scratch-path "$out" "${cache[@]}" "${warn[@]}" "${link[@]}" >"$out/test.log" 2>&1 || {
