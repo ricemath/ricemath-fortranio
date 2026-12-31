@@ -19,8 +19,6 @@
 use crate::value::{Error, ErrorKind};
 // The generated forms in generated/number.rs call these helpers through `number::`.
 use crate::exact_number::real;
-#[cfg(test)]
-use crate::exact_number::{refused, rounded};
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -837,3 +835,6 @@ pub fn digits_exp(x: f64, n: usize) -> (String, i32) {
 #[path = "generated/number.rs"]
 mod forms;
 pub use forms::*;
+// The generated tests of generated/number.rs call these two helpers through `number::`.
+#[cfg(test)]
+use crate::exact_number::{refused, rounded};
