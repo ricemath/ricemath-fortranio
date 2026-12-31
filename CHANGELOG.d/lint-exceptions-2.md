@@ -1,0 +1,1 @@
+- Removed 59 lint exceptions from fixture tests, examples, XLL handling and DATCOM output; 58 exceptions remain. Preserved public signatures and generated fixture data.

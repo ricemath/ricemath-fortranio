@@ -197,7 +197,7 @@ fn direct_and_stream_match_gfortran() {
         let mut e = RecordEncoder::new(endian);
         match (&vals[0], &vals[1], &vals[2]) {
             (Value::Int(a), Value::Real8(b), Value::Text(t)) => {
-                e.put(*i32::try_from(a).unwrap()).put(*b).put_text(t, 3);
+                e.put(i32::try_from(*a).unwrap()).put(*b).put_text(t, 3);
             }
             _ => panic!("types"),
         }
@@ -233,8 +233,8 @@ fn record_items_decode_and_encode() {
             e.put_complex(a, b);
         }
         if let (Value::Int(a), Value::Int(b), Value::Int(c)) = (&vals[3], &vals[4], &vals[5]) {
-            e.put(*i16::try_from(a).unwrap())
-                .put(*i8::try_from(b).unwrap())
+            e.put(i16::try_from(*a).unwrap())
+                .put(i8::try_from(*b).unwrap())
                 .put(*c);
         }
         assert_eq!(e.as_bytes(), &rec[..], "{v}");

@@ -22,7 +22,7 @@ fn main() -> std::io::Result<()> {
         std::process::exit(2);
     });
     let mut file = std::fs::File::open(path).unwrap_or_else(|e| {
-        let _ = writeln!(std::io::stderr().lock(), "{}: {e}", path);
+        let _ = writeln!(std::io::stderr().lock(), "{path}: {e}");
         std::process::exit(2);
     });
     let len = file.metadata().map_or(0, |m| m.len());
