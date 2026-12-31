@@ -1,5 +1,6 @@
 //! Read and write the text and binary files of Fortran programs, compare outputs by their numbers, and replay
 //! recorded calls. `no_std` with `alloc`.
+//! The `_f32` forms take `f32`. The `_ratio` forms take integers and exact ratios ([`ExactNumber`]).
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -11,6 +12,7 @@ pub mod capture;
 pub mod compare;
 #[cfg(feature = "datcom")]
 pub mod datcom;
+mod exact_number;
 pub mod fixed;
 pub mod format;
 pub mod list;
@@ -18,6 +20,8 @@ pub mod namelist;
 pub mod number;
 pub mod unformatted;
 pub mod value;
+
+pub use exact_number::{ExactNumber, Fraction};
 
 use alloc::string::String;
 
