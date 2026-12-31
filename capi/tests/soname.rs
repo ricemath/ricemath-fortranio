@@ -60,7 +60,12 @@ fn shared_library() -> Option<PathBuf> {
 fn library_or_skip() -> Option<PathBuf> {
     let library = shared_library();
     if library.is_none()
-        && (cfg!(target_env = "musl") || std::env::var_os("CARGO_BUILD_TARGET").is_some())
+        && (cfg!(target_env = "musl")
+            || cfg!(target_arch = "x86")
+            || cfg!(target_arch = "arm")
+            || cfg!(target_arch = "s390x")
+            || cfg!(target_arch = "riscv64")
+            || cfg!(target_arch = "powerpc64"))
     {
         let mut output = std::io::stdout().lock();
         let _ = std::io::Write::write_all(
