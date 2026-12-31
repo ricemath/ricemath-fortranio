@@ -1,13 +1,5 @@
 //! DATCOM input and output: the 11 samples of the report AFFDL-TR-79-3032 (docs/sources/datcom/).
 #![cfg(all(feature = "datcom", feature = "std"))]
-#![expect(
-    clippy::cognitive_complexity,
-    reason = "test code: unwrap, indexing and casts stop a failing test at once"
-)]
-#![expect(
-    clippy::cast_possible_truncation,
-    reason = "checked range before the cast"
-)]
 
 use ricemath_fortranio::datcom::{Cell, DatcomDeck, DatcomOutput, Page, Table};
 
@@ -206,6 +198,10 @@ fn thirty_values_read_by_eye() {
     assert_eq!(num(t, 10, "CD"), 0.021);
     assert_eq!(num(t, 10, "XCP"), 0.145);
     assert_eq!(num(t, 10, "CMA"), 3.723e-3);
+}
+
+#[test]
+fn hypersonic_values_read_by_eye() {
     // ex11.out: the hypersonic table has the value 3.40E+38 and glued fields
     let o = DatcomOutput::parse(&read("ex11.out")).unwrap();
     let t = o.pages[1]
@@ -428,11 +424,11 @@ fn small_random_test_with_a_fixed_seed() {
         read("ex4.inp"),
     ];
     for round in 0..600 {
-        let len = (next() % 300) as usize;
+        let len = usize::try_from(next() % 300).unwrap();
         let bytes: Vec<u8> = (0..len)
             .map(|_| {
                 if next() % 4 == 0 {
-                    next() as u8
+                    next().to_le_bytes()[0]
                 } else {
                     alphabet[(next() % alphabet.len() as u64) as usize]
                 }
@@ -443,10 +439,10 @@ fn small_random_test_with_a_fixed_seed() {
             let s = &samples[round % samples.len()];
             let mut b = s.as_bytes().to_vec();
             for _ in 0..(next() % 20) {
-                let at = (next() as usize) % b.len();
+                let at = (random_index(next())) % b.len();
                 b[at] = alphabet[(next() % alphabet.len() as u64) as usize];
             }
-            b.truncate((next() as usize) % (b.len() + 1));
+            b.truncate((random_index(next())) % (b.len() + 1));
             text = String::from_utf8_lossy(&b).into_owned();
         }
         if let Ok(d) = DatcomDeck::parse(&text) {
@@ -470,4 +466,13 @@ fn namelist_pdf_hash_is_registered() {
     let register = std::fs::read_to_string("PROVENANCE.d/last-points.md").expect("register part");
     assert!(register.contains(SHA));
     assert!(register.contains("https://www.pdas.com/packages/datcom.zip"));
+}
+
+fn random_index(value: u64) -> usize {
+    let bytes = value.to_le_bytes();
+    let mut native = [0; core::mem::size_of::<usize>()];
+    for (out, byte) in native.iter_mut().zip(bytes) {
+        *out = byte;
+    }
+    usize::from_le_bytes(native)
 }

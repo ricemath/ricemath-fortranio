@@ -1,10 +1,6 @@
 //! Unformatted files, checked against the output of tests/oracle/unfmt.f90 and the reader
 //! tests/oracle/rw/unfread.f90 (both gfortran).
 #![cfg(feature = "std")]
-#![expect(
-    clippy::pedantic,
-    reason = "test and port code; pedantic style lints are not worth the noise here"
-)]
 
 use ricemath_fortranio::unformatted::*;
 use ricemath_fortranio::value::Value;
@@ -303,7 +299,7 @@ fn random_input_never_panics() {
     let mut rng = Rng(0x2026_1225_0000_0001);
     for round in 0..3000 {
         let n = (rng.next() % 80) as usize;
-        let mut b: Vec<u8> = (0..n).map(|_| rng.next() as u8).collect();
+        let mut b: Vec<u8> = (0..n).map(|_| rng.next().to_le_bytes()[0]).collect();
         if round % 2 == 0 && n >= 8 {
             // small markers make more inputs go deeper into the readers
             for k in [0, 4] {
@@ -326,17 +322,17 @@ fn random_input_never_panics() {
                 &parse_layout("i4, 3*r8, c8, l2, a5, i1, i2, i8, r4, c4, l1, l4, l8").unwrap(),
                 100,
             );
-            let _ = r.get_array::<f64>(rng.next() as usize);
-            let _ = r.logical(rng.next() as u8);
-            let _ = r.text(rng.next() as usize % 50);
-            let _ = r.seek(rng.next() as usize);
+            let _ = r.get_array::<f64>(rnrandom_index(g.next()));
+            let _ = r.logical(rng.next().to_le_bytes()[0]);
+            let _ = r.text(rnrandom_index(g.next()) % 50);
+            let _ = r.seek(rnrandom_index(g.next()));
             let _ = r.finish();
             let _ = DirectFile {
                 record_length: (rng.next() % 40) as usize,
                 unit_bytes: (rng.next() % 5) as usize,
             }
             .record(&b, rng.next() % 6);
-            let _ = DirectFile::new(rng.next() as usize).offset(rng.next());
+            let _ = DirectFile::new(rnrandom_index(g.next())).offset(rng.next());
             let _ =
                 DirectFile::new(8).read_from(&mut std::io::Cursor::new(b.clone()), rng.next() % 12);
         }
@@ -345,4 +341,13 @@ fn random_input_never_panics() {
             .collect();
         let _ = parse_layout(&text);
     }
+}
+
+fn random_index(value: u64) -> usize {
+    let bytes = value.to_le_bytes();
+    let mut native = [0; core::mem::size_of::<usize>()];
+    for (out, byte) in native.iter_mut().zip(bytes) {
+        *out = byte;
+    }
+    usize::from_le_bytes(native)
 }

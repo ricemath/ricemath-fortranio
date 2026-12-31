@@ -2,10 +2,6 @@
 //! This file starts gfortran and reads a file of the repository, so the crate package leaves it out.
 #![cfg(test)]
 #![cfg(feature = "std")]
-#![expect(
-    clippy::pedantic,
-    reason = "test and port code; pedantic style lints are not worth the noise here"
-)]
 
 use ricemath_fortranio::unformatted::*;
 use std::process::Command;
@@ -56,36 +52,7 @@ fn gfortran_reads_what_the_crate_wrote() {
     let src = std::fs::canonicalize("tests/oracle/rw/unfread.f90").unwrap();
     let base = std::env::temp_dir().join(format!("fortranio_rw_{}", std::process::id()));
     std::fs::create_dir_all(&base).unwrap();
-    for (name, flags, marker, endian) in [
-        (
-            "m4le",
-            vec!["-fmax-subrecord-length=16"],
-            MarkerSize::Four,
-            Endian::Little,
-        ),
-        (
-            "m8be",
-            vec![
-                "-fconvert=big-endian",
-                "-frecord-marker=8",
-                "-fmax-subrecord-length=16",
-            ],
-            MarkerSize::Eight,
-            Endian::Big,
-        ),
-    ] {
-        let dir = base.join(name);
-        std::fs::create_dir_all(&dir).unwrap();
-        let exe = dir.join("unfread");
-        let st = gfortran()
-            .args(["-std=gnu", "-O0"])
-            .args(&flags)
-            .arg(&src)
-            .arg("-o")
-            .arg(&exe)
-            .status()
-            .expect("gfortran is required");
-        assert!(st.success());
+    let write_files = |dir: &std::path::Path, marker, endian| {
         let layout = Layout::new(marker, endian);
         let mut w = RecordWriter::new(layout).with_max_subrecord(16);
         let rec = |f: &dyn Fn(&mut RecordEncoder)| {
@@ -115,7 +82,7 @@ fn gfortran_reads_what_the_crate_wrote() {
                 .put_complex(1.0f32, -2.0f32)
                 .put(-3i16)
                 .put(-1i8)
-                .put(1234567890123i64);
+                .put(1_234_567_890_123_i64);
         }));
         std::fs::write(dir.join("rw_seq.bin"), w.as_bytes()).unwrap();
         let mut dir_bytes = Vec::new();
@@ -152,6 +119,39 @@ fn gfortran_reads_what_the_crate_wrote() {
             }),
         )
         .unwrap();
+    };
+    for (name, flags, marker, endian) in [
+        (
+            "m4le",
+            vec!["-fmax-subrecord-length=16"],
+            MarkerSize::Four,
+            Endian::Little,
+        ),
+        (
+            "m8be",
+            vec![
+                "-fconvert=big-endian",
+                "-frecord-marker=8",
+                "-fmax-subrecord-length=16",
+            ],
+            MarkerSize::Eight,
+            Endian::Big,
+        ),
+    ] {
+        let dir = base.join(name);
+        std::fs::create_dir_all(&dir).unwrap();
+        let exe = dir.join("unfread");
+        let st = gfortran()
+            .args(["-std=gnu", "-O0"])
+            .args(&flags)
+            .arg(&src)
+            .arg("-o")
+            .arg(&exe)
+            .status()
+            .expect("gfortran is required");
+        assert!(st.success());
+        let r8 = [1.5f64, -2.25, 1e100];
+        write_files(&dir, marker, endian);
         let out = Command::new(&exe).current_dir(&dir).output().unwrap();
         assert!(
             out.status.success(),

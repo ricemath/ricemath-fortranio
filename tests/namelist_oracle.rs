@@ -1,10 +1,5 @@
 //! NAMELIST read, write and check, compared with the output of tests/oracle/namelist.f90 and
-//! tests/oracle/namelist_write.f90 (gfortran).
-#![expect(
-    clippy::pedantic,
-    clippy::type_complexity,
-    reason = "test and port code; pedantic style lints are not worth the noise here; test table type"
-)]
+//! `tests/oracle/namelist_write.f90` (gfortran).
 
 use ricemath_fortranio::namelist::*;
 
@@ -69,10 +64,13 @@ fn read_matches_gfortran() {
             errs |= !nl.check(&schema()).is_empty();
             let mut cmp = |what: &str, ok: Result<String, _>, want: String| match ok {
                 Ok(g) if g == want => {}
-                Ok(g) => got += &format!(" {what}: want {want} got {g};"),
+                Ok(g) => {
+                    use core::fmt::Write;
+                    let _ = write!(got, " {what}: want {want} got {g};");
+                }
                 Err(_) => errs = true,
             };
-            let hx = |v: Vec<f64>| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+
             let a: Result<Vec<f64>, _> = nl.get_array("a", &[5], hex8("C08F380000000000"));
             cmp(
                 "a",
@@ -140,7 +138,8 @@ fn read_matches_gfortran() {
 }
 
 /// The values of a namelist as (group, name, values with repeat), without positions.
-fn flat(n: &Namelist) -> Vec<(String, Vec<Part>, Vec<(usize, Raw)>)> {
+type FlatAssignment = (String, Vec<Part>, Vec<(usize, Raw)>);
+fn flat(n: &Namelist) -> Vec<FlatAssignment> {
     let mut v = Vec::new();
     for g in &n.groups {
         for a in &g.assignments {
@@ -310,13 +309,13 @@ fn random_bytes_never_panic() {
     let alphabet: &[u8] = b"&$/=,()%:*'\"! \n\tabgnsxzTF.019+-eEdD";
     let nl = |d| ParseOptions { dialect: d };
     for round in 0..3000 {
-        let len = (next() % 80) as usize;
+        let len = usize::try_from(next() % 80).unwrap();
         let bytes: Vec<u8> = (0..len)
             .map(|_| {
                 if round % 3 == 0 {
                     (next() & 0xff) as u8
                 } else {
-                    alphabet[(next() % alphabet.len() as u64) as usize]
+                    alphabet[usize::try_from(next() % alphabet.len() as u64).unwrap()]
                 }
             })
             .collect();
@@ -345,4 +344,8 @@ fn random_bytes_never_panic() {
             }
         }
     }
+}
+
+fn hx(v: Vec<f64>) -> Vec<u64> {
+    v.iter().map(|x| x.to_bits()).collect()
 }

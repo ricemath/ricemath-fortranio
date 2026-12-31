@@ -136,9 +136,8 @@ pub unsafe fn read_arg(p: *const Xloper12) -> Arg {
             unsafe { v.val.err },
         ),
         XLTYPE_STR => {
-            let t = 
-// SAFETY: the matching type tag selects this union member.
-unsafe { v.val.text };
+            // SAFETY: the matching type tag selects this union member.
+            let t = unsafe { v.val.text };
             if t.is_null() {
                 return Arg::Text(String::new());
             }
@@ -153,9 +152,8 @@ unsafe { v.val.text };
             Arg::Text(String::from_utf16_lossy(units))
         }
         XLTYPE_MULTI => {
-            let a = 
-// SAFETY: the matching type tag selects this union member.
-unsafe { v.val.array };
+            // SAFETY: the matching type tag selects this union member.
+            let a = unsafe { v.val.array };
             let (rows, cols) = (
                 usize::try_from(a.rows).unwrap_or(0),
                 usize::try_from(a.columns).unwrap_or(0),
@@ -279,7 +277,7 @@ fn with_text(
         let mut buf = vec![0u8; cap];
         let mut needed = 0usize;
         let mut d = detail();
-        let s = call(buf.as_mut_ptr().cast(), cap, &mut needed, &raw mut d);
+        let s = call(buf.as_mut_ptr().cast(), cap, &mut needed, &mut d);
         if s == RM_FORTRANIO_LENGTH && needed > cap {
             cap = needed;
             continue;
@@ -689,16 +687,8 @@ fn compare_ranges(args: &[Arg]) -> Res<Out> {
     Ok(Out::Bool(equal != 0))
 }
 
-fn last_error(_args: &[Arg]) -> Res<Out> {
-    LAST_ERROR.with(|e| {
-        e.try_borrow().map(|s| Out::Text(s.clone())).map_err(|_| {
-            Fail::new(
-                RM_FORTRANIO_INVALID_INPUT,
-                "last_error",
-                "error text is already borrowed",
-            )
-        })
-    })
+fn last_error(_args: &[Arg]) -> Out {
+    Out::Text(LAST_ERROR.with(|e| e.borrow().clone()))
 }
 
 /// One registered function.
@@ -839,7 +829,7 @@ pub static FUNCTIONS: &[FnDef] = &[
     FnDef {
         name: "RM.FORTRANIO.LAST_ERROR",
         export: "rm_xll_last_error",
-        run: last_error,
+        run: |args| Ok(last_error(args)),
         args: &[],
         help: "Text of the last error of this add-in: its kind, the argument name and the reason",
     },
