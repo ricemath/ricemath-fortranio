@@ -1,0 +1,28 @@
+How do I see whether two arrays of numbers agree within a tolerance?	compare_arrays
+How can I check that two result files from my old and new model give the same numbers?	compare_files
+Which differences are there between two printed outputs when I ignore tiny rounding?	compare_text
+How can I tell if a binary file uses 4 or 8 byte markers?	detect_layout
+How do I get three significant digits of 12345 with its power of ten?	digits_exp
+How do I round a number to one place after the decimal point exactly?	digits_fixed
+How do I turn one recorded routine call into bytes?	encode_call
+What are the first bytes of a file of recorded calls?	encode_header
+How do I change tab characters into blanks up to the next stop?	expand_tabs
+How do I keep only call number two from a recorded file?	extract
+How do I cut a punched card line into fields of given widths?	fixed_columns
+How do I walk over the records inside the bytes of a binary file?	iter_records
+How do I read a whole number from four characters with blanks?	parse_int_field
+How do I turn the description i4, 3*r8 into the size of each item?	parse_layout
+How do I read a .false. flag from a record field?	parse_logical_field
+How do I read a hexadecimal field such as ff?	parse_radix_field
+How do I read a number like 1234 when the last two digits are the fraction?	parse_real_field
+How do I read the text 1.5-3 as a real number?	parse_real_free
+How do I read numbers from lines by a format with F6.2 and a new line?	read_formatted
+How do I read the comma as decimal point in free text such as 1,5; 2,5?	read_list_with
+How do I read items separated by blanks and commas with repeat counts such as 2*4?	read_list
+How do I load the records of a binary file that my Fortran program wrote?	read_unformatted
+Which calls had the biggest differences in my regression run?	reduce
+How do I rerun saved calls of the old routine and compare their outputs?	replay
+How do I remove blanks at the end of a text?	trim
+How do I print a number with I3 and F7.2 into lines?	write_formatted
+How do I print values the way a plain print statement of gfortran does?	write_list
+How do I make a binary file with record markers from some byte strings?	write_records
