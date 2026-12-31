@@ -16,7 +16,11 @@ chmod +x "$fakebin"/*
 # Runner-provided tool wrappers can need Python even when the fake linters do not.
 for tool in python3 git sh dirname mktemp rm cat cut sort grep touch printf tee test; do
     path=$(command -v "$tool") || { echo "ERROR: required tool $tool is not installed"; exit 1; }
-    ln -s "$path" "$fakebin/$tool" 2>/dev/null || true
+    # Forward to the original path: wrappers may find helper files beside themselves.
+    case $path in
+        /*) printf '#!/bin/sh\nexec "%s" "$@"\n' "$path" >"$fakebin/$tool"
+            chmod +x "$fakebin/$tool" ;;
+    esac
 done
 cp "$here/tools/lint.sh" "$repo/tools/lint.sh"
 touch "$repo/matlab/a.m" "$repo/perl/lib/A.pm"
