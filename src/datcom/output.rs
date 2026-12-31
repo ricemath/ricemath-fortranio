@@ -861,7 +861,7 @@ fn parse_series(l: &str, line: usize) -> Option<Series> {
     None
 }
 
-fn write_condition(mut o: &mut String, condition: Option<&Condition>) {
+fn write_condition(o: &mut String, condition: Option<&Condition>) {
     match condition {
         None => o.push_str("null"),
         Some(c) => {
