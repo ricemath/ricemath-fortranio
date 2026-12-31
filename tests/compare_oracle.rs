@@ -1,10 +1,7 @@
 //! Number-aware compare: forms written by gfortran (tests/oracle/compare.f90), hand-made pairs in
 //! tests/data/compare/, edge cases, a fixed-seed fuzz test and a size test.
-#![expect(
-    clippy::pedantic,
-    reason = "test and port code; pedantic style lints are not worth the noise here"
-)]
 
+use core::fmt::Write as _;
 use ricemath_fortranio::compare::{
     DiffKind, Options, Rules, compare_arrays, compare_arrays_f32, compare_text,
 };
@@ -342,9 +339,12 @@ impl Lcg {
     fn next(&mut self) -> u64 {
         self.0 = self
             .0
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         self.0 >> 33
+    }
+    fn below(&mut self, n: usize) -> usize {
+        usize::try_from(self.next()).unwrap_or(0) % n
     }
 }
 
@@ -353,7 +353,7 @@ fn fuzz_never_panics() {
     let alphabet: Vec<char> = "0123456789.+-eEdDqQ* \tnNaAiIfF\n\r\u{e9}\u{1}x=_,"
         .chars()
         .collect();
-    let mut g = Lcg(20261225);
+    let mut g = Lcg(20_261_225);
     let opts = Options {
         printed_digits: true,
         abs_tol: 1e-3,
@@ -364,7 +364,7 @@ fn fuzz_never_panics() {
         let mut mk = || {
             let n = (g.next() % 80) as usize;
             (0..n)
-                .map(|_| alphabet[(g.next() as usize) % alphabet.len()])
+                .map(|_| alphabet[g.below(alphabet.len())])
                 .collect::<String>()
         };
         let (a, b) = (mk(), mk());
@@ -395,10 +395,10 @@ fn fuzz_never_panics() {
     ];
     for _ in 0..500 {
         let a: Vec<f64> = (0..4)
-            .map(|_| vals[(g.next() as usize) % vals.len()])
+            .map(|_| vals[g.below(vals.len())])
             .collect();
         let b: Vec<f64> = (0..4)
-            .map(|_| vals[(g.next() as usize) % vals.len()])
+            .map(|_| vals[g.below(vals.len())])
             .collect();
         let r = compare_arrays(&a, &b, &[2, 2], &opts).unwrap();
         let _ = (r.to_text(), r.to_json());
@@ -409,12 +409,13 @@ fn fuzz_never_panics() {
 fn twenty_megabytes_are_fast() {
     let mut line = String::new();
     for k in 0..20 {
-        line.push_str(&format!(
-            "{:3} {:.6E} n={} 3*1.5 abc\n",
+        let _ = writeln!(
+            line,
+            "{:3} {:.6E} n={} 3*1.5 abc",
             k,
             1.0 + f64::from(k) / 7.0,
             k
-        ));
+        );
     }
     let n = (20 * 1024 * 1024) / line.len() + 1;
     let a = line.repeat(n);
