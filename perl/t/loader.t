@@ -42,16 +42,22 @@ is_deeply(
 my $code = <<'PERL';
 use strict; use warnings;
 use FFI::CheckLib ();
-{ no warnings 'redefine'; *FFI::CheckLib::find_lib = sub { return }; }
+{ no warnings q{redefine}; *FFI::CheckLib::find_lib = sub { return }; }
 use Math::RiceMath::FortranIo qw(trim);
-no warnings 'redefine';
+no warnings q{redefine};
 *Math::RiceMath::FortranIo::_target_dirs = sub { return };
 eval { trim('a ') };
 print ref $@ ? $@->reason : "no error: $@";
 PERL
-my $lib = File::Spec->catdir( 'lib' );
+my $lib = $INC{'Math/RiceMath/FortranIo.pm'};
+$lib =~ s{Math/RiceMath/FortranIo\.pm\z}{};
 local $ENV{RICEMATH_FORTRANIO_LIB} = q{};
-my $got = qx{"$^X" "-I$lib" -e '$code' 2>&1};
+my $dir  = tempdir( CLEANUP => 1 );
+my $file = File::Spec->catfile( $dir, 'probe.pl' );
+open my $out, '>', $file or die "cannot write $file: $!";
+print {$out} $code;
+close $out;
+my $got = qx{"$^X" "-I$lib" "$file" 2>&1};
 like( $got, qr/RICEMATH_FORTRANIO_LIB/, 'the error names the variable' );
 like( $got, qr/Alien::RiceMath/, 'the error names the package' );
 

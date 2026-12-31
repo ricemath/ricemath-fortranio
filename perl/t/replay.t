@@ -11,6 +11,8 @@ no warnings q{portable};    ## no critic (TestingAndDebugging::ProhibitNoWarning
 use Math::RiceMath::FortranIo qw(:all);
 
 # Replays the gfortran fixtures of tests/data and compares the bits of each result.
+plan skip_all => 'the fixtures of tests/data are not in this archive'
+    if !-d File::Spec->catdir( $Bin, File::Spec->updir, File::Spec->updir, 'tests', 'data' );
 
 sub data {
     my ($name) = @_;

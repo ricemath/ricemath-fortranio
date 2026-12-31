@@ -1,4 +1,6 @@
+.perlcriticrc
 Changes
+cpanfile
 examples/example.pl
 lib/Math/RiceMath/FortranIo.pm
 lib/Math/RiceMath/FortranIo/Error.pm
