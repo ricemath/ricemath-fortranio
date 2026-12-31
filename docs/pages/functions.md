@@ -27,8 +27,8 @@ It also compares numerical outputs and replays recorded calls to help you replac
 **Main topics:**
 
 - [Parsing](https://en.wikipedia.org/wiki/Parsing): turn number text and layout text into values the program can use.
-- [Input and output](https://en.wikipedia.org/wiki/Input/output): read and write Fortran text records and named groups.
-- [Binary files](https://en.wikipedia.org/wiki/Binary_file): read and write records with an explicit byte layout.
+- [Input and output](https://en.wikipedia.org/wiki/Input/output): read and write Fortran text <abbr title="A record is a unit of data handled together, such as a text line.">records</abbr> and named groups.
+- [Binary files](https://en.wikipedia.org/wiki/Binary_file): read and write records with an explicit <abbr title="A byte is a unit of storage used to hold file data.">byte</abbr> layout.
 - [Regression testing](https://en.wikipedia.org/wiki/Regression_testing): compare outputs and replay calls after a routine changes.
 - [USAF Digital DATCOM](https://en.wikipedia.org/wiki/USAF_Digital_DATCOM): read input cards and output tables for aerodynamic work.
 
@@ -70,9 +70,9 @@ These links explain words; the Sources lines below give the sources of the funct
 - [Array](https://en.wikipedia.org/wiki/Array_(data_structure)) holds values selected by their positions, called subscripts.
 - [Column-major order](https://en.wikipedia.org/wiki/Row-_and_column-major_order) stores adjacent rows of a column before moving to the next column.
 - [Rank](https://en.wikipedia.org/wiki/Array_(data_structure)) means the number of dimensions in an array.
-- [Schema](https://en.wikipedia.org/wiki/Schema_(computer_science)) describes the allowed names, types and shapes of data.
+- [Schema](https://en.wikipedia.org/wiki/Data_model) describes the allowed names, types and shapes of data.
 - [Edit distance](https://en.wikipedia.org/wiki/Edit_distance) measures how many edits turn one name into another.
-- [Absolute and relative difference](https://en.wikipedia.org/wiki/Relative_change) compare a gap directly or in relation to the values being compared.
+- [Absolute and relative difference](https://en.wikipedia.org/wiki/Approximation_error) compare a gap directly or in relation to the values being compared.
 - [Tolerance](https://en.wikipedia.org/wiki/Approximation_error) means an allowed difference when comparing numerical results.
 - [Unit in the last place](https://en.wikipedia.org/wiki/Unit_in_the_last_place) measures the spacing of nearby floating-point values.
 - [Regression testing](https://en.wikipedia.org/wiki/Regression_testing) checks whether a change alters behavior that should stay the same.
@@ -85,6 +85,19 @@ These links explain words; the Sources lines below give the sources of the funct
 - [Aerodynamics](https://en.wikipedia.org/wiki/Aerodynamics) studies air motion and the forces it produces.
 - [Derivative](https://en.wikipedia.org/wiki/Derivative) describes how a quantity changes as another quantity changes.
 - [Owned and borrowed values](https://en.wikipedia.org/wiki/Rust_(programming_language)) distinguish values held by the caller from references to values held elsewhere.
+
+- [Scientific notation](https://en.wikipedia.org/wiki/Scientific_notation) writes a number as significant digits multiplied by a power of ten.
+- [Fixed-point form](https://en.wikipedia.org/wiki/Fixed-point_arithmetic) places a set number of digits after the point.
+- [Null value](https://en.wikipedia.org/wiki/Fortran) in list-directed input leaves the corresponding destination value unchanged.
+- [Padding](https://en.wikipedia.org/wiki/Padding_(computing)) fills unused positions with extra characters such as blanks.
+- [Offset](https://en.wikipedia.org/wiki/Offset_(computer_science)) means a position counted from the start of some data.
+- [Shape and bounds](https://en.wikipedia.org/wiki/Array_(data_structure)) give an array's dimension lengths and allowed subscript ranges.
+- [Kind](https://en.wikipedia.org/wiki/Data_type) identifies how a value is represented, such as a real number or an integer of a chosen storage size.
+- [Allocation](https://en.wikipedia.org/wiki/Memory_management) reserves memory to hold values while a program runs.
+- [Trait](https://en.wikipedia.org/wiki/Trait_(computer_programming)) describes operations a type provides, such as writing text.
+- [Feature](https://en.wikipedia.org/wiki/Rust_(programming_language)) means a build option that enables part of this crate, such as file access through `std`.
+- [gfortran](https://en.wikipedia.org/wiki/GNU_Fortran) is the Fortran compiler used as the text-output reference for this library.
+- [Tab stop](https://en.wikipedia.org/wiki/Tab_key) is a column position where text resumes after a tab.
 
 ## How the parts fit together
 

@@ -139,7 +139,11 @@ fn functions_page_shows_an_accessible_local_svg() {
     // Given the call map, when embedded in the page, then it has alt text and safe SVG content.
     let image = FUNCTIONS.split("](../images/").nth(1).expect("local image");
     let filename = image.split(')').next().unwrap();
-    assert!(filename.ends_with(".svg"));
+    assert!(
+        std::path::Path::new(filename)
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("svg"))
+    );
     assert!(FUNCTIONS.contains("![Call paths"));
     let svg = std::fs::read_to_string(format!("docs/images/{filename}")).unwrap();
     assert!(svg.len() <= 40 * 1024);
