@@ -11,11 +11,13 @@ import { fileURLToPath } from 'node:url';
 
 const pkgDir = fileURLToPath(new URL('..', import.meta.url));
 const results = fileURLToPath(new URL('../../../tests/data/numread.out', import.meta.url));
-const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+const run = (cmd, args, cwd, env = process.env) => execFileSync(cmd, args, { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
 
 test('the archive installs and load() with no argument works', () => {
   const work = mkdtempSync(join(tmpdir(), 'fortranio-npm-'));
-  const packed = JSON.parse(run('npm', ['pack', '--json', '--pack-destination', work, '--ignore-scripts'], pkgDir))[0];
+  // Keep npm's cache inside the test workspace, including on read-only home directories.
+  const npm = (args, cwd) => run('npm', args, cwd, { ...process.env, npm_config_cache: join(work, 'cache') });
+  const packed = JSON.parse(npm(['pack', '--json', '--pack-destination', work, '--ignore-scripts'], pkgDir))[0];
   const listed = packed.files.map((f) => f.path).sort();
   const allowed = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8')).files;
   assert.ok(listed.includes('fortranio.wasm'), 'the archive has the .wasm file');
@@ -25,7 +27,7 @@ test('the archive installs and load() with no argument works', () => {
   const app = join(work, 'app');
   mkdirSync(app);
   writeFileSync(join(app, 'package.json'), '{"name":"app","private":true,"type":"module"}');
-  run('npm', ['install', '--offline', '--no-audit', '--no-fund', join(work, packed.filename)], app);
+  npm(['install', '--offline', '--no-audit', '--no-fund', join(work, packed.filename)], app);
 
   // One value of the recorded gfortran results: the first FREE line.
   const line = readFileSync(results, 'utf8').split('\n').find((l) => l.startsWith('FREE|'));
