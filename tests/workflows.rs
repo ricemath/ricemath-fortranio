@@ -2,23 +2,16 @@
 
 use std::fs;
 
-<<<<<<< HEAD
-const OWN: [&str; 7] = [
-=======
-const OWN: [&str; 8] = [
+const OWN: [&str; 9] = [
     "nuget.yml",
->>>>>>> d5e07cd9e758b343d4bd3a9d0cdc7027cd69e9bc
     "platform-tests.yml",
     "platform-wheels.yml",
     "c-release.yml",
     "release-ci.yml",
     "wheels.yml",
     "release.yml",
-<<<<<<< HEAD
     "npm.yml",
-=======
     "cpan.yml",
->>>>>>> d5e07cd9e758b343d4bd3a9d0cdc7027cd69e9bc
 ];
 
 fn read(name: &str) -> String {
@@ -200,12 +193,8 @@ fn wheels_publish_job_is_the_only_pypi_upload() {
     }
 }
 
-<<<<<<< HEAD
-const ALL: [&str; 9] = [
-=======
-const ALL: [&str; 10] = [
+const ALL: [&str; 11] = [
     "nuget.yml",
->>>>>>> d5e07cd9e758b343d4bd3a9d0cdc7027cd69e9bc
     "platform-tests.yml",
     "platform-wheels.yml",
     "c-release.yml",
@@ -401,8 +390,14 @@ fn c_release_matrix_has_windows_arm_and_the_levels() {
 }
 
 #[test]
-<<<<<<< HEAD
 fn npm_workflow_publishes_only_from_a_tag_and_a_manual_run_is_a_dry_run() {
+    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join(".github")
+        .is_dir()
+    {
+        println!("no .github/ folder here: nothing to check");
+        return;
+    }
     let text = read("npm.yml");
     assert!(text.contains("tags: ['npm-v*']"));
     assert!(text.contains("workflow_dispatch:"));
@@ -415,7 +410,17 @@ fn npm_workflow_publishes_only_from_a_tag_and_a_manual_run_is_a_dry_run() {
     assert!(!text.contains("NODE_AUTH_TOKEN"));
     let build = text.split("\n  publish:\n").next().unwrap_or("");
     assert!(!build.contains("npm publish --provenance"));
-=======
+    assert!(build.contains("if: github.event_name == 'workflow_dispatch'"));
+    assert!(!build.contains("id-token: write"));
+    let build_publishes: Vec<_> = build
+        .lines()
+        .filter(|line| line.trim_start().starts_with("run: npm publish"))
+        .collect();
+    assert_eq!(build_publishes.len(), 1);
+    assert!(build_publishes[0].contains("--dry-run"));
+}
+
+#[test]
 fn cpan_workflow_tests_the_archive_and_publishes_only_on_a_tag() {
     let text = read("cpan.yml");
     assert!(text.contains("tags: [\"v*\", \"perl-v*\"]"));
@@ -503,5 +508,4 @@ fn perl_archive_is_complete() {
     .map(|n| module.find(n).unwrap_or_else(|| panic!("module: {n}")))
     .collect();
     assert!(order.windows(2).all(|w| w[0] < w[1]), "loader order");
->>>>>>> d5e07cd9e758b343d4bd3a9d0cdc7027cd69e9bc
 }
