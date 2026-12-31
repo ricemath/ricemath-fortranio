@@ -68,10 +68,11 @@ with zipfile.ZipFile(package) as archive:
     metadata = spec.find("n:metadata", ns)
     for key, value in {
         "id": "RiceMath.FortranIo", "version": version, "authors": "Kevin J. Rice",
-        "license": "MIT OR Apache-2.0", "projectUrl": "https://ricemath.com",
+        "license": "MIT OR Apache-2.0",
         "readme": "README.md",
     }.items():
         need(metadata.findtext("n:" + key, namespaces=ns) == value, key)
+    need(metadata.findtext("n:projectUrl", namespaces=ns).rstrip("/") == "https://ricemath.com", "project url")
     need(metadata.find("n:license", ns).get("type") == "expression", "licence expression")
     need(metadata.find("n:repository", ns).get("url") == "https://github.com/ricemath/ricemath-fortranio", "repository url")
     need(bool(metadata.findtext("n:description", namespaces=ns)), "description")
