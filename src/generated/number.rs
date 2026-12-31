@@ -8,8 +8,7 @@ use crate::{ExactNumber, value::Error, number};
 /// The numbers in the result stay `f64`.
 #[must_use]
 pub fn digits_fixed_f32(x: f32, d: usize) -> String {
-    let value = super::digits_fixed(f64::from(x), d);
-    value
+    super::digits_fixed(f64::from(x), d)
 }
 
 /// [`digits_fixed`](super::digits_fixed) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
@@ -24,8 +23,7 @@ pub fn digits_fixed_ratio(x: impl ExactNumber, d: usize) -> Result<String, Error
 /// The numbers in the result stay `f64`.
 #[must_use]
 pub fn digits_exp_f32(x: f32, n: usize) -> (String, i32) {
-    let value = super::digits_exp(f64::from(x), n);
-    value
+    super::digits_exp(f64::from(x), n)
 }
 
 /// [`digits_exp`](super::digits_exp) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.

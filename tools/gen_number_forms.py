@@ -404,17 +404,22 @@ def f32_form(f: Function) -> str:
     result, end = single_result(f, fallible=lists)
     mark = "?" if f.result.startswith("Result") else ""
     call = f"super::{f.name}({', '.join(args)}){mark}"
-    lines.append(
-        f"    {call};"
-        if end == "Ok(value)" and "<(), " in result
-        else f"    let value = {call};"
-    )
+    tail = end == "value" and not any(p.kind == "out" for p in f.params)
+    if tail:
+        lines.append(f"    {call}")
+    else:
+        lines.append(
+            f"    {call};"
+            if end == "Ok(value)" and "<(), " in result
+            else f"    let value = {call};"
+        )
     lines += [
         f"    number::narrow({p.name}_f64, {p.name})?;"
         for p in f.params
         if p.kind == "out"
     ]
-    lines.append("    Ok(())" if "<(), " in result else f"    {end}")
+    if not tail:
+        lines.append("    Ok(())" if "<(), " in result else f"    {end}")
     docs = [
         (
             f"/// [`{f.name}`](super::{f.name}) with `f32` numbers. It calculates in `f64` "
