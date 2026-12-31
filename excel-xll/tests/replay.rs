@@ -109,7 +109,7 @@ fn number_fixtures_agree_with_rust() -> Result<(), Box<dyn core::error::Error>> 
                 };
                 match number::parse_int_field(p[3], usize::try_from(w)?, b) {
                     Ok(v) if v.unsigned_abs() <= 1 << 53 => {
-                        assert_eq!(num_of(&r), Some(p[3].trim().parse::<f64>()?), "{line}");
+                        assert_eq!(num_of(&r), Some(v.to_string().parse::<f64>()?), "{line}");
                     }
                     Ok(_) => assert_eq!(err_code(&r), Some(XLERR_NUM), "{line}"),
                     Err(_) => assert!(err_code(&r).is_some(), "{line}"),

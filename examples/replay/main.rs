@@ -23,9 +23,9 @@ pub fn tolerances() -> Tolerances {
 
 fn main() -> Result<(), Box<dyn core::error::Error>> {
     use std::io::Write;
-    let mut reader = CaseReader::new(CASES)?;
+    let mut reader = CaseReader::new(CASES).map_err(|e| e.to_string())?;
     let mut p = port::Port::new(false);
-    let report = replay(&mut reader, &tolerances(), |c| p.call(c))?;
+    let report = replay(&mut reader, &tolerances(), |c| p.call(c)).map_err(|e| e.to_string())?;
     write!(std::io::stdout().lock(), "{}", report.to_text())?;
     Ok(())
 }

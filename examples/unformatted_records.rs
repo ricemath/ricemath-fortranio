@@ -2,29 +2,27 @@
 //!
 //! Use: `cargo run --features std --example unformatted_records -- FILE "i4, 3*r8" [4le|4be|8le|8be]`
 //! Without the third argument the layout of the markers is detected.
-#![expect(
-    clippy::indexing_slicing,
-    clippy::print_stderr,
-    clippy::print_stdout,
-    reason = "test code: unwrap, indexing and casts stop a failing test at once"
-)]
 use ricemath_fortranio::unformatted::{
     Detection, Endian, FileRecords, Layout, MarkerSize, RecordReader, detect_layout, parse_layout,
 };
-use std::io::Read;
+use std::io::{Read, Write};
 
-fn main() {
+fn main() -> std::io::Result<()> {
+    let mut output = std::io::stdout().lock();
     let args: Vec<String> = std::env::args().collect();
-    if args.len() < 3 {
-        eprintln!("use: unformatted_records FILE LAYOUT [4le|4be|8le|8be]");
+    let (Some(path), Some(spec)) = (args.get(1), args.get(2)) else {
+        let _ = writeln!(
+            std::io::stderr().lock(),
+            "use: unformatted_records FILE LAYOUT [4le|4be|8le|8be]"
+        );
         std::process::exit(2);
-    }
-    let specs = parse_layout(&args[2]).unwrap_or_else(|e| {
-        eprintln!("layout: {e}");
+    };
+    let specs = parse_layout(spec).unwrap_or_else(|e| {
+        let _ = writeln!(std::io::stderr().lock(), "layout: {e}");
         std::process::exit(2);
     });
-    let mut file = std::fs::File::open(&args[1]).unwrap_or_else(|e| {
-        eprintln!("{}: {e}", args[1]);
+    let mut file = std::fs::File::open(path).unwrap_or_else(|e| {
+        let _ = writeln!(std::io::stderr().lock(), "{}: {e}", path);
         std::process::exit(2);
     });
     let len = file.metadata().map_or(0, |m| m.len());
@@ -39,25 +37,27 @@ fn main() {
             match detect_layout(&first, len) {
                 Detection::One(l) => l,
                 Detection::Several(v) => {
-                    eprintln!(
+                    let _ = writeln!(
+                        std::io::stderr().lock(),
                         "several layouts fit: {}",
                         v.iter()
                             .map(ToString::to_string)
                             .collect::<Vec<_>>()
                             .join("; ")
                     );
-                    v[0]
+                    *v.first()
+                        .ok_or_else(|| std::io::Error::other("no layout fits"))?
                 }
                 Detection::NoMatch => {
-                    eprintln!("no layout fits this file");
+                    let _ = writeln!(std::io::stderr().lock(), "no layout fits this file");
                     std::process::exit(1);
                 }
             }
         }
     };
-    println!("layout: {layout}");
+    writeln!(output, "layout: {layout}")?;
     let records = FileRecords::new(file, layout).unwrap_or_else(|e| {
-        eprintln!("{e}");
+        let _ = writeln!(std::io::stderr().lock(), "{e}");
         std::process::exit(2);
     });
     for (i, rec) in records.enumerate() {
@@ -65,12 +65,13 @@ fn main() {
             Ok(bytes) => {
                 let mut r = RecordReader::new(&bytes, layout.endian).for_record(i + 1);
                 let values = r.read_fields(&specs, 8);
-                println!("{} {} {values:?}", i + 1, bytes.len());
+                writeln!(output, "{} {} {values:?}", i + 1, bytes.len())?;
             }
             Err(e) => {
-                println!("error: {e}");
+                writeln!(output, "error: {e}")?;
                 std::process::exit(1);
             }
         }
     }
+    Ok(())
 }

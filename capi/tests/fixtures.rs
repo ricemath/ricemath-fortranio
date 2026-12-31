@@ -269,13 +269,13 @@ fn number_fixtures_match_rust_bits() -> Result<(), Box<dyn core::error::Error>> 
         let mut det = detail();
 
         match field(p, 0)? {
-            "FREE" => check_free(&p, line, &mut det)?,
-            "FREE4" => check_free4(&p, line, &mut det)?,
-            "FIELD" => check_field(&p, line, &mut det)?,
-            "INT" => check_int(&p, line, &mut det)?,
-            "RADIX" => check_radix(&p, line, &mut det)?,
-            "LOGICAL" => check_logical(&p, line, &mut det)?,
-            "FIXED" | "EXP" => check_fixed(&p, line, &mut det)?,
+            "FREE" => check_free(p, line, &mut det)?,
+            "FREE4" => check_free4(p, line, &mut det)?,
+            "FIELD" => check_field(p, line, &mut det)?,
+            "INT" => check_int(p, line, &mut det)?,
+            "RADIX" => check_radix(p, line, &mut det)?,
+            "LOGICAL" => check_logical(p, line, &mut det)?,
+            "FIXED" | "EXP" => check_fixed(p, line, &mut det)?,
             _ => continue,
         }
         count += 1;

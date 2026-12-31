@@ -16,7 +16,7 @@ fn gfortran() -> Command {
 }
 
 /// True when `name` starts. A missing program ends the test with a SKIP line,
-/// unless RICEMATH_REPO_TESTS=1 (the gate sets it): then it is an error.
+/// unless `RICEMATH_REPO_TESTS=1` (the gate sets it): then it is an error.
 fn tool_present(name: &str) -> bool {
     let found = gfortran_probe(name);
     if !found {
