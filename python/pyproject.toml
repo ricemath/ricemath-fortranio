@@ -35,7 +35,7 @@ where = ["."]
 include = ["pyrmathfortranio*"]
 
 [tool.setuptools.package-data]
-pyrmathfortranio = ["py.typed", "*.so", "*.dylib", "*.dll", "_lib/*"]
+pyrmathfortranio = ["py.typed", "assistant.json", "*.so", "*.dylib", "*.dll", "_lib/*"]
 
 [tool.ruff]
 target-version = "py310"

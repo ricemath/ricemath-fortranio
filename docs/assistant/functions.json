@@ -106,7 +106,7 @@
      ],
      "abs_tol": 0.001
     },
-    "result": null
+    "result": "EQUAL\nnumbers compared: 2; equal bits: 1; within tolerance: 1; outside tolerance: 0\ntext differences: 0; lines only in A: 0; lines only in B: 0\nlargest absolute difference: 9.999999983634211e-8 (2.0 vs 2.0000001) at element (2) index 2\nlargest relative difference: 4.9999997418171186e-8 (2.0 vs 2.0000001) at element (2) index 2\nlargest difference in units in the last place: 225179981\n"
    },
    "source": "definition"
   },
@@ -172,7 +172,7 @@
      "b": "tests/data/compare/table_b.txt",
      "rel": 1e-06
     },
-    "result": null
+    "result": "DIFFERENT\nnumbers compared: 12; equal bits: 5; within tolerance: 0; outside tolerance: 7\ntext differences: 0; lines only in A: 0; lines only in B: 0\nlargest absolute difference: 2.3e1 (25.0 vs 2.0) at A line 2 column 15, B line 2 column 15, number 3\nlargest relative difference: 1e0 (11.0 vs 0.0) at A line 2 column 21, B line 2 column 21, number 5\nfirst 7 of 7 differences:\n  A line 2 column 7, B line 2 column 7, number 1: number 2026 vs 2027\n  A line 2 column 12, B line 2 column 12, number 2: number 12 vs 01\n  A line 2 column 15, B line 2 column 15, number 3: number 25 vs 02\n  A line 2 column 18, B line 2 column 18, number 4: number 10 vs 09\n  A line 2 column 21, B line 2 column 21, number 5: number 11 vs 00\n  A line 2 column 24, B line 2 column 24, number 6: number 12 vs 01\n  A line 5 column 18, B line 5 column 15, number 3: number 3.75000 vs 3.76000\n"
    },
    "source": "definition"
   },
@@ -242,7 +242,7 @@
      "a": "x = 0.1000E+01\n",
      "b": "x = 1.00000\n"
     },
-    "result": null
+    "result": "EQUAL\nnumbers compared: 1; equal bits: 1; within tolerance: 0; outside tolerance: 0\ntext differences: 0; lines only in A: 0; lines only in B: 0\n"
    },
    "source": "definition"
   },
@@ -299,9 +299,14 @@
      ],
      "file_len": 16
     },
-    "result": null
+    "result": [
+     [
+      4,
+      "little"
+     ]
+    ]
    },
-   "source": "algorithm"
+   "source": "detect_layout"
   },
   {
    "function": "digits_exp",
@@ -344,7 +349,10 @@
      "x": 12345.0,
      "n": 3
     },
-    "result": null
+    "result": [
+     "123",
+     4
+    ]
    },
    "source": "derivation"
   },
@@ -384,7 +392,7 @@
      "x": 0.25,
      "d": 1
     },
-    "result": null
+    "result": "0.2"
    },
    "source": "derivation"
   },
@@ -421,7 +429,25 @@
       "args": []
      }
     },
-    "result": null
+    "result": [
+     67,
+     65,
+     76,
+     76,
+     1,
+     0,
+     0,
+     0,
+     70,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
    },
    "source": "definition"
   },
@@ -446,7 +472,66 @@
    "forms": [],
    "example": {
     "arguments": {},
-    "result": null
+    "result": [
+     114,
+     109,
+     99,
+     97,
+     115,
+     101,
+     32,
+     49,
+     10,
+     98,
+     121,
+     116,
+     101,
+     45,
+     111,
+     114,
+     100,
+     101,
+     114,
+     32,
+     108,
+     105,
+     116,
+     116,
+     108,
+     101,
+     10,
+     119,
+     114,
+     105,
+     116,
+     101,
+     114,
+     32,
+     114,
+     105,
+     99,
+     101,
+     109,
+     97,
+     116,
+     104,
+     45,
+     102,
+     111,
+     114,
+     116,
+     114,
+     97,
+     110,
+     105,
+     111,
+     10,
+     100,
+     97,
+     116,
+     97,
+     10
+    ]
    },
    "source": "definition"
   },
@@ -480,9 +565,9 @@
     "arguments": {
      "line": "a\tb"
     },
-    "result": null
+    "result": "a       b"
    },
-   "source": "expand_tabs"
+   "source": "definition"
   },
   {
    "function": "extract",
@@ -615,7 +700,83 @@
       2
      ]
     },
-    "result": null
+    "result": [
+     114,
+     109,
+     99,
+     97,
+     115,
+     101,
+     32,
+     49,
+     10,
+     98,
+     121,
+     116,
+     101,
+     45,
+     111,
+     114,
+     100,
+     101,
+     114,
+     32,
+     108,
+     105,
+     116,
+     116,
+     108,
+     101,
+     10,
+     119,
+     114,
+     105,
+     116,
+     101,
+     114,
+     32,
+     114,
+     105,
+     99,
+     101,
+     109,
+     97,
+     116,
+     104,
+     45,
+     102,
+     111,
+     114,
+     116,
+     114,
+     97,
+     110,
+     105,
+     111,
+     10,
+     100,
+     97,
+     116,
+     97,
+     10,
+     67,
+     65,
+     76,
+     76,
+     1,
+     0,
+     0,
+     0,
+     70,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
    },
    "source": "definition"
   },
@@ -664,9 +825,13 @@
       3
      ]
     },
-    "result": null
+    "result": [
+     "  12",
+     "  ",
+     "3.5"
+    ]
    },
-   "source": "fixed_columns"
+   "source": "definition"
   },
   {
    "function": "iter_records",
@@ -727,9 +892,20 @@
      "marker": 4,
      "endian": "little"
     },
-    "result": null
+    "result": [
+     [
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72
+     ]
+    ]
    },
-   "source": "iter_records"
+   "source": "definition"
   },
   {
    "function": "parse_int_field",
@@ -773,7 +949,7 @@
      "text": " -12",
      "w": 4
     },
-    "result": null
+    "result": -12
    },
    "source": "parse_int_field"
   },
@@ -799,7 +975,7 @@
     {
      "name": "items",
      "unit": "list",
-     "meaning": "count of bytes, kind and repeat of each item"
+     "meaning": "repeat count, type letter and size of each item"
     }
    ],
    "forms": [],
@@ -807,7 +983,23 @@
     "arguments": {
      "text": "i4, 3*r8, a10"
     },
-    "result": null
+    "result": [
+     [
+      1,
+      "i",
+      4
+     ],
+     [
+      3,
+      "r",
+      8
+     ],
+     [
+      1,
+      "a",
+      10
+     ]
+    ]
    },
    "source": "definition"
   },
@@ -847,7 +1039,7 @@
      "text": ".false.",
      "w": 7
     },
-    "result": null
+    "result": false
    },
    "source": "parse_logical_field"
   },
@@ -899,19 +1091,20 @@
      "w": 2,
      "radix": 16
     },
-    "result": null
+    "result": 255
    },
    "source": "parse_radix_field"
   },
   {
    "function": "parse_real_field",
-   "summary": "Real number read from a fixed-width Fortran field, with the point implied by the width",
+   "summary": "Real number read from a fixed-width field; with no point the last digits are the fraction",
    "other_names": [
     "read Fw.d",
     "real field",
     "read E field",
     "read D field",
-    "strtod"
+    "strtod",
+    "implied decimal point"
    ],
    "group": "numbers",
    "whole_task": false,
@@ -958,7 +1151,7 @@
      "w": 6,
      "d": 2
     },
-    "result": null
+    "result": 12.34
    },
    "source": "parse_real_field"
   },
@@ -995,7 +1188,7 @@
     "arguments": {
      "text": "1.5-3"
     },
-    "result": null
+    "result": 0.0015
    },
    "source": "parse_real_free"
   },
@@ -1048,9 +1241,12 @@
       "r8"
      ]
     },
-    "result": null
+    "result": [
+     12.34,
+     12000.0
+    ]
    },
-   "source": "read_formatted"
+   "source": "definition"
   },
   {
    "function": "read_formatted_with",
@@ -1105,9 +1301,11 @@
       "pad": true
      }
     },
-    "result": null
+    "result": [
+     42
+    ]
    },
-   "source": "read_formatted"
+   "source": "definition"
   },
   {
    "function": "read_list",
@@ -1160,9 +1358,13 @@
       -99.0
      ]
     },
-    "result": null
+    "result": [
+     true,
+     true,
+     false
+    ]
    },
-   "source": "read_list"
+   "source": "definition"
   },
   {
    "function": "read_list_with",
@@ -1219,9 +1421,12 @@
      ],
      "decimal_comma": true
     },
-    "result": null
+    "result": [
+     1.5,
+     2.5
+    ]
    },
-   "source": "read_list"
+   "source": "definition"
   },
   {
    "function": "read_unformatted",
@@ -1269,9 +1474,20 @@
     "arguments": {
      "path": "tests/data/assistant_records.bin"
     },
-    "result": null
+    "result": [
+     [
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72
+     ]
+    ]
    },
-   "source": "read_unformatted"
+   "source": "definition"
   },
   {
    "function": "reduce",
@@ -1322,7 +1538,9 @@
      },
      "n": 1
     },
-    "result": null
+    "result": [
+     2
+    ]
    },
    "source": "definition"
   },
@@ -1459,7 +1677,7 @@
       0
      ]
     },
-    "result": null
+    "result": "calls: 2\nresult: equal within the tolerances\n"
    },
    "source": "definition"
   },
@@ -1493,7 +1711,7 @@
     "arguments": {
      "text": "abc   "
     },
-    "result": null
+    "result": "abc"
    },
    "source": "definition"
   },
@@ -1544,7 +1762,9 @@
       0.5
      ]
     },
-    "result": null
+    "result": [
+     "  5   0.50"
+    ]
    },
    "source": "write_formatted"
   },
@@ -1595,11 +1815,15 @@
       5,
       0.5
      ],
-     "out": []
+     "out": [
+      "  5   0.50",
+      "  5   0.50",
+      "  5   0.50"
+     ]
     },
-    "result": null
+    "result": 1
    },
-   "source": "write_formatted"
+   "source": "definition"
   },
   {
    "function": "write_list",
@@ -1643,9 +1867,11 @@
       1.5
      ]
     },
-    "result": null
+    "result": [
+     "   1.5000000000000000     "
+    ]
    },
-   "source": "write_list"
+   "source": "definition"
   },
   {
    "function": "write_records",
@@ -1694,9 +1920,22 @@
       ]
      ]
     },
-    "result": null
+    "result": [
+     4,
+     0,
+     0,
+     0,
+     65,
+     66,
+     67,
+     68,
+     4,
+     0,
+     0,
+     0
+    ]
    },
-   "source": "write_records"
+   "source": "definition"
   }
  ]
 }

@@ -58,11 +58,15 @@ def public(package: ModuleType) -> dict[str, Function]:
     return {n: f for n, f in every.items() if bases[n] not in every}
 
 
+def is_int(value: object) -> bool:
+    """Tell whether the value is a whole number."""
+    return isinstance(value, int)
+
+
 def build(kind: object, value: object) -> object:
     """Make the argument: an object of names is a record of the package."""
-    if value and isinstance(value, list) and "bytes" in str(kind):
-        if all(isinstance(x, int) for x in value):
-            return bytes(value)  # a byte string is a list of numbers in JSON
+    if value and isinstance(value, list) and "bytes" in str(kind) and all(map(is_int, value)):
+        return bytes(value)  # a byte string is a list of numbers in JSON
     if isinstance(value, dict) and isinstance(kind, type):
         return kind(**value)
     if isinstance(value, list) and typing.get_args(kind):
