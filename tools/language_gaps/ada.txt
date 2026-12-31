@@ -1,0 +1,17 @@
+# Functions of the C header that this language does not have yet. Write them; add no line.
+expand_tabs
+format_free
+format_parse
+format_read
+format_write
+list_read
+list_write
+parse_real_field_f32
+records_free
+records_new
+records_next
+replay_report
+writer_bytes
+writer_free
+writer_new
+writer_write
