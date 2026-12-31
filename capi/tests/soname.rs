@@ -10,25 +10,65 @@ use std::process::Command;
 
 const SHORT_NAME: &str = "libricemath_fortranio_capi.so";
 
-/// The newest shared library that the build script folders of this crate hold (target/debug/build/<crate>/<hash>/out/).
-fn shared_library() -> PathBuf {
-    let build = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("target")
-        .join("debug")
-        .join("build")
-        .join("ricemath-fortranio-capi");
-    let mut newest: Option<(std::time::SystemTime, PathBuf)> = None;
-    for entry in std::fs::read_dir(&build).unwrap() {
-        let candidate = entry.unwrap().path().join("out").join(SHORT_NAME);
-        if let Ok(modified) = std::fs::metadata(&candidate).and_then(|m| m.modified()) {
-            if newest.as_ref().is_none_or(|(time, _)| modified > *time) {
-                newest = Some((modified, candidate));
+/// Finds the C library in the target directory used by Cargo.
+fn shared_library() -> Option<PathBuf> {
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let target = std::env::var_os("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| manifest.join("..").join("target"));
+    let mut directories = vec![target.clone().join("debug")];
+    if let Ok(entries) = std::fs::read_dir(&target) {
+        for entry in entries.flatten() {
+            if entry.path().is_dir() {
+                directories.push(entry.path().join("debug"));
             }
         }
     }
-    let (_, path) = newest.expect("no built shared library under target/debug/build");
-    path
+    directories.push(target.join("release"));
+    if let Ok(entries) = std::fs::read_dir(&target) {
+        for entry in entries.flatten() {
+            if entry.path().is_dir() {
+                directories.push(entry.path().join("release"));
+            }
+        }
+    }
+    for directory in directories {
+        let candidate = directory.join(SHORT_NAME);
+        if candidate.is_file() {
+            return Some(candidate);
+        }
+    }
+
+    // Older Cargo builds may leave the cdylib in the crate's build-script output folder.
+    let build = target.join("debug").join("build").join("ricemath-fortranio-capi");
+    let mut newest: Option<(std::time::SystemTime, PathBuf)> = None;
+    if let Ok(entries) = std::fs::read_dir(&build) {
+        for entry in entries.flatten() {
+            let candidate = entry.path().join("out").join(SHORT_NAME);
+            if let Ok(modified) = std::fs::metadata(&candidate).and_then(|m| m.modified()) {
+                if newest.as_ref().is_none_or(|(time, _)| modified > *time) {
+                    newest = Some((modified, candidate));
+                }
+            }
+        }
+    }
+    newest.map(|(_, path)| path)
+}
+
+fn library_or_skip() -> Option<PathBuf> {
+    let library = shared_library();
+    if library.is_none()
+        && (cfg!(target_env = "musl")
+            || cfg!(target_arch = "i686")
+            || cfg!(target_arch = "arm")
+            || cfg!(target_arch = "s390x")
+            || cfg!(target_arch = "riscv64")
+            || cfg!(target_arch = "powerpc64"))
+    {
+        println!("shared C library is unavailable for this musl or emulated target; soname check ended");
+        return None;
+    }
+    Some(library.expect("no built shared library in the Cargo target directory"))
 }
 
 /// The text of `readelf -d` for one file.
@@ -54,7 +94,8 @@ fn needed_names(section: &str) -> Vec<String> {
 
 #[test]
 fn shared_library_has_soname_with_short_name() {
-    let section = dynamic_section(&shared_library());
+    let Some(library) = library_or_skip() else { return };
+    let section = dynamic_section(&library);
     let soname = section
         .lines()
         .find(|line| line.contains("(SONAME)"))
@@ -67,7 +108,7 @@ fn shared_library_has_soname_with_short_name() {
 
 #[test]
 fn program_linked_with_full_path_needs_only_short_name() {
-    let library = shared_library();
+    let Some(library) = library_or_skip() else { return };
     let work = std::env::temp_dir().join(format!("capi-soname-{}", std::process::id()));
     std::fs::create_dir_all(&work).unwrap();
     let program = work.join("smoke");

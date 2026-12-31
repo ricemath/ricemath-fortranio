@@ -31,6 +31,19 @@ fn sample(name: &str, functions: &str, gaps: &str, first: &str) -> PathBuf {
     root
 }
 
+fn tools_folder_exists() -> bool {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tools").is_dir()
+}
+
+fn skip_without_tools_folder() -> bool {
+    if tools_folder_exists() {
+        false
+    } else {
+        println!("tools/ is absent from the unpacked crate; bibliography script checks ended");
+        true
+    }
+}
+
 fn tool(root: &Path, flag: &str) -> (bool, String) {
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/bibliography.py");
     let out = Command::new("python3")
@@ -58,6 +71,7 @@ const BETA: &str = "[\"T::beta\"]\nkind = \"definition\"\nmethod = \"docs/method
 
 #[test]
 fn a_complete_sample_passes() {
+    if skip_without_tools_folder() { return; }
     let root = sample("pass", &format!("{ALPHA}\n{BETA}"), "", "");
     let (ok, text) = check(&root);
     assert!(ok, "{text}");
@@ -66,6 +80,7 @@ fn a_complete_sample_passes() {
 
 #[test]
 fn a_function_with_no_entry_fails_and_is_named() {
+    if skip_without_tools_folder() { return; }
     let root = sample("noentry", ALPHA, "", "");
     let (ok, text) = check(&root);
     assert!(!ok);
@@ -74,6 +89,7 @@ fn a_function_with_no_entry_fails_and_is_named() {
 
 #[test]
 fn an_incomplete_function_must_be_in_the_gap_list() {
+    if skip_without_tools_folder() { return; }
     let weak = format!(
         "{ALPHA}\n[\"T::beta\"]\nkind = \"algorithm\"\nmethod = \"docs/methods/m.md#t-beta\"\n\
 refs = [{{ work = \"w2\", locator = \"missing\", read = \"none\", role = \"see-also\" }}]\n"
@@ -86,6 +102,7 @@ refs = [{{ work = \"w2\", locator = \"missing\", read = \"none\", role = \"see-a
 
 #[test]
 fn a_gap_name_not_in_first_gaps_fails() {
+    if skip_without_tools_folder() { return; }
     let weak = format!(
         "{ALPHA}\n[\"T::beta\"]\nkind = \"algorithm\"\nmethod = \"docs/methods/m.md#t-beta\"\n\
 refs = [{{ work = \"w2\", locator = \"missing\", read = \"none\", role = \"see-also\" }}]\n"
@@ -106,6 +123,7 @@ refs = [{{ work = \"w2\", locator = \"missing\", read = \"none\", role = \"see-a
 
 #[test]
 fn a_complete_function_in_the_gap_list_fails() {
+    if skip_without_tools_folder() { return; }
     let root = sample(
         "donegap",
         &format!("{ALPHA}\n{BETA}"),
@@ -122,6 +140,7 @@ fn a_complete_function_in_the_gap_list_fails() {
 
 #[test]
 fn a_name_that_is_not_in_src_fails() {
+    if skip_without_tools_folder() { return; }
     let root = sample(
         "noname",
         &format!(
@@ -140,6 +159,7 @@ fn a_name_that_is_not_in_src_fails() {
 
 #[test]
 fn a_ref_with_no_work_fails() {
+    if skip_without_tools_folder() { return; }
     let bad = format!(
         "{ALPHA}\n[\"T::beta\"]\nkind = \"algorithm\"\nmethod = \"docs/methods/m.md#t-beta\"\n\
 refs = [{{ work = \"nobody\", locator = \"p. 1\", read = \"direct\", role = \"formula\" }}]\n"
@@ -152,6 +172,7 @@ refs = [{{ work = \"nobody\", locator = \"p. 1\", read = \"direct\", role = \"fo
 
 #[test]
 fn a_missing_via_or_heading_fails() {
+    if skip_without_tools_folder() { return; }
     let via = format!(
         "{ALPHA}\n[\"T::beta\"]\nkind = \"algorithm\"\nmethod = \"docs/methods/m.md#t-beta\"\n\
 refs = [{{ work = \"w1\", locator = \"p. 1\", read = \"via\", role = \"formula\" }}]\n"
@@ -172,6 +193,7 @@ refs = [{{ work = \"w1\", locator = \"p. 1\", read = \"via\", role = \"formula\"
 
 #[test]
 fn a_direct_ref_with_no_locator_fails() {
+    if skip_without_tools_folder() { return; }
     let bad = format!(
         "{ALPHA}\n[\"T::beta\"]\nkind = \"algorithm\"\nmethod = \"docs/methods/m.md#t-beta\"\n\
 refs = [{{ work = \"w1\", locator = \"missing\", read = \"direct\", role = \"formula\" }}]\n"
@@ -183,6 +205,7 @@ refs = [{{ work = \"w1\", locator = \"missing\", read = \"direct\", role = \"for
 
 #[test]
 fn a_made_file_is_written_and_not_compared() {
+    if skip_without_tools_folder() { return; }
     let root = sample("stale", &format!("{ALPHA}\n{BETA}"), "", "");
     assert!(check(&root).0);
     let page = root.join("docs/pages/bibliography.md");
@@ -194,6 +217,7 @@ fn a_made_file_is_written_and_not_compared() {
 
 #[test]
 fn a_read_that_says_more_than_the_register_fails() {
+    if skip_without_tools_folder() { return; }
     let bad = format!(
         "{ALPHA}\n[\"T::beta\"]\nkind = \"algorithm\"\nmethod = \"docs/methods/m.md#t-beta\"\n\
 refs = [{{ work = \"w2\", locator = \"p. 1\", read = \"direct\", role = \"formula\" }}]\n"
