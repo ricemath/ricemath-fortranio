@@ -316,3 +316,69 @@ fn jobs_install_what_they_call() {
         }
     }
 }
+
+/// Each matrix entry of the job `build` in c-release.yml as its `key: value` lines.
+fn c_release_entries() -> Vec<Vec<(String, String)>> {
+    let text = job_text(&read("c-release.yml"), "build");
+    let mut out: Vec<Vec<(String, String)>> = Vec::new();
+    for line in text.lines() {
+        let t = line.trim();
+        if let Some(rest) = t.strip_prefix("- target:") {
+            out.push(vec![("target".to_owned(), rest.trim().to_owned())]);
+        } else if let (Some(last), Some((k, v))) = (out.last_mut(), t.split_once(": ")) {
+            if ["os", "shared", "static", "level", "rustflags"].contains(&k) {
+                last.push((k.to_owned(), v.trim().to_owned()));
+            }
+        }
+    }
+    out
+}
+
+fn field<'a>(entry: &'a [(String, String)], key: &str) -> Option<&'a str> {
+    entry
+        .iter()
+        .find(|(k, _)| k == key)
+        .map(|(_, v)| v.as_str())
+}
+
+#[test]
+fn c_release_matrix_has_windows_arm_and_the_levels() {
+    let entries = c_release_entries();
+    assert_eq!(entries.len(), 10);
+    let arm = entries
+        .iter()
+        .find(|e| field(e, "target") == Some("aarch64-pc-windows-msvc"))
+        .expect("Windows on ARM entry");
+    assert_eq!(field(arm, "os"), Some("windows-11-arm"));
+    assert_eq!(field(arm, "shared"), Some("dll"));
+    assert_eq!(field(arm, "static"), Some("lib"));
+    for target in ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"] {
+        for level in ["x86-64-v3", "x86-64-v4"] {
+            let e = entries
+                .iter()
+                .find(|e| field(e, "target") == Some(target) && field(e, "level") == Some(level))
+                .unwrap_or_else(|| panic!("{target} {level}"));
+            assert_eq!(
+                field(e, "rustflags"),
+                Some(format!("-C target-cpu={level} -C target-feature=-fma").as_str())
+            );
+        }
+    }
+    let baseline = entries
+        .iter()
+        .filter(|e| field(e, "level") == Some("baseline"))
+        .count();
+    assert_eq!(baseline, 6);
+    for e in &entries {
+        assert!(field(e, "level").is_some(), "{e:?}");
+        if field(e, "level") == Some("baseline") {
+            assert!(field(e, "rustflags").is_none());
+        }
+    }
+    let text = read("c-release.yml");
+    assert!(!text.contains("native"));
+    assert!(text.contains(r#"package="${package}-${LEVEL}""#));
+    assert!(text.contains("-eq 10"));
+    assert!(text.contains("-arch=$arch"));
+    assert!(text.contains("--test fixtures"));
+}
