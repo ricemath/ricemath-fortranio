@@ -202,3 +202,17 @@ refs = [{{ work = \"w2\", locator = \"p. 1\", read = \"direct\", role = \"formul
     assert!(!ok);
     assert!(text.contains("checked = \"no\""), "{text}");
 }
+
+#[test]
+fn generated_forms_use_plain_citations_but_handwritten_forms_need_entries() {
+    let root = sample("generated-forms", &format!("{ALPHA}\n{BETA}"), "", "");
+    write(&root, "src/generated/forms.rs", "pub fn alpha_ratio() {}\n");
+    write(&root, "src/format/generated/forms.rs", "pub fn alpha_f32() {}\n");
+    let (ok, text) = check(&root);
+    assert!(ok, "{text}");
+    assert!(text.contains("2 of 2"), "{text}");
+    write(&root, "src/handwritten.rs", "pub fn handwritten_ratio() {}\n");
+    let (ok, text) = check(&root);
+    assert!(!ok);
+    assert!(text.contains("handwritten_ratio: no entry"), "{text}");
+}
