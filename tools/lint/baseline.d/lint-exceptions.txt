@@ -1,0 +1,6 @@
+-tests/format_write.rs
+-tests/format_parse.rs
+-tests/compare_oracle.rs
+-tests/pages.rs
+-tests/numbers_oracle.rs
+-tests/list_oracle.rs
