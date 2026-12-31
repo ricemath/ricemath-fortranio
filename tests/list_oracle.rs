@@ -182,7 +182,7 @@ fn write_list_wraps_at_line_length() {
     );
     let r = write_list(&[ValueRef::Text("abcdef"), ValueRef::Text("ghi")], 8);
     assert_eq!(r, [" abcdef", " ghi"]);
-    assert!(write_list(&[], 80).is_empty());
+    assert_eq!(write_list(&[], 80), Vec::<String>::new());
 }
 
 #[test]
@@ -217,13 +217,13 @@ fn readers_never_panic_on_random_bytes() {
             .map(|_| {
                 let r = next();
                 if r % 11 == 0 {
-                    char::from((r >> 8) as u8 % 128)
+                    char::from(u8::try_from((r >> 8) & 0xff).unwrap_or_default() % 128)
                 } else {
                     alphabet[(r >> 8) as usize % alphabet.len()] as char
                 }
             })
             .collect();
-        let k: Vec<Kind> = (0..(next() % 5) + 1)
+        let k: Vec<Kind> = (0..=next() % 5)
             .map(|_| kinds[(next() % 6) as usize])
             .collect();
         let mut out: Vec<Value> = k
