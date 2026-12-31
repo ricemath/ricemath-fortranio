@@ -35,8 +35,8 @@ A new Python file has no ruff finding (tools/lint/ruff.toml); the old findings a
 
 These rules go before the rules above when the two differ.
 
-Use `alloc`; files need the feature `std`. No dependency, `libm` included: this library reads and writes numbers and
-computes nothing else. The uncertainty forms (`_u`) and the exact-number rules of the other ricemath libraries do not
+Use `alloc` only behind the feature `alloc` (enabled by default); files need the feature `std`, which enables `alloc`. No dependency, `libm` included, except the shared number crate (alias `num_core`), whose checked copy is in
+vendor/generated/num-core/: this library reads and writes numbers and computes nothing else. The uncertainty forms (`_u`) and the exact-number rules of the other ricemath libraries do not
 apply here, because this library measures nothing. Do not ask for them.
 A function that reads text or bytes never panics and never allocates more than the input justifies. An error has a kind,
 a position and a reason.

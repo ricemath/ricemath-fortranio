@@ -85,7 +85,9 @@ import tempfile
 
 repo = os.getcwd()
 CRATE = "ricemath-fortranio"
-run = subprocess.run(["cargo", "package", "--no-verify", "--allow-dirty", "--offline"],
+# The offline index does not list the shared number crate at its version: the patch is given here.
+PATCH = ["--config", f"patch.crates-io.ricemath-core.path='{repo}/vendor/generated/num-core'"]
+run = subprocess.run(["cargo", "package", "--no-verify", "--allow-dirty", "--offline", *PATCH],
                      capture_output=True, text=True)
 if run.returncode != 0:
     sys.exit("package test: cargo package failed:\n" + run.stdout + run.stderr)
@@ -115,7 +117,7 @@ try:
     env = dict(os.environ)
     env["PATH"] = bin_dir
     env["CARGO_TARGET_DIR"] = os.path.join(repo, "target", "package-test")
-    test = subprocess.run(["cargo", "test", "--offline"], cwd=roots[0], env=env,
+    test = subprocess.run(["cargo", "test", "--offline", *PATCH], cwd=roots[0], env=env,
                           capture_output=True, text=True)
     if test.returncode != 0:
         print(test.stdout)
