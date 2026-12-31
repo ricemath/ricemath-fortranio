@@ -4,6 +4,12 @@
 
 ## In plain words
 
+### Number types
+
+Each real-number function `name` takes `f64`. `name_f32` takes `f32` and rounds the result one time. `name_u` takes measured numbers. `name_ratio` takes integers and exact ratios; its result is exact when the function has an exact formula. An integer that `f64` cannot hold is an error. The list of forms is in `docs/number-forms.tsv`.
+
+For example, `parse_real_free("1.5")` reads `1.5`; `write_formatted_f32(&format, &[1.25])` writes the same value using `f32`; `compare_arrays_u(&a, &b, &[2, 2], &opts)` compares measured arrays; and `size_ratio(4_i32, 3_i32)` returns the exact ratio `4/3`.
+
 This library reads and writes files used by [Fortran](https://en.wikipedia.org/wiki/Fortran) programs.
 It also compares numerical outputs and replays recorded calls to help you replace an old routine.
 
