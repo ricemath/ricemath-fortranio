@@ -3,9 +3,10 @@
 Usage: check_language_functions.py [--write | --self-test | --exports LIBRARY.so]
 docs/language-coverage.md has the exceptions: a table with rows `| language | function | reason |`.
 The function may be a pattern (`*_u`). A reason such as "later" is refused.
-tools/language_gaps/LANGUAGE.txt has the functions that language does not have yet, one name on each line.
-A language with no gap has no file. These lists only become shorter: --write changes only the file of a
-language whose list changes, removes a file that becomes empty, and makes the folder when there is none.
+tools/language_gaps/LANGUAGE.txt has the functions that language does not have yet,
+one name on each line. A language with no gap has no file. These lists only become shorter:
+--write changes only the file of a language whose list changes, removes a file that
+becomes empty, and makes the folder when there is none.
 --exports compares the header with the names in the compiled C library.
 """
 
@@ -145,12 +146,13 @@ def gap_errors(root: Path) -> list[str]:
             f" to make {GAPS}/LANGUAGE.txt"
         )
     folder = root / GAPS
-    for path in sorted(folder.iterdir()) if folder.is_dir() else []:
-        if path.suffix != ".txt" or path.stem not in LANGUAGES:
-            out.append(
-                f"{GAPS}/{path.name}: the name is not a language; take the version of the base,"
-                " then run `python3 -I tools/check_language_functions.py --write`"
-            )
+    paths = sorted(folder.iterdir()) if folder.is_dir() else []
+    out.extend(
+        f"{GAPS}/{path.name}: the name is not a language; take the version of the base,"
+        " then run `python3 -I tools/check_language_functions.py --write`"
+        for path in paths
+        if path.suffix != ".txt" or path.stem not in LANGUAGES
+    )
     return out
 
 

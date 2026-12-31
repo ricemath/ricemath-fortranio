@@ -4,7 +4,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const HEAD: &str = "# Functions of the C header that this language does not have yet. Write them; add no line.\n";
+const HEAD: &str =
+    "# Functions of the C header that this language does not have yet. Write them; add no line.\n";
 
 /// A tree with the tool, a header of two functions and two empty language folders.
 fn tree(name: &str) -> Option<PathBuf> {
@@ -18,10 +19,18 @@ fn tree(name: &str) -> Option<PathBuf> {
         fs::create_dir_all(root.join(dir)).unwrap();
     }
     fs::copy(tool, root.join("tools/check_language_functions.py")).unwrap();
-    fs::write(root.join("capi/include/lib.h"), "int rm_lib_alpha(void);\nint rm_lib_beta(void);\n").unwrap();
+    fs::write(
+        root.join("capi/include/lib.h"),
+        "int rm_lib_alpha(void);\nint rm_lib_beta(void);\n",
+    )
+    .unwrap();
     for language in ["go", "java"] {
         fs::write(root.join(format!("{language}/.keep")), "").unwrap(); // git keeps no empty folder
-        fs::write(root.join(format!("tools/language_gaps/{language}.txt")), format!("{HEAD}alpha\nbeta\n")).unwrap();
+        fs::write(
+            root.join(format!("tools/language_gaps/{language}.txt")),
+            format!("{HEAD}alpha\nbeta\n"),
+        )
+        .unwrap();
     }
     Some(root)
 }
@@ -33,7 +42,10 @@ fn run(root: &Path, mode: &str) -> (bool, String) {
         .arg(mode)
         .output()
         .unwrap();
-    (out.status.success(), String::from_utf8_lossy(&[out.stdout, out.stderr].concat()).into_owned())
+    (
+        out.status.success(),
+        String::from_utf8_lossy(&[out.stdout, out.stderr].concat()).into_owned(),
+    )
 }
 
 fn read(root: &Path, language: &str) -> String {
@@ -73,13 +85,23 @@ fn write_takes_a_function_out_of_one_file_only_and_adds_nothing() {
 #[test]
 fn a_wrong_file_name_and_the_old_file_are_errors() {
     let Some(root) = tree("bad") else { return };
-    fs::write(root.join("tools/language_gaps/klingon.txt"), format!("{HEAD}alpha\n")).unwrap();
+    fs::write(
+        root.join("tools/language_gaps/klingon.txt"),
+        format!("{HEAD}alpha\n"),
+    )
+    .unwrap();
     let (ok, text) = run(&root, "");
-    assert!(!ok && text.contains("klingon.txt") && text.contains("--write"), "{text}");
+    assert!(
+        !ok && text.contains("klingon.txt") && text.contains("--write"),
+        "{text}"
+    );
     fs::remove_file(root.join("tools/language_gaps/klingon.txt")).unwrap();
     fs::write(root.join("tools/language_gaps.txt"), "alpha: go\n").unwrap();
     let (ok, text) = run(&root, "");
-    assert!(!ok && text.contains("language_gaps.txt") && text.contains("--write"), "{text}");
+    assert!(
+        !ok && text.contains("language_gaps.txt") && text.contains("--write"),
+        "{text}"
+    );
 }
 
 #[test]
@@ -114,7 +136,15 @@ fn two_branches_that_finish_the_same_function_in_two_languages_merge() {
         assert!(run(&root, "--write").0);
         assert!(git(&root, &["add", "-A"]) && git(&root, &["commit", "-qm", branch]));
     }
-    assert!(git(&root, &["merge", "-q", "--no-edit", "one"]), "merge conflict: {:?}", Command::new("git").current_dir(&root).args(["status"]).output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()));
+    assert!(
+        git(&root, &["merge", "-q", "--no-edit", "one"]),
+        "merge conflict: {:?}",
+        Command::new("git")
+            .current_dir(&root)
+            .args(["status"])
+            .output()
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+    );
     assert!(run(&root, "").0);
     assert_eq!(read(&root, "go"), format!("{HEAD}beta\n"));
     assert_eq!(read(&root, "java"), format!("{HEAD}beta\n"));
