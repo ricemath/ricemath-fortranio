@@ -13,21 +13,39 @@ Languages: [C](../docs/c-api.md) · [Python](../python/README.md) · [Perl](../p
 
 ## Install
 
-You need Java 22 or later and the C library `ricemath_fortranio_capi` (`libricemath_fortranio_capi.so` on Linux,
-`libricemath_fortranio_capi.dylib` on macOS, `ricemath_fortranio_capi.dll` on Windows).
+You need Java 22 or later. The jar holds the C library for each platform, so there is nothing else to install.
 
-1. Build the C library: `cargo build --release -p ricemath-fortranio-capi`.
-2. Compile the sources in `java/src/main/java` with `javac --release 22`.
-3. Run with `--enable-native-access=ALL-UNNAMED`.
+Maven:
+
+```xml
+<dependency>
+  <groupId>com.ricemath</groupId>
+  <artifactId>ricemath-fortranio</artifactId>
+  <version>0.1.0</version>
+</dependency>
+```
+
+Gradle:
+
+```text
+implementation("com.ricemath:ricemath-fortranio:0.1.0")
+```
+
+Run with `--enable-native-access=ALL-UNNAMED`.
+
+Platforms in the jar: linux-x86_64, linux-aarch64, macos-x86_64, macos-aarch64, windows-x86_64. The library is read from
+`native/<os>-<arch>/<file>` in the jar, written to a private temporary folder, loaded, and removed at the end.
+
+To use your own build (`cargo build --release -p ricemath-fortranio-capi`), set the property or the variable below.
 
 The library is found in this order:
 
 1. the file named by the system property `ricemath.fortranio.lib`;
 2. the file named by the environment variable `RICEMATH_FORTRANIO_LIB`;
-3. a library packed in the jar, under `/native/`;
+3. the library packed in the jar, under `/native/<os>-<arch>/`;
 4. the system library path.
 
-When none works, the error message names the property `ricemath.fortranio.lib` and the expected file name.
+When none works, the error message names the platform, the property `ricemath.fortranio.lib` and the expected file name.
 
 ## Example
 

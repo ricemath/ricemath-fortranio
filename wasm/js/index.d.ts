@@ -25,6 +25,8 @@ export class FortranioError extends Error {
 
 /** Loads the WebAssembly file; wait for it before any other call. Without `source` it reads fortranio.wasm next to this module. */
 export function init(source?: BufferSource | Response): Promise<void>;
+/** Same as `init`. */
+export function load(source?: BufferSource | Response): Promise<void>;
 /** Bytes of memory held for the input and result areas; 0 between calls. */
 export function heldBytes(): number;
 
