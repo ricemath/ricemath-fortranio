@@ -55,7 +55,13 @@ fn loader_reads_the_platform_folder_of_the_jar() {
         return;
     };
     assert!(src.contains("\"/native/\" + platform + \"/\" + file"));
-    for word in ["\"linux\"", "\"macos\"", "\"windows\"", "\"x86_64\"", "\"aarch64\""] {
+    for word in [
+        "\"linux\"",
+        "\"macos\"",
+        "\"windows\"",
+        "\"x86_64\"",
+        "\"aarch64\"",
+    ] {
         assert!(src.contains(word), "{word}");
     }
     assert!(src.contains("the jar holds no C library for the platform"));
