@@ -144,7 +144,7 @@ thread_local! {
     static CALLS: RefCell<Vec<(i32, Vec<String>)>> = const { RefCell::new(Vec::new()) };
 }
 
-fn show(p: *mut Xloper12) -> String {
+fn show(p: *mut Xloper12) -> Result<String, std::string::FromUtf16Error> {
     // SAFETY: register_all supplies a live value during this callback.
     let v = unsafe { &*p };
     match v.xltype & XLTYPE_MASK {
@@ -157,14 +157,14 @@ fn show(p: *mut Xloper12) -> String {
             let start = unsafe { t.add(1) };
             // SAFETY: register_all keeps the length-prefixed allocation alive.
             let units = unsafe { core::slice::from_raw_parts(start, len) };
-            String::from_utf16_lossy(units)
+            String::from_utf16(units)
         }
         1 => {
             // SAFETY: the NUM tag selects the numeric member.
             let num = unsafe { v.val.num };
-            format!("{num}")
+            Ok(format!("{num}"))
         }
-        _ => "-".to_string(),
+        _ => Ok("-".to_string()),
     }
 }
 
@@ -188,7 +188,7 @@ unsafe extern "system" fn fake_excel(
         let Ok(count) = usize::try_from(count) else {
             return 1;
         };
-        let shown = (0..count)
+        let shown: Result<Vec<_>, _> = (0..count)
             .map(|i| {
                 // SAFETY: args contains count pointers supplied by register_all.
                 let slot = unsafe { args.add(i) };
@@ -196,6 +196,7 @@ unsafe extern "system" fn fake_excel(
                 show(unsafe { *slot })
             })
             .collect();
+        let Ok(shown) = shown else { return 1 };
         CALLS.with(|c| c.borrow_mut().push((func, shown)));
     }
     0

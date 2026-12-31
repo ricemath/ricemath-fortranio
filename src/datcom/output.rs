@@ -169,7 +169,7 @@ fn segments(line: &str, from: usize) -> Vec<(usize, usize)> {
                     && b.get(last.1..s)
                         .is_some_and(|gap| gap.iter().all(|&c| c == b' ')) =>
             {
-                last.1 = e
+                last.1 = e;
             }
             _ => out.push((s, e)),
         }
@@ -434,37 +434,13 @@ fn parse_page(first: usize, lines: &[&str]) -> Option<Page> {
             }
         }
         if l.as_bytes().first() == Some(&b'0') && !l.contains("FLIGHT") {
-            if let Some((table, end)) = parse_regular_table(lines, k, first, l)? {
+            if let TableScan::Found(table, end) = parse_regular_table(lines, k, first, l)? {
                 page.tables.push(table);
                 k = end;
                 continue;
             }
-            // a row with a label
-            let seg = segments(l, 1);
-            if seg.len() >= 2 {
-                let label = l.get(seg.first()?.0..seg.first()?.1)?.to_string();
-                let cells: Vec<Cell> = seg
-                    .get(1..)?
-                    .iter()
-                    .map(|&(s, e)| {
-                        l.get(s..e)
-                            .and_then(cell_of)
-                            .unwrap_or_else(|| Cell::Text(l.get(s..e).unwrap_or("").to_string()))
-                    })
-                    .collect();
-                if cell_of(&label).is_none()
-                    && !label.contains('=')
-                    && cells
-                        .iter()
-                        .all(|c| !matches!(c, Cell::Text(t) if t.len() > 8))
-                    && label.bytes().any(|c| c.is_ascii_alphabetic())
-                {
-                    page.series.push(Series {
-                        label,
-                        cells,
-                        line: first + k,
-                    });
-                }
+            if let Some(series) = parse_series(l, first + k) {
+                page.series.push(series);
             }
         }
         k += 1;
@@ -546,23 +522,23 @@ impl DatcomOutput {
                     .any(|l| l.get(1..).is_some_and(|r| !r.trim().is_empty()))
                 {
                     let known = page.first().is_some_and(|l| l.contains(TITLE));
-                    match if known {
+                    let parsed = if known {
                         parse_page(start + 1, page)
                     } else {
                         None
-                    } {
-                        Some(p) => out.pages.push(p),
-                        None => {
-                            let head = page
-                                .iter()
-                                .find_map(|l| l.get(1..).filter(|r| !r.trim().is_empty()))
-                                .unwrap_or("");
-                            out.unknown.push(UnknownPage {
-                                first_line: start + 1,
-                                last_line: i,
-                                head: head.trim().to_string(),
-                            });
-                        }
+                    };
+                    if let Some(p) = parsed {
+                        out.pages.push(p);
+                    } else {
+                        let head = page
+                            .iter()
+                            .find_map(|l| l.get(1..).filter(|r| !r.trim().is_empty()))
+                            .unwrap_or("");
+                        out.unknown.push(UnknownPage {
+                            first_line: start + 1,
+                            last_line: i,
+                            head: head.trim().to_string(),
+                        });
                     }
                 }
             }
@@ -638,17 +614,17 @@ impl DatcomOutput {
                 c.cells.first().map_or(String::new(), cell_csv)
             });
             for t in &p.tables {
-                let _ = write!(
+                let _ = writeln!(
                     o,
-                    "{},{},mach,{}\n",
+                    "{},{},mach,{}",
                     csv(&p.title),
                     csv(&p.config),
                     t.names.iter().map(|n| csv(n)).collect::<Vec<_>>().join(",")
                 );
                 for r in &t.rows {
-                    let _ = write!(
+                    let _ = writeln!(
                         o,
-                        "{},{},{},{}\n",
+                        "{},{},{},{}",
                         csv(&p.title),
                         csv(&p.config),
                         mach,
@@ -700,23 +676,7 @@ impl DatcomOutput {
                 js(&p.config),
                 js(&p.title)
             );
-            match &p.condition {
-                None => o.push_str("null"),
-                Some(c) => {
-                    o.push('{');
-                    for (k, (n, v)) in c.names.iter().zip(&c.cells).enumerate() {
-                        if k > 0 {
-                            o.push(',');
-                        }
-                        let _ = write!(o, "{}:{}", js(n), cell_json(v));
-                    }
-                    let _ = write!(
-                        o,
-                        ",\"units\":[{}]}}",
-                        c.units.iter().map(|u| js(u)).collect::<Vec<_>>().join(",")
-                    );
-                }
-            }
+            write_condition(&mut o, p.condition.as_ref());
             o.push_str(",\"tables\":[");
             for (j, t) in p.tables.iter().enumerate() {
                 if j > 0 {
@@ -823,12 +783,7 @@ fn js(s: &str) -> String {
     o
 }
 
-fn parse_regular_table(
-    lines: &[&str],
-    k: usize,
-    first: usize,
-    l: &str,
-) -> Option<Option<(Table, usize)>> {
+fn parse_regular_table(lines: &[&str], k: usize, first: usize, l: &str) -> Option<TableScan> {
     let head = segments(l, 1);
     if head.len() >= 2
         && head
@@ -858,7 +813,7 @@ fn parse_regular_table(
                 .map(|&(s, e)| l.get(s..e).unwrap_or("").to_string())
                 .collect();
             mark_same(&names, &mut rows);
-            return Some(Some((
+            return Some(TableScan::Found(
                 Table {
                     names,
                     rows,
@@ -867,9 +822,61 @@ fn parse_regular_table(
                     caption: String::new(),
                 },
                 j,
-            )));
+            ));
         }
     }
 
-    Some(None)
+    Some(TableScan::Absent)
+}
+
+enum TableScan {
+    Absent,
+    Found(Table, usize),
+}
+
+fn parse_series(l: &str, line: usize) -> Option<Series> {
+    // a row with a label
+    let seg = segments(l, 1);
+    if seg.len() >= 2 {
+        let label = l.get(seg.first()?.0..seg.first()?.1)?.to_string();
+        let cells: Vec<Cell> = seg
+            .get(1..)?
+            .iter()
+            .map(|&(s, e)| {
+                l.get(s..e)
+                    .and_then(cell_of)
+                    .unwrap_or_else(|| Cell::Text(l.get(s..e).unwrap_or("").to_string()))
+            })
+            .collect();
+        if cell_of(&label).is_none()
+            && !label.contains('=')
+            && cells
+                .iter()
+                .all(|c| !matches!(c, Cell::Text(t) if t.len() > 8))
+            && label.bytes().any(|c| c.is_ascii_alphabetic())
+        {
+            return Some(Series { label, cells, line });
+        }
+    }
+    None
+}
+
+fn write_condition(mut o: &mut String, condition: Option<&Condition>) {
+    match condition {
+        None => o.push_str("null"),
+        Some(c) => {
+            o.push('{');
+            for (k, (n, v)) in c.names.iter().zip(&c.cells).enumerate() {
+                if k > 0 {
+                    o.push(',');
+                }
+                let _ = write!(o, "{}:{}", js(n), cell_json(v));
+            }
+            let _ = write!(
+                o,
+                ",\"units\":[{}]}}",
+                c.units.iter().map(|u| js(u)).collect::<Vec<_>>().join(",")
+            );
+        }
+    }
 }
