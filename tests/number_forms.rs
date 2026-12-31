@@ -62,8 +62,12 @@ fn complete_check_names_missing_modules_and_open_cells() {
         "{message}"
     );
     assert!(tool(&root, &["--write", "a"]).0);
-    let generated = fs::read_to_string(&list).unwrap().replace("half\t", "half\t");
-    fs::write(&list, generated).unwrap();
+    let text = fs::read_to_string(&list).unwrap();
+    let valid = text.replace(
+        "half\tyes\trounded\t-\trounded\tyes\t\t?\t",
+        "half\tyes\trounded\t-\trounded\tyes\t\t1.0\t",
+    );
+    fs::write(&list, valid).unwrap();
     let (ok, message) = tool(&root, &["--check", "--complete"]);
     assert!(ok, "{message}");
 
