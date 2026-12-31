@@ -1,0 +1,16 @@
+.perlcriticrc
+Changes
+cpanfile
+examples/example.pl
+lib/Math/RiceMath/FortranIo.pm
+lib/Math/RiceMath/FortranIo/Error.pm
+LICENSE
+Makefile.PL
+MANIFEST
+META.json
+README.md
+t/api.t
+t/coverage.t
+t/loader.t
+t/readme.t
+t/replay.t

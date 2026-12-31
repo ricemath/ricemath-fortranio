@@ -40,3 +40,11 @@ swift/.build/
 /docs/pages/bibliography.md
 # A fetched PDF is kept out of git; PROVENANCE.md has its SHA-256.
 /docs/sources/datcom/namelist.pdf
+# Made by perl Makefile.PL and make dist
+/perl/Makefile
+/perl/Makefile.old
+/perl/MYMETA.*
+/perl/blib/
+/perl/pm_to_blib
+/perl/*.tar.gz
+/perl/Math-RiceMath-FortranIo-*/
