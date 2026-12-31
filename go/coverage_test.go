@@ -138,6 +138,31 @@ func TestMissingFunctionFails(t *testing.T) {
 	}
 }
 
+func TestRustFunctionReaderSkipsOnlyGeneratedFolders(t *testing.T) {
+	root := t.TempDir()
+	for _, dir := range []string{"generated", "format/generated", "handwritten"} {
+		if err := os.MkdirAll(filepath.Join(root, dir), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for path, code := range map[string]string{
+		"generated/forms.rs":        "pub fn alpha_ratio() {}",
+		"format/generated/forms.rs": "pub fn alpha_f32() {}",
+		"handwritten/forms.rs":      "pub fn handwritten_ratio() {}",
+	} {
+		if err := os.WriteFile(filepath.Join(root, path), []byte(code), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	names, err := rustFunctions(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fmt.Sprint(names) != "[handwritten_ratio]" {
+		t.Fatalf("reader must retain handwritten forms: %v", names)
+	}
+}
+
 // TestRowFunctionsEachRequired removes each function of compare, unformatted
 // and capture from the Go set in turn: the check must then name that function.
 func TestRowFunctionsEachRequired(t *testing.T) {

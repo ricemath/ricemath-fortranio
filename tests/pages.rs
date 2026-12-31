@@ -43,7 +43,12 @@ fn functions_page_names_each_public_function() {
         }
     }
     for file in std::fs::read_dir("src/format").unwrap() {
-        let text = std::fs::read_to_string(file.unwrap().path()).unwrap();
+        let path = file.unwrap().path();
+        // Generated forms get their documentation from the plain function.
+        if path.file_name().is_some_and(|name| name == "generated") {
+            continue;
+        }
+        let text = std::fs::read_to_string(path).unwrap();
         for line in text.lines() {
             if let Some(rest) = line.trim_start().strip_prefix("pub fn ") {
                 let name: String = rest
