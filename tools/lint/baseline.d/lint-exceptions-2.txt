@@ -1,0 +1,18 @@
+-capi/tests/fixtures.rs
+-capi/tests/soname.rs
+-examples/datcom_stats.rs
+-examples/replay/main.rs
+examples/replay/port.rs 1
+-examples/unformatted_records.rs
+excel-xll/src/abi.rs 2
+excel-xll/src/funcs.rs 3
+-excel-xll/src/lib.rs
+-excel-xll/tests/coverage.rs
+-excel-xll/tests/replay.rs
+-src/datcom/output.rs
+-tests/capture.rs
+-tests/datcom.rs
+-tests/gfortran_unformatted.rs
+-tests/namelist_oracle.rs
+-tests/unformatted_oracle.rs
+-wasm/tests/coverage.rs

@@ -1,13 +1,5 @@
 //! Every public function of the library has a worksheet function, or its page names the reason.
 //! The registration table is checked with a stand-in for the call-back of Excel.
-#![expect(
-    clippy::assert_is_empty,
-    clippy::cast_sign_loss,
-    clippy::multiple_unsafe_ops_per_block,
-    clippy::std_instead_of_core,
-    clippy::unwrap_used,
-    reason = "test code: unwrap, indexing and casts stop a failing test at once"
-)]
 use ricemath_fortranio_xll::abi::{XLTYPE_MASK, XLTYPE_STR, Xloper12};
 use ricemath_fortranio_xll::funcs::FUNCTIONS;
 use std::fs;
@@ -50,29 +42,30 @@ const EXCLUDED: &[&str] = &[
     "replay",
 ];
 
-fn files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
-    for e in fs::read_dir(dir).unwrap() {
-        let p = e.unwrap().path();
+fn files(dir: &Path, out: &mut Vec<std::path::PathBuf>) -> std::io::Result<()> {
+    for e in fs::read_dir(dir)? {
+        let p = e?.path();
         if p.is_dir() {
-            files(&p, out);
+            files(&p, out)?;
         } else if p.extension().is_some_and(|x| x == "rs") {
             out.push(p);
         }
     }
+    Ok(())
 }
 
-fn readme() -> String {
-    fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("README.md")).unwrap()
+fn readme() -> std::io::Result<String> {
+    fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("README.md"))
 }
 
 #[test]
-fn each_public_function_has_a_worksheet_function_or_a_reason_on_the_page() {
-    let page = readme();
+fn each_public_function_has_a_worksheet_function_or_a_reason_on_the_page() -> std::io::Result<()> {
+    let page = readme()?;
     let mut all = Vec::new();
     files(
         &Path::new(env!("CARGO_MANIFEST_DIR")).join("../src"),
         &mut all,
-    );
+    )?;
     let mut found = 0;
     for f in all {
         for line in fs::read_to_string(&f).unwrap().lines() {
@@ -108,11 +101,12 @@ fn each_public_function_has_a_worksheet_function_or_a_reason_on_the_page() {
         }
     }
     assert!(found >= 27, "{found}");
+    Ok(())
 }
 
 #[test]
-fn the_page_and_the_table_name_the_same_functions() {
-    let page = readme();
+fn the_page_and_the_table_name_the_same_functions() -> std::io::Result<()> {
+    let page = readme()?;
     for d in FUNCTIONS {
         assert!(
             page.contains(&format!("### {}", d.name)),
@@ -131,7 +125,7 @@ fn the_page_and_the_table_name_the_same_functions() {
                 d.name
             );
         }
-        assert!(!d.help.is_empty());
+        assert_ne!(d.help.len(), 0);
     }
     for line in page.lines().filter_map(|l| l.strip_prefix("### ")) {
         if line.starts_with("RM.FORTRANIO.") {
@@ -141,26 +135,36 @@ fn the_page_and_the_table_name_the_same_functions() {
             );
         }
     }
+    Ok(())
 }
 
-use std::cell::RefCell;
+use core::cell::RefCell;
 
 thread_local! {
     static CALLS: RefCell<Vec<(i32, Vec<String>)>> = const { RefCell::new(Vec::new()) };
 }
 
-fn show(p: *mut Xloper12) -> String {
-    // SAFETY: the pointers come from `register_all` and are valid during the call.
-    unsafe {
-        let v = &*p;
-        match v.xltype & XLTYPE_MASK {
-            XLTYPE_STR => {
-                let t = v.val.text;
-                String::from_utf16(core::slice::from_raw_parts(t.add(1), usize::from(*t))).unwrap()
-            }
-            1 => format!("{}", v.val.num),
-            _ => "-".to_string(),
+fn show(p: *mut Xloper12) -> Result<String, std::string::FromUtf16Error> {
+    // SAFETY: register_all supplies a live value during this callback.
+    let v = unsafe { &*p };
+    match v.xltype & XLTYPE_MASK {
+        XLTYPE_STR => {
+            // SAFETY: the STR tag selects the text member.
+            let t = unsafe { v.val.text };
+            // SAFETY: Excel strings start with their length.
+            let len = usize::from(unsafe { *t });
+            // SAFETY: the length prefix is followed by len UTF-16 units.
+            let start = unsafe { t.add(1) };
+            // SAFETY: register_all keeps the length-prefixed allocation alive.
+            let units = unsafe { core::slice::from_raw_parts(start, len) };
+            String::from_utf16(units)
         }
+        1 => {
+            // SAFETY: the NUM tag selects the numeric member.
+            let num = unsafe { v.val.num };
+            Ok(format!("{num}"))
+        }
+        _ => Ok("-".to_string()),
     }
 }
 
@@ -172,12 +176,27 @@ unsafe extern "system" fn fake_excel(
 ) -> i32 {
     if func == 9 {
         // SAFETY: `res` is writable.
-        unsafe { *res = Xloper12::text("add-in.xll").unwrap() };
+        let Some(text) = Xloper12::text("add-in.xll") else {
+            return 1;
+        };
+        // SAFETY: res is the writable output supplied by register_all.
+        unsafe { *res = text };
         return 0;
     }
     if func == 149 {
         // SAFETY: `args` holds `count` valid pointers.
-        let shown = unsafe { (0..count as usize).map(|i| show(*args.add(i))).collect() };
+        let Ok(count) = usize::try_from(count) else {
+            return 1;
+        };
+        let shown: Result<Vec<_>, _> = (0..count)
+            .map(|i| {
+                // SAFETY: args contains count pointers supplied by register_all.
+                let slot = unsafe { args.add(i) };
+                // SAFETY: slot points to an initialized argument pointer.
+                show(unsafe { *slot })
+            })
+            .collect();
+        let Ok(shown) = shown else { return 1 };
         CALLS.with(|c| c.borrow_mut().push((func, shown)));
     }
     0

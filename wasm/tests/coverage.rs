@@ -77,19 +77,16 @@ fn camel(s: &str) -> String {
     o
 }
 
-#[expect(
-    clippy::unwrap_used,
-    reason = "a test helper; a failed read stops the test"
-)]
-fn files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
-    for e in fs::read_dir(dir).unwrap() {
-        let p = e.unwrap().path();
+fn files(dir: &Path, out: &mut Vec<std::path::PathBuf>) -> std::io::Result<()> {
+    for e in fs::read_dir(dir)? {
+        let p = e?.path();
         if p.is_dir() {
-            files(&p, out);
+            files(&p, out)?;
         } else if p.extension().is_some_and(|x| x == "rs") {
             out.push(p);
         }
     }
+    Ok(())
 }
 
 fn name_of(rest: &str) -> String {
@@ -99,13 +96,13 @@ fn name_of(rest: &str) -> String {
 }
 
 #[test]
-fn each_public_function_has_a_javascript_function_and_a_type() {
+fn each_public_function_has_a_javascript_function_and_a_type() -> std::io::Result<()> {
     let me = Path::new(env!("CARGO_MANIFEST_DIR"));
     let js = fs::read_to_string(me.join("js/index.js")).unwrap();
     let dts = fs::read_to_string(me.join("js/index.d.ts")).unwrap();
     let lib = fs::read_to_string(me.join("src/lib.rs")).unwrap();
     let mut all = Vec::new();
-    files(&me.join("../src"), &mut all);
+    files(&me.join("../src"), &mut all)?;
     let mut found = 0;
     for f in all {
         for line in fs::read_to_string(&f).unwrap().lines() {
@@ -147,4 +144,5 @@ fn each_public_function_has_a_javascript_function_and_a_type() {
             "export {name} is not in the table"
         );
     }
+    Ok(())
 }

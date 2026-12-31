@@ -1,13 +1,5 @@
 //! DATCOM input and output: the 11 samples of the report AFFDL-TR-79-3032 (docs/sources/datcom/).
 #![cfg(all(feature = "datcom", feature = "std"))]
-#![expect(
-    clippy::cognitive_complexity,
-    reason = "test code: unwrap, indexing and casts stop a failing test at once"
-)]
-#![expect(
-    clippy::cast_possible_truncation,
-    reason = "checked range before the cast"
-)]
 
 use ricemath_fortranio::datcom::{Cell, DatcomDeck, DatcomOutput, Page, Table};
 
@@ -168,18 +160,7 @@ fn thirty_values_read_by_eye() {
     let o = DatcomOutput::parse(&read("ex1.out")).unwrap();
     // ex1.out, "CASE 2", Mach 0.600 (page at line 461)
     let p = page(&o, "CASE 2", 0.6);
-    let c = p.condition.as_ref().unwrap();
-    assert_eq!(c.cells[5], Cell::Num(4.28e6));
-    assert_eq!(c.cells[6], Cell::Num(8.85));
-    assert_eq!(c.cells[7], Cell::Num(2.48));
-    assert_eq!(c.cells[8], Cell::Num(4.28));
-    assert_eq!(c.cells[9], Cell::Num(4.14));
-    assert_eq!(c.cells[10], Cell::Num(-0.2));
-    assert_eq!(c.cells[1], Cell::Blank);
-    assert_eq!(c.units[0], "FT");
-    assert_eq!(c.units[3], "DEG R");
-    assert_eq!(p.config, "DATCOM BODY ALONE CONFIGURATION");
-    assert_eq!(p.kind, "CHARACTERISTICS AT ANGLE OF ATTACK AND IN SIDESLIP");
+    check_case2_page(p);
     let t = &p.tables[0];
     assert_eq!(
         t.names,
@@ -206,6 +187,10 @@ fn thirty_values_read_by_eye() {
     assert_eq!(num(t, 10, "CD"), 0.021);
     assert_eq!(num(t, 10, "XCP"), 0.145);
     assert_eq!(num(t, 10, "CMA"), 3.723e-3);
+}
+
+#[test]
+fn hypersonic_values_read_by_eye() {
     // ex11.out: the hypersonic table has the value 3.40E+38 and glued fields
     let o = DatcomOutput::parse(&read("ex11.out")).unwrap();
     let t = o.pages[1]
@@ -428,13 +413,13 @@ fn small_random_test_with_a_fixed_seed() {
         read("ex4.inp"),
     ];
     for round in 0..600 {
-        let len = (next() % 300) as usize;
+        let len = usize::try_from(next() % 300).unwrap();
         let bytes: Vec<u8> = (0..len)
             .map(|_| {
                 if next() % 4 == 0 {
-                    next() as u8
+                    next().to_le_bytes()[0]
                 } else {
-                    alphabet[(next() % alphabet.len() as u64) as usize]
+                    alphabet[usize::try_from(next() % alphabet.len() as u64).unwrap()]
                 }
             })
             .collect();
@@ -443,10 +428,10 @@ fn small_random_test_with_a_fixed_seed() {
             let s = &samples[round % samples.len()];
             let mut b = s.as_bytes().to_vec();
             for _ in 0..(next() % 20) {
-                let at = (next() as usize) % b.len();
-                b[at] = alphabet[(next() % alphabet.len() as u64) as usize];
+                let at = (random_index(next())) % b.len();
+                b[at] = alphabet[usize::try_from(next() % alphabet.len() as u64).unwrap()];
             }
-            b.truncate((next() as usize) % (b.len() + 1));
+            b.truncate((random_index(next())) % (b.len() + 1));
             text = String::from_utf8_lossy(&b).into_owned();
         }
         if let Ok(d) = DatcomDeck::parse(&text) {
@@ -470,4 +455,28 @@ fn namelist_pdf_hash_is_registered() {
     let register = std::fs::read_to_string("PROVENANCE.d/last-points.md").expect("register part");
     assert!(register.contains(SHA));
     assert!(register.contains("https://www.pdas.com/packages/datcom.zip"));
+}
+
+fn random_index(value: u64) -> usize {
+    let bytes = value.to_le_bytes();
+    let mut native = [0; size_of::<usize>()];
+    for (out, byte) in native.iter_mut().zip(bytes) {
+        *out = byte;
+    }
+    usize::from_le_bytes(native)
+}
+
+fn check_case2_page(p: &Page) {
+    let c = p.condition.as_ref().unwrap();
+    assert_eq!(c.cells[5], Cell::Num(4.28e6));
+    assert_eq!(c.cells[6], Cell::Num(8.85));
+    assert_eq!(c.cells[7], Cell::Num(2.48));
+    assert_eq!(c.cells[8], Cell::Num(4.28));
+    assert_eq!(c.cells[9], Cell::Num(4.14));
+    assert_eq!(c.cells[10], Cell::Num(-0.2));
+    assert_eq!(c.cells[1], Cell::Blank);
+    assert_eq!(c.units[0], "FT");
+    assert_eq!(c.units[3], "DEG R");
+    assert_eq!(p.config, "DATCOM BODY ALONE CONFIGURATION");
+    assert_eq!(p.kind, "CHARACTERISTICS AT ANGLE OF ATTACK AND IN SIDESLIP");
 }

@@ -2,22 +2,12 @@
 //!
 //! Column 1 of each line is the carriage control of the printer: `1` starts a page. A cell is placed in the column
 //! whose heading is nearest to the middle of the text of the cell. See `spec/datcom.md`.
-#![expect(
-    clippy::indexing_slicing,
-    reason = "numeric code over fixed-size buffers; each index follows a checked length"
-)]
-#![expect(
-    clippy::many_single_char_names,
-    clippy::too_many_lines,
-    clippy::format_push_string,
-    clippy::single_match_else,
-    reason = "numeric code with the names of the formulas; long match over the format codes; text is built by push; no extra allocation matters; the match mirrors the Fortran format codes"
-)]
 
 use crate::value::{Error, ErrorKind};
 use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
+use core::fmt::Write;
 
 /// One cell of a table.
 #[derive(Debug, Clone, PartialEq)]
@@ -155,12 +145,12 @@ fn words(line: &str, from: usize) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
     let mut i = from;
     while i < b.len() {
-        if b[i] == b' ' || b[i] == b'\t' {
+        if b.get(i).is_some_and(|c| matches!(c, b' ' | b'\t')) {
             i += 1;
             continue;
         }
         let s = i;
-        while i < b.len() && b[i] != b' ' && b[i] != b'\t' {
+        while b.get(i).is_some_and(|c| !matches!(c, b' ' | b'\t')) {
             i += 1;
         }
         out.push((s, i));
@@ -174,7 +164,13 @@ fn segments(line: &str, from: usize) -> Vec<(usize, usize)> {
     let mut out: Vec<(usize, usize)> = Vec::new();
     for (s, e) in words(line, from) {
         match out.last_mut() {
-            Some(last) if s - last.1 < 2 && b[last.1..s].iter().all(|&c| c == b' ') => last.1 = e,
+            Some(last)
+                if s - last.1 < 2
+                    && b.get(last.1..s)
+                        .is_some_and(|gap| gap.iter().all(|&c| c == b' ')) =>
+            {
+                last.1 = e;
+            }
             _ => out.push((s, e)),
         }
     }
@@ -202,9 +198,11 @@ fn is_derivative(name: &str) -> bool {
     let b = name.as_bytes();
     (3..=4).contains(&b.len())
         && b.iter().all(u8::is_ascii_uppercase)
-        && matches!(b[0], b'C')
-        && matches!(b[1], b'L' | b'M' | b'N' | b'Y')
-        && matches!(b[b.len() - 1], b'A' | b'B' | b'P' | b'Q' | b'R' | b'D')
+        && b.first() == Some(&b'C')
+        && b.get(1)
+            .is_some_and(|c| matches!(c, b'L' | b'M' | b'N' | b'Y'))
+        && b.last()
+            .is_some_and(|c| matches!(c, b'A' | b'B' | b'P' | b'Q' | b'R' | b'D'))
 }
 
 fn place(names: &[(usize, usize)], line: &str, from: usize) -> Option<Vec<Cell>> {
@@ -212,13 +210,13 @@ fn place(names: &[(usize, usize)], line: &str, from: usize) -> Option<Vec<Cell>>
     let mut cells = alloc::vec![Cell::Blank; names.len()];
     let mut used = alloc::vec![false; names.len()];
     for r in words(line, from) {
-        let c = cell_of(&line[r.0..r.1])?;
+        let c = cell_of(line.get(r.0..r.1)?)?;
         let k = nearest(&centers, center(r));
-        if used[k] {
+        if *used.get(k)? {
             return None;
         }
-        used[k] = true;
-        cells[k] = c;
+        *used.get_mut(k)? = true;
+        *cells.get_mut(k)? = c;
     }
     Some(cells)
 }
@@ -226,7 +224,9 @@ fn place(names: &[(usize, usize)], line: &str, from: usize) -> Option<Vec<Cell>>
 fn is_row(line: &str) -> bool {
     line.as_bytes().first() == Some(&b' ') && {
         let w = words(line, 0);
-        !w.is_empty() && w.iter().all(|&(s, e)| cell_of(&line[s..e]).is_some())
+        !w.is_empty()
+            && w.iter()
+                .all(|&(s, e)| line.get(s..e).and_then(cell_of).is_some())
     }
 }
 
@@ -235,9 +235,12 @@ fn parse_condition(lines: &[&str], at: usize) -> Option<Condition> {
     let mach_head = lines.get(at + 1)?;
     let mach_pos = mach_head.find("MACH")?;
     let mach_c = 2 * mach_pos + 4;
-    let units_i = (at + 1..(at + 6).min(lines.len()))
-        .find(|&i| lines[i].contains("FT/SEC") || lines[i].contains("M/SEC"))?;
-    let units: Vec<(usize, usize)> = segments(lines[units_i], 0);
+    let units_i = (at + 1..(at + 6).min(lines.len())).find(|&i| {
+        lines
+            .get(i)
+            .is_some_and(|line| line.contains("FT/SEC") || line.contains("M/SEC"))
+    })?;
+    let units: Vec<(usize, usize)> = segments(lines.get(units_i)?, 0);
     let value_line = lines.get(units_i + 1)?;
     if value_line.as_bytes().first() != Some(&b'0') {
         return None;
@@ -246,12 +249,12 @@ fn parse_condition(lines: &[&str], at: usize) -> Option<Condition> {
     centers.extend(units.iter().map(|&r| center(r)));
     let mut cells = alloc::vec![Cell::Blank; centers.len()];
     for r in words(value_line, 1) {
-        let c = cell_of(&value_line[r.0..r.1])?;
+        let c = cell_of(value_line.get(r.0..r.1)?)?;
         let k = nearest(&centers, center(r));
-        if cells[k] != Cell::Blank {
+        if *cells.get(k)? != Cell::Blank {
             return None;
         }
-        cells[k] = c;
+        *cells.get_mut(k)? = c;
     }
     let names = [
         "MACH",
@@ -275,7 +278,13 @@ fn parse_condition(lines: &[&str], at: usize) -> Option<Condition> {
         cells,
         units: units
             .iter()
-            .map(|&(s, e)| lines[units_i][s..e].to_string())
+            .map(|&(s, e)| {
+                lines
+                    .get(units_i)
+                    .and_then(|line| line.get(s..e))
+                    .unwrap_or("")
+                    .to_string()
+            })
             .collect(),
     })
 }
@@ -283,7 +292,7 @@ fn parse_condition(lines: &[&str], at: usize) -> Option<Condition> {
 fn after(line: &str, key: &str) -> Option<Cell> {
     let p = line.find(key)? + key.len();
     let w = words(line, p).first().copied()?;
-    cell_of(&line[w.0..w.1])
+    cell_of(line.get(w.0..w.1)?)
 }
 
 /// The condition of the pages of the hypersonic control methods: `MACH NUMBER=10.00   REYNOLDS NO./FT= 0.11E+06`.
@@ -313,12 +322,12 @@ fn parse_short_condition(lines: &[&str]) -> Option<Condition> {
 
 /// A table of the hypersonic control methods: a caption, `DELTA= v v v`, `alpha`, and rows of fields of 9 bytes.
 fn parse_delta_table(lines: &[&str], k: usize, first: usize) -> Option<(Table, usize)> {
-    let head = lines[k];
+    let head = lines.get(k)?;
     let p = head.find("DELTA=")?;
     let vals = words(head, p + 6);
     let mut names = alloc::vec![String::from("ALPHA")];
     for &(s, e) in &vals {
-        names.push(format!("DELTA={}", &head[s..e]));
+        names.push(format!("DELTA={}", head.get(s..e)?));
     }
     let mut j = k + 1;
     if lines
@@ -329,7 +338,7 @@ fn parse_delta_table(lines: &[&str], k: usize, first: usize) -> Option<(Table, u
     }
     let mut rows = Vec::new();
     while j < lines.len() {
-        let l = lines[j];
+        let l = lines.get(j)?;
         if l.len() < 9 || !l.is_char_boundary(9) || !l.is_ascii() || !l.starts_with(' ') {
             break;
         }
@@ -338,7 +347,7 @@ fn parse_delta_table(lines: &[&str], k: usize, first: usize) -> Option<(Table, u
         let mut ok = true;
         while at < l.len() {
             let end = (at + 9).min(l.len());
-            let f = l[at..end].trim();
+            let f = l.get(at..end)?.trim();
             if f.is_empty() {
                 row.push(Cell::Blank);
             } else if let Some(c) = cell_of(f) {
@@ -358,7 +367,11 @@ fn parse_delta_table(lines: &[&str], k: usize, first: usize) -> Option<(Table, u
     if rows.is_empty() {
         return None;
     }
-    let caption = k.checked_sub(1).map_or("", |c| lines[c].trim()).to_string();
+    let caption = k
+        .checked_sub(1)
+        .and_then(|c| lines.get(c))
+        .map_or("", |line| line.trim())
+        .to_string();
     Some((
         Table {
             names,
@@ -375,7 +388,7 @@ fn parse_page(first: usize, lines: &[&str]) -> Option<Page> {
     let mut titles: Vec<String> = Vec::new();
     let mut i = 1;
     while i < lines.len() && titles.len() < 3 {
-        let l = lines[i];
+        let l = lines.get(i)?;
         if l.trim().is_empty()
             || l.contains("FLIGHT CONDITIONS")
             || l.as_bytes().first() == Some(&b'0')
@@ -397,7 +410,7 @@ fn parse_page(first: usize, lines: &[&str]) -> Option<Page> {
             titles.get(1).cloned().unwrap_or_default()
         },
         title: if titles.len() == 2 {
-            titles[1].clone()
+            titles.get(1).cloned().unwrap_or_default()
         } else {
             titles.get(2).cloned().unwrap_or_default()
         },
@@ -412,7 +425,7 @@ fn parse_page(first: usize, lines: &[&str]) -> Option<Page> {
     }
     let mut k = 1;
     while k < lines.len() {
-        let l = lines[k];
+        let l = lines.get(k)?;
         if l.trim_start().starts_with("DELTA=") {
             if let Some((t, j)) = parse_delta_table(lines, k, first) {
                 page.tables.push(t);
@@ -421,64 +434,13 @@ fn parse_page(first: usize, lines: &[&str]) -> Option<Page> {
             }
         }
         if l.as_bytes().first() == Some(&b'0') && !l.contains("FLIGHT") {
-            let head = segments(l, 1);
-            if head.len() >= 2
-                && head.iter().all(|&(s, e)| cell_of(&l[s..e]).is_none())
-                && head
-                    .iter()
-                    .all(|&(s, e)| l[s..e].bytes().any(|c| c.is_ascii_alphabetic()))
-            {
-                let mut j = k + 1;
-                while j < lines.len() && lines[j].trim().is_empty()
-                    || (j < lines.len() && lines[j].trim() == "0")
-                {
-                    j += 1;
-                }
-                let mut rows = Vec::new();
-                let mut last = k + 1;
-                while j < lines.len() && is_row(lines[j]) {
-                    rows.push(place(&head, lines[j], 0)?);
-                    last = j + 1;
-                    j += 1;
-                }
-                if !rows.is_empty() {
-                    let names: Vec<String> =
-                        head.iter().map(|&(s, e)| l[s..e].to_string()).collect();
-                    mark_same(&names, &mut rows);
-                    page.tables.push(Table {
-                        names,
-                        rows,
-                        line: first + k,
-                        last_line: first + last - 1,
-                        caption: String::new(),
-                    });
-                    k = j;
-                    continue;
-                }
+            if let TableScan::Found(table, end) = parse_regular_table(lines, k, first, l)? {
+                page.tables.push(table);
+                k = end;
+                continue;
             }
-            // a row with a label
-            let seg = segments(l, 1);
-            if seg.len() >= 2 {
-                let label = l[seg[0].0..seg[0].1].to_string();
-                let cells: Vec<Cell> = seg[1..]
-                    .iter()
-                    .map(|&(s, e)| {
-                        cell_of(&l[s..e]).unwrap_or_else(|| Cell::Text(l[s..e].to_string()))
-                    })
-                    .collect();
-                if cell_of(&label).is_none()
-                    && !label.contains('=')
-                    && cells
-                        .iter()
-                        .all(|c| !matches!(c, Cell::Text(t) if t.len() > 8))
-                    && label.bytes().any(|c| c.is_ascii_alphabetic())
-                {
-                    page.series.push(Series {
-                        label,
-                        cells,
-                        line: first + k,
-                    });
-                }
+            if let Some(series) = parse_series(l, first + k) {
+                page.series.push(series);
             }
         }
         k += 1;
@@ -493,12 +455,14 @@ fn mark_same(names: &[String], rows: &mut [Vec<Cell>]) {
         }
         let mut seen = false;
         for r in rows.iter_mut() {
-            if r[c] == Cell::Blank {
-                if seen {
-                    r[c] = Cell::Same;
+            if let Some(cell) = r.get_mut(c) {
+                if *cell == Cell::Blank {
+                    if seen {
+                        *cell = Cell::Same;
+                    }
+                } else {
+                    seen = true;
                 }
-            } else {
-                seen = true;
             }
         }
     }
@@ -545,33 +509,36 @@ impl DatcomOutput {
         let mut out = DatcomOutput::default();
         let mut start = 0;
         for i in 0..=all.len() {
-            let boundary = i == all.len()
-                || all[i].as_bytes().first() == Some(&b'1')
-                || (all[i].contains(TITLE) && !all[i].starts_with('1'));
+            let boundary = all.get(i).is_none_or(|line| {
+                line.as_bytes().first() == Some(&b'1')
+                    || (line.contains(TITLE) && !line.starts_with('1'))
+            });
             if boundary && i > start {
-                let page = &all[start..i];
+                let Some(page) = all.get(start..i) else {
+                    continue;
+                };
                 if page
                     .iter()
                     .any(|l| l.get(1..).is_some_and(|r| !r.trim().is_empty()))
                 {
                     let known = page.first().is_some_and(|l| l.contains(TITLE));
-                    match if known {
+                    let parsed = if known {
                         parse_page(start + 1, page)
                     } else {
                         None
-                    } {
-                        Some(p) => out.pages.push(p),
-                        None => {
-                            let head = page
-                                .iter()
-                                .find_map(|l| l.get(1..).filter(|r| !r.trim().is_empty()))
-                                .unwrap_or("");
-                            out.unknown.push(UnknownPage {
-                                first_line: start + 1,
-                                last_line: i,
-                                head: head.trim().to_string(),
-                            });
-                        }
+                    };
+                    if let Some(p) = parsed {
+                        out.pages.push(p);
+                    } else {
+                        let head = page
+                            .iter()
+                            .find_map(|l| l.get(1..).filter(|r| !r.trim().is_empty()))
+                            .unwrap_or("");
+                        out.unknown.push(UnknownPage {
+                            first_line: start + 1,
+                            last_line: i,
+                            head: head.trim().to_string(),
+                        });
                     }
                 }
             }
@@ -643,25 +610,26 @@ impl DatcomOutput {
     pub fn to_csv(&self) -> String {
         let mut o = String::new();
         for p in &self.pages {
-            let mach = p
-                .condition
-                .as_ref()
-                .map_or(String::new(), |c| cell_csv(&c.cells[0]));
+            let mach = p.condition.as_ref().map_or(String::new(), |c| {
+                c.cells.first().map_or(String::new(), cell_csv)
+            });
             for t in &p.tables {
-                o.push_str(&format!(
-                    "{},{},mach,{}\n",
+                let _ = writeln!(
+                    o,
+                    "{},{},mach,{}",
                     csv(&p.title),
                     csv(&p.config),
                     t.names.iter().map(|n| csv(n)).collect::<Vec<_>>().join(",")
-                ));
+                );
                 for r in &t.rows {
-                    o.push_str(&format!(
-                        "{},{},{},{}\n",
+                    let _ = writeln!(
+                        o,
+                        "{},{},{},{}",
                         csv(&p.title),
                         csv(&p.config),
                         mach,
                         r.iter().map(cell_csv).collect::<Vec<_>>().join(",")
-                    ));
+                    );
                 }
                 o.push('\n');
             }
@@ -700,39 +668,26 @@ impl DatcomOutput {
             if i > 0 {
                 o.push(',');
             }
-            o.push_str(&format!(
+            let _ = write!(
+                o,
                 "{{\"line\":{},\"kind\":{},\"config\":{},\"title\":{},\"condition\":",
                 p.line,
                 js(&p.kind),
                 js(&p.config),
                 js(&p.title)
-            ));
-            match &p.condition {
-                None => o.push_str("null"),
-                Some(c) => {
-                    o.push('{');
-                    for (k, (n, v)) in c.names.iter().zip(&c.cells).enumerate() {
-                        if k > 0 {
-                            o.push(',');
-                        }
-                        o.push_str(&format!("{}:{}", js(n), cell_json(v)));
-                    }
-                    o.push_str(&format!(
-                        ",\"units\":[{}]}}",
-                        c.units.iter().map(|u| js(u)).collect::<Vec<_>>().join(",")
-                    ));
-                }
-            }
+            );
+            write_condition(&mut o, p.condition.as_ref());
             o.push_str(",\"tables\":[");
             for (j, t) in p.tables.iter().enumerate() {
                 if j > 0 {
                     o.push(',');
                 }
-                o.push_str(&format!(
+                let _ = write!(
+                    o,
                     "{{\"line\":{},\"names\":[{}],\"rows\":[",
                     t.line,
                     t.names.iter().map(|n| js(n)).collect::<Vec<_>>().join(",")
-                ));
+                );
                 let rows: Vec<String> = t
                     .rows
                     .iter()
@@ -818,10 +773,110 @@ fn js(s: &str) -> String {
         match ch {
             '"' => o.push_str("\\\""),
             '\\' => o.push_str("\\\\"),
-            c if (c as u32) < 0x20 => o.push_str(&format!("\\u{:04x}", c as u32)),
+            c if (c as u32) < 0x20 => {
+                let _ = write!(o, "\\u{:04x}", c as u32);
+            }
             c => o.push(c),
         }
     }
     o.push('"');
     o
+}
+
+fn parse_regular_table(lines: &[&str], k: usize, first: usize, l: &str) -> Option<TableScan> {
+    let head = segments(l, 1);
+    if head.len() >= 2
+        && head
+            .iter()
+            .all(|&(s, e)| l.get(s..e).and_then(cell_of).is_none())
+        && head.iter().all(|&(s, e)| {
+            l.get(s..e)
+                .is_some_and(|word| word.bytes().any(|c| c.is_ascii_alphabetic()))
+        })
+    {
+        let mut j = k + 1;
+        while j < lines.len() && lines.get(j).is_some_and(|line| line.trim().is_empty())
+            || (j < lines.len() && lines.get(j).is_some_and(|line| line.trim() == "0"))
+        {
+            j += 1;
+        }
+        let mut rows = Vec::new();
+        let mut last = k + 1;
+        while j < lines.len() && lines.get(j).is_some_and(|line| is_row(line)) {
+            rows.push(place(&head, lines.get(j)?, 0)?);
+            last = j + 1;
+            j += 1;
+        }
+        if !rows.is_empty() {
+            let names: Vec<String> = head
+                .iter()
+                .map(|&(s, e)| l.get(s..e).unwrap_or("").to_string())
+                .collect();
+            mark_same(&names, &mut rows);
+            return Some(TableScan::Found(
+                Table {
+                    names,
+                    rows,
+                    line: first + k,
+                    last_line: first + last - 1,
+                    caption: String::new(),
+                },
+                j,
+            ));
+        }
+    }
+
+    Some(TableScan::Absent)
+}
+
+enum TableScan {
+    Absent,
+    Found(Table, usize),
+}
+
+fn parse_series(l: &str, line: usize) -> Option<Series> {
+    // a row with a label
+    let seg = segments(l, 1);
+    if seg.len() >= 2 {
+        let label = l.get(seg.first()?.0..seg.first()?.1)?.to_string();
+        let cells: Vec<Cell> = seg
+            .get(1..)?
+            .iter()
+            .map(|&(s, e)| {
+                l.get(s..e)
+                    .and_then(cell_of)
+                    .unwrap_or_else(|| Cell::Text(l.get(s..e).unwrap_or("").to_string()))
+            })
+            .collect();
+        if cell_of(&label).is_none()
+            && !label.contains('=')
+            && cells
+                .iter()
+                .all(|c| !matches!(c, Cell::Text(t) if t.len() > 8))
+            && label.bytes().any(|c| c.is_ascii_alphabetic())
+        {
+            return Some(Series { label, cells, line });
+        }
+    }
+    None
+}
+
+fn write_condition(o: &mut String, condition: Option<&Condition>) {
+    match condition {
+        None => o.push_str("null"),
+        Some(c) => {
+            o.push('{');
+            for (k, (n, v)) in c.names.iter().zip(&c.cells).enumerate() {
+                if k > 0 {
+                    o.push(',');
+                }
+                let _ = write!(o, "{}:{}", js(n), cell_json(v));
+            }
+            let _ = write!(
+                o,
+                ",\"units\":[{}]}}",
+                c.units.iter().map(|u| js(u)).collect::<Vec<_>>().join(",")
+            );
+        }
+    }
 }

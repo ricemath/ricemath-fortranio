@@ -1,15 +1,5 @@
 //! The worksheet functions. Each one takes converted arguments and gives a number, a truth value or a text,
 //! or a `Fail` that becomes `#VALUE!` or `#NUM!`.
-#![expect(
-    clippy::borrow_as_ptr,
-    clippy::multiple_unsafe_ops_per_block,
-    clippy::unnecessary_wraps,
-    reason = "FFI to Excel: pointers come from references, and each unsafe block makes one C call with its arguments"
-)]
-#![expect(
-    clippy::indexing_slicing,
-    reason = "numeric code over fixed-size buffers; each index follows a checked length"
-)]
 use crate::abi::{
     XLERR_NUM, XLERR_VALUE, XLTYPE_BOOL, XLTYPE_ERR, XLTYPE_INT, XLTYPE_MASK, XLTYPE_MISSING,
     XLTYPE_MULTI, XLTYPE_NIL, XLTYPE_NUM, XLTYPE_STR, Xloper12, into_result,
@@ -127,44 +117,63 @@ pub unsafe fn read_arg(p: *const Xloper12) -> Arg {
         return Arg::Missing;
     }
     // SAFETY: by the contract, `p` is valid; the union field read matches the type bits.
-    unsafe {
-        let v = &*p;
-        match v.xltype & XLTYPE_MASK {
-            XLTYPE_NUM => Arg::Num(v.val.num),
-            XLTYPE_INT => Arg::Num(f64::from(v.val.int)),
-            XLTYPE_BOOL => Arg::Bool(v.val.xbool != 0),
-            XLTYPE_ERR => Arg::Err(v.val.err),
-            XLTYPE_STR => {
-                let t = v.val.text;
-                if t.is_null() {
-                    return Arg::Text(String::new());
-                }
-                let n = usize::from(*t);
-                Arg::Text(String::from_utf16_lossy(core::slice::from_raw_parts(
-                    t.add(1),
-                    n,
-                )))
+    let v = unsafe { &*p };
+    match v.xltype & XLTYPE_MASK {
+        XLTYPE_NUM => Arg::Num(
+            // SAFETY: the matching type tag selects this union member.
+            unsafe { v.val.num },
+        ),
+        XLTYPE_INT => Arg::Num(f64::from(
+            // SAFETY: the matching type tag selects this union member.
+            unsafe { v.val.int },
+        )),
+        XLTYPE_BOOL => Arg::Bool(
+            // SAFETY: the matching type tag selects this union member.
+            unsafe { v.val.xbool } != 0,
+        ),
+        XLTYPE_ERR => Arg::Err(
+            // SAFETY: the matching type tag selects this union member.
+            unsafe { v.val.err },
+        ),
+        XLTYPE_STR => {
+            // SAFETY: the matching type tag selects this union member.
+            let t = unsafe { v.val.text };
+            if t.is_null() {
+                return Arg::Text(String::new());
             }
-            XLTYPE_MULTI => {
-                let a = v.val.array;
-                let (rows, cols) = (
-                    usize::try_from(a.rows).unwrap_or(0),
-                    usize::try_from(a.columns).unwrap_or(0),
-                );
-                let mut data = Vec::with_capacity(rows.saturating_mul(cols).min(1 << 20));
-                if !a.values.is_null() {
-                    for i in 0..rows * cols {
-                        data.push(match read_arg(a.values.add(i)) {
-                            Arg::Num(x) => Some(x),
-                            _ => None,
-                        });
-                    }
-                }
-                Arg::Block { rows, cols, data }
-            }
-            XLTYPE_MISSING | XLTYPE_NIL => Arg::Missing,
-            _ => Arg::Err(XLERR_VALUE),
+            let n = usize::from(
+                // SAFETY: the text allocation begins with its length.
+                unsafe { *t },
+            );
+            // SAFETY: the UTF-16 units follow the length prefix.
+            let start = unsafe { t.add(1) };
+            // SAFETY: the caller guarantees n live UTF-16 units.
+            let units = unsafe { core::slice::from_raw_parts(start, n) };
+            Arg::Text(String::from_utf16_lossy(units))
         }
+        XLTYPE_MULTI => {
+            // SAFETY: the matching type tag selects this union member.
+            let a = unsafe { v.val.array };
+            let (rows, cols) = (
+                usize::try_from(a.rows).unwrap_or(0),
+                usize::try_from(a.columns).unwrap_or(0),
+            );
+            let mut data = Vec::with_capacity(rows.saturating_mul(cols).min(1 << 20));
+            if !a.values.is_null() {
+                for i in 0..rows * cols {
+                    // SAFETY: the block contains rows * cols live values.
+                    let cell = unsafe { a.values.add(i) };
+                    // SAFETY: cell points to one value in the caller's block.
+                    data.push(match unsafe { read_arg(cell) } {
+                        Arg::Num(x) => Some(x),
+                        _ => None,
+                    });
+                }
+            }
+            Arg::Block { rows, cols, data }
+        }
+        XLTYPE_MISSING | XLTYPE_NIL => Arg::Missing,
+        _ => Arg::Err(XLERR_VALUE),
     }
 }
 
@@ -215,7 +224,7 @@ fn whole(x: f64, name: &str, lo: f64, hi: f64) -> Res<i64> {
     }
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "checked range before the cast"
+        reason = "whole rejects nonfinite, fractional and out-of-range values before this required float-to-integer conversion."
     )]
     Ok(x as i64)
 }
@@ -285,7 +294,9 @@ fn real_free(args: &[Arg]) -> Res<Out> {
     let mut out = 0.0f64;
     let mut d = detail();
     // SAFETY: the pointers are valid for the length given; `out` and `d` are writable.
-    let s = unsafe { rm_fortranio_parse_real_free(t.as_ptr().cast(), t.len(), &mut out, &mut d) };
+    let s = unsafe {
+        rm_fortranio_parse_real_free(t.as_ptr().cast(), t.len(), &raw mut out, &raw mut d)
+    };
     check(s, &d)?;
     finite(out, "text")
 }
@@ -325,8 +336,8 @@ fn real_field(args: &[Arg]) -> Res<Out> {
             dd,
             scale,
             bz,
-            &mut out,
-            &mut d,
+            &raw mut out,
+            &raw mut d,
         )
     };
     check(s, &d)?;
@@ -341,7 +352,7 @@ fn int_field(args: &[Arg]) -> Res<Out> {
     let mut d = detail();
     // SAFETY: the pointers are valid for the length given; `out` and `d` are writable.
     let s = unsafe {
-        rm_fortranio_parse_int_field(t.as_ptr().cast(), t.len(), w, bz, &mut out, &mut d)
+        rm_fortranio_parse_int_field(t.as_ptr().cast(), t.len(), w, bz, &raw mut out, &raw mut d)
     };
     check(s, &d)?;
     if out.unsigned_abs() > (1u64 << 53) {
@@ -353,7 +364,7 @@ fn int_field(args: &[Arg]) -> Res<Out> {
     }
     #[expect(
         clippy::cast_precision_loss,
-        reason = "count or small value is exact in f64"
+        reason = "Excel stores numbers as f64, so the C integer must be converted to the cell representation."
     )]
     Ok(Out::Num(out as f64))
 }
@@ -365,7 +376,7 @@ fn logical_field(args: &[Arg]) -> Res<Out> {
     let mut d = detail();
     // SAFETY: the pointers are valid for the length given; `out` and `d` are writable.
     let s = unsafe {
-        rm_fortranio_parse_logical_field(t.as_ptr().cast(), t.len(), w, &mut out, &mut d)
+        rm_fortranio_parse_logical_field(t.as_ptr().cast(), t.len(), w, &raw mut out, &raw mut d)
     };
     check(s, &d)?;
     Ok(Out::Bool(out != 0))
@@ -395,7 +406,8 @@ fn parse_format(f: &str) -> Res<*mut ricemath_fortranio_capi::rm_fortranio_forma
     let mut h = core::ptr::null_mut();
     let mut d = detail();
     // SAFETY: the text pointer is valid for its length; `h` and `d` are writable.
-    let s = unsafe { rm_fortranio_format_parse(f.as_ptr().cast(), f.len(), &mut h, &mut d) };
+    let s =
+        unsafe { rm_fortranio_format_parse(f.as_ptr().cast(), f.len(), &raw mut h, &raw mut d) };
     check(s, &d)?;
     Ok(h)
 }
@@ -452,8 +464,11 @@ fn format_write(args: &[Arg]) -> Res<Out> {
                 }
                 Arg::Text(_) => {
                     v.kind = RM_FORTRANIO_KIND_TEXT;
-                    v.text = texts[k].as_ptr().cast_mut().cast();
-                    v.text_len = texts[k].len();
+                    let text = texts.get(k).ok_or_else(|| {
+                        Fail::new(RM_FORTRANIO_INVALID_INPUT, n, "missing text value")
+                    })?;
+                    v.text = text.as_ptr().cast_mut().cast();
+                    v.text_len = text.len();
                 }
                 _ => {
                     return Err(Fail::new(
@@ -508,17 +523,19 @@ fn format_read(args: &[Arg]) -> Res<Out> {
                 records.len(),
                 vals.as_mut_ptr(),
                 index,
-                &mut d,
+                &raw mut d,
             )
         };
         // SAFETY: `h` came from `rm_fortranio_format_parse` and is freed once.
         unsafe { rm_fortranio_format_free(h) };
         match check(s, &d) {
             Ok(()) => {
-                let v = &vals[index - 1];
+                let v = vals.get(index - 1).ok_or_else(|| {
+                    Fail::new(RM_FORTRANIO_INVALID_INPUT, "record", "missing value")
+                })?;
                 #[expect(
                     clippy::cast_precision_loss,
-                    reason = "count or small value is exact in f64"
+                    reason = "Excel stores numbers as f64, so the C integer must be converted to the cell representation."
                 )]
                 return finite(
                     if v.kind == RM_FORTRANIO_KIND_REAL8 {
@@ -597,11 +614,11 @@ fn compare_text(args: &[Arg]) -> Res<Out> {
             a.len(),
             b.as_ptr().cast(),
             b.len(),
-            &o,
+            &raw const o,
             buf,
             cap,
             need,
-            &mut equal,
+            &raw mut equal,
             d,
         )
     })?;
@@ -624,7 +641,7 @@ fn column_major(rows: usize, cols: usize, data: &[Option<f64>], name: &str) -> R
     let mut out = Vec::with_capacity(data.len());
     for c in 0..cols {
         for r in 0..rows {
-            out.push(data[r * cols + c].ok_or_else(|| {
+            out.push(data.get(r * cols + c).copied().flatten().ok_or_else(|| {
                 Fail::new(
                     RM_FORTRANIO_INVALID_INPUT,
                     name,
@@ -659,19 +676,19 @@ fn compare_ranges(args: &[Arg]) -> Res<Out> {
             a.len(),
             shape.as_ptr(),
             2,
-            &o,
+            &raw const o,
             buf,
             cap,
             need,
-            &mut equal,
+            &raw mut equal,
             d,
         )
     })?;
     Ok(Out::Bool(equal != 0))
 }
 
-fn last_error(_args: &[Arg]) -> Res<Out> {
-    Ok(Out::Text(LAST_ERROR.with(|e| e.borrow().clone())))
+fn last_error(_args: &[Arg]) -> Out {
+    Out::Text(LAST_ERROR.with(|e| e.borrow().clone()))
 }
 
 /// One registered function.
@@ -812,7 +829,7 @@ pub static FUNCTIONS: &[FnDef] = &[
     FnDef {
         name: "RM.FORTRANIO.LAST_ERROR",
         export: "rm_xll_last_error",
-        run: last_error,
+        run: |args| Ok(last_error(args)),
         args: &[],
         help: "Text of the last error of this add-in: its kind, the argument name and the reason",
     },
@@ -856,7 +873,9 @@ pub fn call(def: &FnDef, args: &[Arg]) -> Xloper12 {
 /// Each pointer is null or points to a valid `Xloper12`.
 #[must_use]
 pub unsafe fn entry(index: usize, ptrs: &[*const Xloper12]) -> *mut Xloper12 {
-    let def = &FUNCTIONS[index];
+    let Some(def) = FUNCTIONS.get(index) else {
+        return into_result(Xloper12::error(XLERR_VALUE));
+    };
     // SAFETY: by the contract of this function.
     let args: Vec<Arg> = ptrs.iter().map(|&p| unsafe { read_arg(p) }).collect();
     into_result(call(def, &args))

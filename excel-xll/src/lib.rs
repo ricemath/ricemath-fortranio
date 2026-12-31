@@ -1,11 +1,6 @@
 //! Excel XLL add-in of ricemath-fortranio. It registers one worksheet function, `RM.FORTRANIO.<NAME>`,
 //! for each function of the C library that takes and gives numbers or text. An error gives `#VALUE!` or `#NUM!`;
 //! no panic crosses the boundary to Excel.
-#![expect(clippy::borrow_as_ptr, reason = "kept from before lint standard v1")]
-#![expect(
-    clippy::indexing_slicing,
-    reason = "numeric code over fixed-size buffers; each index follows a checked length"
-)]
 use core::panic::AssertUnwindSafe;
 use std::panic::catch_unwind;
 
@@ -32,7 +27,7 @@ fn registration_text(s: &str) -> Xloper12 {
 pub unsafe fn register_all(call: Callback) -> usize {
     let mut module = Xloper12::empty(abi::XLTYPE_NIL);
     // SAFETY: `call` is the call-back of Excel; the result slot is writable.
-    let status = unsafe { call(XL_GET_NAME, 0, core::ptr::null_mut(), &mut module) };
+    let status = unsafe { call(XL_GET_NAME, 0, core::ptr::null_mut(), &raw mut module) };
     if status != 0 {
         return 0;
     }
@@ -41,8 +36,7 @@ pub unsafe fn register_all(call: Callback) -> usize {
         let arity = def.args.len();
         let type_text: String = "Q".repeat(arity + 1);
         let names: Vec<&str> = def.args.iter().map(|a| a.0).collect();
-        let mut items: Vec<Xloper12> = vec![Xloper12::empty(abi::XLTYPE_NIL)];
-        items[0] = registration_text(def.export);
+        let mut items = vec![registration_text(def.export)];
         items.push(registration_text(&type_text));
         items.push(registration_text(def.name));
         items.push(registration_text(&names.join(",")));
@@ -63,7 +57,7 @@ pub unsafe fn register_all(call: Callback) -> usize {
         let mut res = Xloper12::empty(abi::XLTYPE_NIL);
         let count = i32::try_from(ptrs.len()).unwrap_or(0);
         // SAFETY: `ptrs` holds `count` valid pointers that live through the call.
-        let s = unsafe { call(XLF_REGISTER, count, ptrs.as_mut_ptr(), &mut res) };
+        let s = unsafe { call(XLF_REGISTER, count, ptrs.as_mut_ptr(), &raw mut res) };
         if s == 0 {
             done += 1;
         }
@@ -72,7 +66,7 @@ pub unsafe fn register_all(call: Callback) -> usize {
     let mut p: *mut Xloper12 = &raw mut module;
     let mut dummy = Xloper12::empty(abi::XLTYPE_NIL);
     // SAFETY: frees the module name that Excel gave.
-    unsafe { call(XL_FREE, 1, &raw mut p, &mut dummy) };
+    unsafe { call(XL_FREE, 1, &raw mut p, &raw mut dummy) };
     done
 }
 
