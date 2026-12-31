@@ -191,7 +191,7 @@ fn wheels_publish_job_is_the_only_pypi_upload() {
     }
 }
 
-const ALL: [&str; 8] = [
+const ALL: [&str; 9] = [
     "platform-tests.yml",
     "platform-wheels.yml",
     "c-release.yml",
