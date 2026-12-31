@@ -54,6 +54,8 @@ The function reads the number as a Fortran program reads it. A bad number gives 
 
 ## Functions
 
+[Task guides](docs/guide/index.md) show how to read numbers, use a FORMAT, and read NAMELIST settings.
+
 [docs/pages/functions.md](docs/pages/functions.md) lists each function with its limits and errors. The other pages in `docs/pages/` show worked examples.
 
 To replace an old Fortran routine one step at a time, read [docs/replace-old-fortran.md](docs/replace-old-fortran.md).
