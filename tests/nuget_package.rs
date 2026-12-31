@@ -1,4 +1,4 @@
-//! NuGet packaging contracts; repository folders are absent in the unpacked crate.
+//! `NuGet` packaging contracts; repository folders are absent in the unpacked crate.
 
 use std::{fs, path::Path};
 
