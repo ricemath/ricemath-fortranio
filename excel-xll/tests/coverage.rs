@@ -31,6 +31,10 @@ const COVERED: &[(&str, &str)] = &[
 const EXCLUDED: &[&str] = &[
     "parse_real_free_f32",
     "parse_real_field_f32",
+    "digits_fixed_f32",
+    "digits_fixed_ratio",
+    "digits_exp_f32",
+    "digits_exp_ratio",
     "compare_arrays_f32",
     "parse_radix_field",
     "digits_exp",
