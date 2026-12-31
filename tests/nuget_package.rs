@@ -14,7 +14,9 @@ fn read(folder: &str, file: &str) -> Option<String> {
 #[test]
 fn package_has_metadata_and_native_assets() {
     // Given the binding, when packed, then metadata and native assets accompany the assembly.
-    let Some(project) = read("csharp", "src/RiceMath.FortranIo.csproj") else { return };
+    let Some(project) = read("csharp", "src/RiceMath.FortranIo.csproj") else {
+        return;
+    };
     for required in [
         "<PackageId>RiceMath.FortranIo</PackageId>",
         "<Authors>Kevin J. Rice</Authors>",
@@ -23,7 +25,8 @@ fn package_has_metadata_and_native_assets() {
         "<PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>",
         "<GenerateDocumentationFile>true</GenerateDocumentationFile>",
         "<PackageReadmeFile>README.md</PackageReadmeFile>",
-        "$(NativeDir)", "runtimes/",
+        "$(NativeDir)",
+        "runtimes/",
     ] {
         assert!(project.contains(required), "missing {required}");
     }
@@ -33,13 +36,17 @@ fn package_has_metadata_and_native_assets() {
 #[test]
 fn replay_uses_only_the_local_package_without_library_variables() {
     // Given native assets, when pack.sh runs, then the existing replay consumes the local package.
-    let Some(script) = read("csharp", "pack.sh") else { return };
+    let Some(script) = read("csharp", "pack.sh") else {
+        return;
+    };
     for required in [
         "unset RICEMATH_FORTRANIO_LIB LD_LIBRARY_PATH DYLD_LIBRARY_PATH",
-        "--source \"$out/pkg\"", "<PackageReference Include=\"RiceMath.FortranIo\"",
+        "--source \"$out/pkg\"",
+        "<PackageReference Include=\"RiceMath.FortranIo\"",
         "<RestorePackagesPath>$out/pkgcache</RestorePackagesPath>",
         "dotnet build \"$out/pkgtest\" --no-restore",
-        "RiceMath.FortranIo.PackageTests.dll", "cp csharp/tests/*.cs",
+        "RiceMath.FortranIo.PackageTests.dll",
+        "cp csharp/tests/*.cs",
     ] {
         assert!(script.contains(required), "missing {required}");
     }
@@ -52,11 +59,26 @@ fn replay_uses_only_the_local_package_without_library_variables() {
 #[test]
 fn workflow_builds_and_replays_all_five_platforms_without_publishing() {
     // Given a release, when NuGet CI runs, then all five native assets are replayed and only an artifact is uploaded.
-    let Some(workflow) = read(".github", "workflows/nuget.yml") else { return };
-    for rid in ["linux-x64", "linux-arm64", "osx-x64", "osx-arm64", "win-x64"] {
+    let Some(workflow) = read(".github", "workflows/nuget.yml") else {
+        return;
+    };
+    for rid in [
+        "linux-x64",
+        "linux-arm64",
+        "osx-x64",
+        "osx-arm64",
+        "win-x64",
+    ] {
         assert!(workflow.contains(&format!("rid: {rid}")), "{rid}");
     }
-    for required in ["needs: build", "merge-multiple: true", "bash csharp/pack.sh target/csharp/native", "name: nuget-package", "if: matrix.os == 'ubuntu-24.04'", "contents: read"] {
+    for required in [
+        "needs: build",
+        "merge-multiple: true",
+        "bash csharp/pack.sh target/csharp/native",
+        "name: nuget-package",
+        "if: matrix.os == 'ubuntu-24.04'",
+        "contents: read",
+    ] {
         assert!(workflow.contains(required), "missing {required}");
     }
     assert!(!workflow.contains("nuget push"));
