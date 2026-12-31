@@ -51,7 +51,8 @@ fn complete_check_names_missing_modules_and_open_cells() {
     let (ok, message) = tool(&root, &["--check", "--complete"]);
     assert!(!ok && message.contains("no docs/number-forms/a.tsv"), "{message}");
     assert!(tool(&root, &["--write", "a"]).0);
-    assert!(tool(&root, &["--check", "--complete"]).0);
+    let (ok, message) = tool(&root, &["--check", "--complete"]);
+    assert!(ok, "{message}");
 
     let text = fs::read_to_string(&source).unwrap();
     fs::write(&source, format!("{text}\npub fn twice(x: f64) -> f64 {{}}\n")).unwrap();
