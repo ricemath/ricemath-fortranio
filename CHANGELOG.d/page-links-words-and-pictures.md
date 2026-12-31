@@ -1,0 +1,1 @@
+- Added plain explanations, reading links, a glossary, function relationships and an accessible call map to the function page.
