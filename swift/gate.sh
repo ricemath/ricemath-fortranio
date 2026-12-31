@@ -19,11 +19,13 @@ out="$PWD/target/swift"
 mkdir -p "$out"
 link=(-Xlinker -L"$libdir" -Xlinker -rpath -Xlinker "$libdir")
 # Avoid the shared manifest database: concurrent checkouts can lock it even
-# when their build directories differ. Keep compiler and test warnings fatal.
-manifest=(--manifest-cache none)
+# when their build directories differ. Keep user directories local as well so
+# checks work without writable user caches. Compiler and test warnings stay fatal.
+package_options=(--manifest-cache none --cache-path "$out/cache"
+    --config-path "$out/config" --security-path "$out/security")
 warn=(-Xswiftc -warnings-as-errors)
 
-swift test "${manifest[@]}" --package-path swift --scratch-path "$out" "${warn[@]}" "${link[@]}" >"$out/test.log" 2>&1 || {
+swift test "${package_options[@]}" --package-path swift --scratch-path "$out" "${warn[@]}" "${link[@]}" >"$out/test.log" 2>&1 || {
     cat "$out/test.log"; echo "ERROR: swift test failed"; exit 1; }
 cat "$out/test.log"
 if grep -Eq "warning:|skipped" "$out/test.log"; then echo "ERROR: warning or skipped test in the output"; exit 1; fi
@@ -34,14 +36,14 @@ echo "Swift: $executed tests executed"
 # The coverage test must fail and name a function that has no wrapper and no reason.
 mkdir -p "$out/neg"
 { cat capi/include/ricemath_fortranio.h; echo "int32_t rm_fortranio_zz_bulk_probe(void);"; } > "$out/neg/probe.h"
-if RICEMATH_FORTRANIO_HEADER="$out/neg/probe.h" swift test "${manifest[@]}" --package-path swift --scratch-path "$out" \
+if RICEMATH_FORTRANIO_HEADER="$out/neg/probe.h" swift test "${package_options[@]}" --package-path swift --scratch-path "$out" \
     --filter CoverageTests "${warn[@]}" "${link[@]}" >"$out/neg/log" 2>&1; then
     echo "ERROR: the coverage test did not fail for a function with no wrapper"; exit 1
 fi
 grep -q "rm_fortranio_zz_bulk_probe" "$out/neg/log" || { echo "ERROR: the coverage test did not name the function"; exit 1; }
 
 # The example program, then the example of the page: build it, run it, compare its output with the page.
-swift build "${manifest[@]}" --package-path swift --scratch-path "$out" --product RiceMathFortranIoExample "${warn[@]}" "${link[@]}"
+swift build "${package_options[@]}" --package-path swift --scratch-path "$out" --product RiceMathFortranIoExample "${warn[@]}" "${link[@]}"
 "$out/debug/RiceMathFortranIoExample" > "$out/example.got"
 python3 -I - "$out/page" <<'EOF2'
 """Extract the Swift example and its output from swift/README.md."""
@@ -73,7 +75,7 @@ let package = Package(
 open(root + "/Package.swift", "w").write(manifest)
 EOF2
 cmp "$out/example.got" "$out/page/example.want" || { echo "swift/README.md: the output of the example program differs"; exit 1; }
-swift build "${manifest[@]}" --package-path "$out/page" --scratch-path "$out/page-build" "${warn[@]}" "${link[@]}"
+swift build "${package_options[@]}" --package-path "$out/page" --scratch-path "$out/page-build" "${warn[@]}" "${link[@]}"
 "$out/page-build/debug/PageExample" > "$out/page/example.got"
 cmp "$out/page/example.got" "$out/page/example.want" || { echo "swift/README.md: example output differs"; exit 1; }
 echo "Swift: tests and example passed"

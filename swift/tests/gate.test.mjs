@@ -28,6 +28,12 @@ appendFileSync('calls', JSON.stringify(args) + '\\n');
 if (args[args.indexOf('--manifest-cache') + 1] !== 'none') {
     console.log("warning: 'swift': failed loading cached manifest: database is locked");
 }
+for (const option of ['--cache-path', '--config-path', '--security-path']) {
+    const index = args.indexOf(option);
+    if (index < 0 || !args[index + 1].startsWith(process.cwd() + '/target/swift/')) {
+        console.log('warning: shared user directory is not writable');
+    }
+}
 if (args.includes('--filter')) {
     console.log('rm_fortranio_zz_bulk_probe has no wrapper');
     process.exit(1);
