@@ -1,0 +1,1 @@
+- Build RiceMath.FortranIo as a NuGet package with native libraries for Linux and macOS x64/ARM64 and Windows x64; replay the package locally and in the artifact workflow.

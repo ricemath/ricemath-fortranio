@@ -14,7 +14,9 @@ cargo add ricemath-fortranio
 
 This installs version 0.1.0 from crates.io. The other languages are listed at the top of this page; each page says how to install the package for that language.
 
-The crate has no dependency and works without `std`. Add the feature `std` to read and write files.
+The crate has no dependency and works without `std`. Its default `alloc` feature enables the public APIs and
+requires an allocator. Use `default-features = false` to build without allocation; the public APIs are then unavailable.
+Add the feature `std` to read and write files. Both `std` and `datcom` enable `alloc`.
 
 ### Install for each language
 
@@ -51,6 +53,8 @@ Output:
 The function reads the number as a Fortran program reads it. A bad number gives an error with its position.
 
 ## Functions
+
+[Task guides](docs/guide/index.md) show how to read numbers, use a FORMAT, and read NAMELIST settings.
 
 [docs/pages/functions.md](docs/pages/functions.md) lists each function with its limits and errors. The other pages in `docs/pages/` show worked examples.
 

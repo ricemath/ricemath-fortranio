@@ -9,17 +9,22 @@ files, and compares two outputs by their numbers. It calls the compiled C librar
 
 ## Install
 
-Put the C library next to your program, or set the environment variable `RICEMATH_FORTRANIO_LIB` to its full path. The
-file name is `libricemath_fortranio_capi.so` (Linux), `libricemath_fortranio_capi.dylib` (macOS) or
-`ricemath_fortranio_capi.dll` (Windows). Build it from the repository:
-
 ```sh
-cargo build --release -p ricemath-fortranio-capi
+dotnet add package RiceMath.FortranIo
 ```
 
-The library looks for the file in this order: the variable `RICEMATH_FORTRANIO_LIB`, then `runtimes/<rid>/native/` next to
-the assembly, then the system search path. When none works, the error names the variable and the file name. Then add a
-reference to the assembly `RiceMath.FortranIo`.
+The package includes the C library for these platforms. No separate library installation or environment setting is needed.
+
+| System | Architecture | Runtime identifier |
+| --- | --- | --- |
+| Linux (glibc) | x64 | `linux-x64` |
+| Linux (glibc) | ARM64 | `linux-arm64` |
+| macOS | x64 | `osx-x64` |
+| macOS | ARM64 | `osx-arm64` |
+| Windows | x64 | `win-x64` |
+
+For a separately built C library, set `RICEMATH_FORTRANIO_LIB` to its full path. The loader checks that variable,
+then `runtimes/<rid>/native/` next to the program, then the system search path.
 
 ## Example
 

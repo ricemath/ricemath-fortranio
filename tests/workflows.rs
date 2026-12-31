@@ -2,7 +2,8 @@
 
 use std::fs;
 
-const OWN: [&str; 7] = [
+const OWN: [&str; 8] = [
+    "nuget.yml",
     "platform-tests.yml",
     "platform-wheels.yml",
     "c-release.yml",
@@ -191,7 +192,8 @@ fn wheels_publish_job_is_the_only_pypi_upload() {
     }
 }
 
-const ALL: [&str; 9] = [
+const ALL: [&str; 10] = [
+    "nuget.yml",
     "platform-tests.yml",
     "platform-wheels.yml",
     "c-release.yml",
