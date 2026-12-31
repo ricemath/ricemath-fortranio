@@ -25,8 +25,7 @@ fn tool_present(name: &str, arg: &str) -> bool {
     Command::new(name)
         .arg(arg)
         .output()
-        .map(|run| run.status.success())
-        .unwrap_or(false)
+        .is_ok_and(|run| run.status.success())
 }
 
 fn tool(root: &Path, args: &[&str]) -> (bool, String) {
