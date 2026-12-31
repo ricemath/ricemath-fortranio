@@ -13,7 +13,8 @@ printf '#!/bin/sh\n[ ! -e matlab/bad.m ]\n' >"$fakebin/mh_lint"
 printf '#!/bin/sh\nexit 0\n' >"$fakebin/perlcritic"
 cp "$fakebin/perlcritic" "$fakebin/podchecker"
 chmod +x "$fakebin"/*
-for tool in git sh dirname mktemp rm cat cut sort grep touch printf tee test; do
+# Runner-provided tool wrappers can need Python even when the fake linters do not.
+for tool in python3 git sh dirname mktemp rm cat cut sort grep touch printf tee test; do
     path=$(command -v "$tool") || { echo "ERROR: required tool $tool is not installed"; exit 1; }
     ln -s "$path" "$fakebin/$tool" 2>/dev/null || true
 done
