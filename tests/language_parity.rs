@@ -20,6 +20,7 @@ fn tree(name: &str) -> Option<PathBuf> {
     fs::copy(tool, root.join("tools/check_language_functions.py")).unwrap();
     fs::write(root.join("capi/include/lib.h"), "int rm_lib_alpha(void);\nint rm_lib_beta(void);\n").unwrap();
     for language in ["go", "java"] {
+        fs::write(root.join(format!("{language}/.keep")), "").unwrap(); // git keeps no empty folder
         fs::write(root.join(format!("tools/language_gaps/{language}.txt")), format!("{HEAD}alpha\nbeta\n")).unwrap();
     }
     Some(root)
