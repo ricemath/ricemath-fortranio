@@ -30,16 +30,16 @@ my $page   = slurp('README.md');
 # C function (without the prefix) => the name that the POD and the page use.
 my %perl = (
     format_parse  => 'Format->parse',
-    format_free   => 'Format->parse',
+    format_free   => 'Format->DESTROY',
     format_read   => 'Format->read',
     format_write  => 'Format->write',
     records_new   => 'Records->new',
     records_next  => 'Records->next',
-    records_free  => 'Records->new',
+    records_free  => 'Records->DESTROY',
     writer_new    => 'Writer->new',
     writer_write  => 'Writer->write',
     writer_bytes  => 'Writer->bytes',
-    writer_free   => 'Writer->new',
+    writer_free   => 'Writer->DESTROY',
 );
 
 my @c = $header =~ /^\w+\s+\*?rm_fortranio_(\w+)\(/mg;
