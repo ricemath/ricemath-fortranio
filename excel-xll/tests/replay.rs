@@ -413,7 +413,7 @@ fn list_functions_replay_list_data() -> Result<(), Box<dyn core::error::Error>> 
                             assert_eq!(num_of(&result), Some(*x), "{line}");
                         }
                         Value::Real8(_) => assert_eq!(err_code(&result), Some(XLERR_NUM), "{line}"),
-                        Value::Int(x) => {
+                        Value::Int4(x) => {
                             assert_eq!(num_of(&result), Some(x.to_string().parse()?), "{line}");
                         }
                         Value::Text(s) => assert_eq!(text_of(&result)?, *s, "{line}"),
@@ -459,5 +459,66 @@ fn list_functions_replay_list_data() -> Result<(), Box<dyn core::error::Error>> 
         count += 1;
     }
     assert!(count > 20);
+    Ok(())
+}
+
+#[test]
+fn new_functions_reject_invalid_cell_arguments() -> Result<(), Box<dyn core::error::Error>> {
+    for name in [
+        "PARSE_RADIX_FIELD",
+        "DIGITS_EXP",
+        "EXPAND_TABS",
+        "LIST_READ",
+        "LIST_WRITE",
+    ] {
+        assert_eq!(
+            err_code(&call(def(name)?, &[])),
+            Some(XLERR_VALUE),
+            "{name}"
+        );
+    }
+    for (name, args) in [
+        ("DIGITS_EXP", vec![n(f64::INFINITY), n(1.0)]),
+        ("DIGITS_EXP", vec![n(0.0), n(1.0), n(0.0)]),
+        ("DIGITS_EXP", vec![n(0.0), n(32768.0)]),
+        ("LIST_READ", vec![t(""), t("R8"), n(0.0)]),
+        ("LIST_READ", vec![t(""), t("R8"), n(2.0)]),
+        ("LIST_READ", vec![t(""), t("R8"), n(1.0)]),
+        (
+            "LIST_READ",
+            vec![t(""), t("R8,R8,R8,R8,R8,R8,R8,R8,R8,R8,R8,R8,R8"), n(1.0)],
+        ),
+        ("LIST_READ", vec![t(""), t("A32768"), n(1.0)]),
+        ("LIST_WRITE", vec![n(f64::NAN)]),
+        ("LIST_WRITE", vec![Arg::Err(XLERR_VALUE)]),
+    ] {
+        assert!(
+            err_code(&call(def(name)?, &args)).is_some(),
+            "{name}: {args:?}"
+        );
+    }
+    // Derive the boundary strings from integer arithmetic rather than adding fixture values.
+    let exact = 1_u64 << 53;
+    for value in [exact, exact + 1] {
+        let source = format!("{value:x}");
+        let result = call(
+            def("PARSE_RADIX_FIELD")?,
+            &[
+                t(&source),
+                n(f64::from(u32::try_from(source.len())?)),
+                n(16.0),
+            ],
+        );
+        let decimal = call(def("LIST_READ")?, &[t(&value.to_string()), t("I8"), n(1.0)]);
+        if value == exact {
+            assert_eq!(num_of(&result), Some(value.to_string().parse()?));
+            assert_eq!(num_of(&decimal), num_of(&result));
+        } else {
+            assert_eq!(err_code(&result), Some(XLERR_NUM));
+            assert_eq!(err_code(&decimal), Some(XLERR_NUM));
+        }
+    }
+    let expanded = call(def("EXPAND_TABS")?, &[t(&"\t".repeat(32767))]);
+    assert_eq!(err_code(&expanded), Some(XLERR_VALUE));
     Ok(())
 }
