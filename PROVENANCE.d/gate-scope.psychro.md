@@ -1,0 +1,1 @@
+| Rules of tools/gate_scope.py: language folders, NEEDS, tests-only and page-only changes | tools/gate_scope.py of the public repository ricemath/ricemath-psychro, branch dev-001, merge 0f24005d3 (copy as text in docs/sources/gate-scope/) | missing | direct |
