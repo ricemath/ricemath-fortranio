@@ -100,8 +100,6 @@ fn explicitly_listed_number_module_is_joined_and_current() {
         "pub fn digits_exp() -> (String, i32) {}\n",
     )
     .unwrap();
-    let (ok, message) = tool(&root, &["--check", "--complete"]);
-    assert!(ok, "{message}");
     assert!(tool(&root, &["--write", "number"]).0);
     assert!(tool(&root, &["--join"]).0);
     let joined = fs::read_to_string(root.join("docs/number-forms.tsv")).unwrap();
@@ -110,6 +108,8 @@ fn explicitly_listed_number_module_is_joined_and_current() {
             .lines()
             .any(|line| line.starts_with("number\tdigits_exp\t"))
     );
+    let (ok, message) = tool(&root, &["--check", "--complete"]);
+    assert!(ok, "{message}");
     let (ok, message) = tool(here, &["--check", "--complete"]);
     assert!(ok, "{message}");
 }
