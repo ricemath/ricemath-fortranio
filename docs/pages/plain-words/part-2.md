@@ -43,9 +43,25 @@ The website shows each text on the page of its function. The formulas, units and
 
 **In plain words:** Gives you rounded decimal text with a chosen number of places after the point and no sign. Use it when building a report column that needs a fixed number of decimal places.
 
+### digits_fixed_f32
+
+**In plain words:** This form is not available because the result is text, not a number.
+
+### digits_fixed_ratio
+
+**In plain words:** This form is not available because the result is text, not a number.
+
 ### digits_exp
 
 **In plain words:** Gives you rounded digits without a sign, plus a separate count of decimal places to shift. Use it when building report text for very large or very small numbers.
+
+### digits_exp_f32
+
+**In plain words:** This form is not available because the result is text, not a number.
+
+### digits_exp_ratio
+
+**In plain words:** This form is not available because the result is text, not a number.
 
 ### bytes
 
