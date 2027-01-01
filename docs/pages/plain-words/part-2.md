@@ -3,7 +3,6 @@
 The website shows each text on the page of its function. The formulas, units and limits are in
 [functions.md](../functions.md).
 
-<<<<<<< HEAD
 ### digits_fixed_f32
 
 **In plain words:** Writes a number in fixed form with the digits you ask for, rounding it once as a single precision number. Use it when the saved numbers are single precision.
@@ -19,7 +18,6 @@ The website shows each text on the page of its function. The formulas, units and
 ### digits_exp_ratio
 
 **In plain words:** Gives the digits of a whole number or an exact fraction in exponent form and the power of ten, without rounding it to a double first. Use it for integers too large for a double.
-=======
 ### get_array
 
 **In plain words:** Gives you a table from named settings, filling unset entries with a value you choose. Use it when an input file supplies only some entries; later assignments replace earlier ones, and the first table direction fills fastest.
@@ -183,4 +181,3 @@ The website shows each text on the page of its function. The formulas, units and
 ### as_ref
 
 **In plain words:** Gives you a view of a value that shares any text with the original instead of copying it. Use it to pass a saved label to another operation while keeping the original available.
->>>>>>> b6b3e478ea23ed90098861661c51c24e21e27a46
