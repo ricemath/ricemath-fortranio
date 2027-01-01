@@ -277,7 +277,7 @@ def scoped_gate(text: str, langs: set[str]) -> tuple[str, list[str]]:
     parts = []
     for path in sorted((ROOT / "tools/gate.d").glob("[0-9][0-9]-*.sh")):
         body, skipped = shorten(path.read_text(), langs)
-        parts.append(f"(\n{body.strip() and body or ':'}\n)\n")
+        parts.append(f"(\n{(body.strip() and body) or ':'}\n)\n")
         left_out.extend(skipped)
     return loop.sub(lambda _: "".join(parts), short), left_out
 
