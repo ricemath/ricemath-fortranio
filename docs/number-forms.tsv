@@ -20,7 +20,7 @@ number	parse_real_field	yes	-	-	-	-		" 1234", 6, 2, 0, Blanks::Null	f32: the pre
 number	parse_int_field	-	-	-	-	-			no real number
 number	parse_radix_field	-	-	-	-	-			no real number
 number	parse_logical_field	-	-	-	-	-			no real number
-number	digits_fixed	yes	rounded	-	rounded	yes		0.25, 1	uncertain: this library measures nothing, so it has no _u form
-number	digits_exp	yes	rounded	-	rounded	yes		12345.0, 3	uncertain: this library measures nothing, so it has no _u form
+number	digits_fixed	yes	-	-	-	-		0.25, 1	f32 and ratio: the result is text, not a number; uncertain: this library measures nothing, so it has no _u form
+number	digits_exp	yes	-	-	-	-		12345.0, 3	f32 and ratio: the result is text, not a number; uncertain: this library measures nothing, so it has no _u form
 unformatted	detect_layout	-	-	-	-	-			no real number
 unformatted	parse_layout	-	-	-	-	-			no real number
