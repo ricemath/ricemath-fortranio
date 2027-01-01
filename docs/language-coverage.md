@@ -28,3 +28,6 @@ Each language folder of this library offers the functions of the C header. A lan
 | go | writer_free | Go frees a RecordWriter with its garbage collector; it has no release call |
 | go | writer_new | the name is NewRecordWriter |
 | go | writer_write | the name is RecordWriter.WriteRecord |
+| perl | format_free | the name is Format->DESTROY |
+| perl | records_free | the name is Records->DESTROY |
+| perl | writer_free | the name is Writer->DESTROY |
