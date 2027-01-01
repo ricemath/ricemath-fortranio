@@ -2,10 +2,6 @@
 //! This file starts gfortran and reads a file of the repository, so the crate package leaves it out.
 #![cfg(test)]
 #![cfg(feature = "std")]
-#![expect(
-    clippy::pedantic,
-    reason = "test and port code; pedantic style lints are not worth the noise here"
-)]
 
 use ricemath_fortranio::unformatted::*;
 use std::process::Command;
@@ -20,7 +16,7 @@ fn gfortran() -> Command {
 }
 
 /// True when `name` starts. A missing program ends the test with a SKIP line,
-/// unless RICEMATH_REPO_TESTS=1 (the gate sets it): then it is an error.
+/// unless `RICEMATH_REPO_TESTS=1` (the gate sets it): then it is an error.
 fn tool_present(name: &str) -> bool {
     let found = gfortran_probe(name);
     if !found {
@@ -86,72 +82,8 @@ fn gfortran_reads_what_the_crate_wrote() {
             .status()
             .expect("gfortran is required");
         assert!(st.success());
-        let layout = Layout::new(marker, endian);
-        let mut w = RecordWriter::new(layout).with_max_subrecord(16);
-        let rec = |f: &dyn Fn(&mut RecordEncoder)| {
-            let mut e = RecordEncoder::new(endian);
-            f(&mut e);
-            e.into_bytes()
-        };
         let r8 = [1.5f64, -2.25, 1e100];
-        w.write_record(&rec(&|e| {
-            e.put_text("ABCDEFGHIJKLMNOPQRST", 20);
-        }));
-        w.write_record(&rec(&|e| {
-            e.put(7i32);
-        }));
-        w.write_record(&rec(&|e| {
-            e.put(42i32).put_slice(&r8);
-        }));
-        w.write_record(&[]);
-        w.write_record(&rec(&|e| {
-            e.put_slice(&[1i32, 2, 3, 4, 5, 6, 7, 8]);
-        }));
-        w.write_record(&rec(&|e| {
-            e.put_logical(4, true)
-                .unwrap()
-                .put_logical(4, false)
-                .unwrap()
-                .put_complex(1.0f32, -2.0f32)
-                .put(-3i16)
-                .put(-1i8)
-                .put(1234567890123i64);
-        }));
-        std::fs::write(dir.join("rw_seq.bin"), w.as_bytes()).unwrap();
-        let mut dir_bytes = Vec::new();
-        let df = DirectFile::new(16);
-        df.write_record(
-            &mut dir_bytes,
-            1,
-            &rec(&|e| {
-                e.put_slice(&[1i64, 2]);
-            }),
-        )
-        .unwrap();
-        df.write_record(
-            &mut dir_bytes,
-            2,
-            &rec(&|e| {
-                e.put_slice(&[3.5f64, -0.125]);
-            }),
-        )
-        .unwrap();
-        df.write_record(
-            &mut dir_bytes,
-            3,
-            &rec(&|e| {
-                e.put_text("abcdefghijklmnop", 16);
-            }),
-        )
-        .unwrap();
-        std::fs::write(dir.join("rw_dir.bin"), dir_bytes).unwrap();
-        std::fs::write(
-            dir.join("rw_str.bin"),
-            rec(&|e| {
-                e.put(7i32).put(2.5f64).put_text("xyz", 3);
-            }),
-        )
-        .unwrap();
+        write_files(&dir, marker, endian).unwrap();
         let out = Command::new(&exe).current_dir(&dir).output().unwrap();
         assert!(
             out.status.success(),
@@ -177,4 +109,73 @@ fn gfortran_reads_what_the_crate_wrote() {
         assert_eq!(norm(&got), norm(&want), "{name}");
     }
     let _ = std::fs::remove_dir_all(&base);
+}
+
+fn write_files(
+    dir: &std::path::Path,
+    marker: MarkerSize,
+    endian: Endian,
+) -> Result<(), Box<dyn core::error::Error>> {
+    let layout = Layout::new(marker, endian);
+    let mut w = RecordWriter::new(layout).with_max_subrecord(16);
+    let rec = |f: &dyn Fn(&mut RecordEncoder)| {
+        let mut e = RecordEncoder::new(endian);
+        f(&mut e);
+        e.into_bytes()
+    };
+    let r8 = [1.5f64, -2.25, 1e100];
+    w.write_record(&rec(&|e| {
+        e.put_text("ABCDEFGHIJKLMNOPQRST", 20);
+    }));
+    w.write_record(&rec(&|e| {
+        e.put(7i32);
+    }));
+    w.write_record(&rec(&|e| {
+        e.put(42i32).put_slice(&r8);
+    }));
+    w.write_record(&[]);
+    w.write_record(&rec(&|e| {
+        e.put_slice(&[1i32, 2, 3, 4, 5, 6, 7, 8]);
+    }));
+    w.write_record(&rec(&|e| {
+        assert!(e.put_logical(4, true).is_ok());
+        assert!(e.put_logical(4, false).is_ok());
+        e.put_complex(1.0f32, -2.0f32)
+            .put(-3i16)
+            .put(-1i8)
+            .put(1_234_567_890_123_i64);
+    }));
+    std::fs::write(dir.join("rw_seq.bin"), w.as_bytes())?;
+    let mut dir_bytes = Vec::new();
+    let df = DirectFile::new(16);
+    df.write_record(
+        &mut dir_bytes,
+        1,
+        &rec(&|e| {
+            e.put_slice(&[1i64, 2]);
+        }),
+    )?;
+    df.write_record(
+        &mut dir_bytes,
+        2,
+        &rec(&|e| {
+            e.put_slice(&[3.5f64, -0.125]);
+        }),
+    )?;
+    df.write_record(
+        &mut dir_bytes,
+        3,
+        &rec(&|e| {
+            e.put_text("abcdefghijklmnop", 16);
+        }),
+    )?;
+    std::fs::write(dir.join("rw_dir.bin"), dir_bytes)?;
+    std::fs::write(
+        dir.join("rw_str.bin"),
+        rec(&|e| {
+            e.put(7i32).put(2.5f64).put_text("xyz", 3);
+        }),
+    )?;
+
+    Ok(())
 }

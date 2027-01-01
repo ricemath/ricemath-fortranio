@@ -1,13 +1,5 @@
 //! Tests of src/capture.rs: the case files written by gfortran (tests/data/capture.out), the example in
 //! examples/replay/, and reading of bad input.
-#![expect(
-    clippy::cognitive_complexity,
-    reason = "test code: unwrap, indexing and casts stop a failing test at once"
-)]
-#![expect(
-    clippy::pedantic,
-    reason = "test and port code; pedantic style lints are not worth the noise here"
-)]
 
 #[path = "../examples/replay/port.rs"]
 mod port;
@@ -74,18 +66,6 @@ fn gfortran_file_reads_all_kinds() {
     );
     assert_eq!(by("I8").before_data().unwrap(), Data::Int(vec![10, -20]));
     assert_eq!(by("R4").before_data().unwrap(), Data::Real(vec![1.5]));
-    let r8 = by("R8");
-    assert_eq!((r8.dir, r8.shape.clone()), (Dir::InOut, vec![2, 3]));
-    let (Data::Real(b), Data::Real(a)) = (r8.before_data().unwrap(), r8.after_data().unwrap())
-    else {
-        panic!()
-    };
-    assert!(
-        b.iter()
-            .enumerate()
-            .all(|(i, v)| *v == 1.5 * (i + 1) as f64)
-    );
-    assert!(a.iter().zip(&b).all(|(x, y)| *x == 2.0 * *y));
     assert_eq!(by("R3").lower, vec![-1, 0, 1]);
     assert_eq!(by("R3").shape, vec![2, 2, 2]);
     assert_eq!(by("L4").before_data().unwrap(), Data::Logical(vec![true]));
@@ -215,8 +195,8 @@ impl Lcg {
     fn next(&mut self) -> u64 {
         self.0 = self
             .0
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         self.0 >> 33
     }
 }
@@ -237,8 +217,8 @@ fn fuzz_random_and_mutated_bytes_never_panic() {
     let mut g = Lcg(12345);
     let head = encode_header();
     for _ in 0..2000 {
-        let len = (g.next() % 200) as usize;
-        let mut v: Vec<u8> = (0..len).map(|_| g.next() as u8).collect();
+        let len = usize::try_from(g.next() % 200).unwrap();
+        let mut v: Vec<u8> = (0..len).map(|_| g.next().to_le_bytes()[0]).collect();
         drain(&v);
         let mut w = head.clone();
         w.append(&mut v);
@@ -247,10 +227,10 @@ fn fuzz_random_and_mutated_bytes_never_panic() {
     for _ in 0..2000 {
         let mut m = CASES.to_vec();
         for _ in 0..4 {
-            let i = (g.next() as usize) % m.len();
-            m[i] = g.next() as u8;
+            let i = (random_index(g.next())) % m.len();
+            m[i] = g.next().to_le_bytes()[0];
         }
-        let cut = (g.next() as usize) % (m.len() + 1);
+        let cut = (random_index(g.next())) % (m.len() + 1);
         m.truncate(cut);
         drain(&m);
     }
@@ -258,4 +238,37 @@ fn fuzz_random_and_mutated_bytes_never_panic() {
     let mut f = head.clone();
     f.extend_from_slice(b"CALL\x01\0\0\0F\x01\0\0\0\xff\xff\xff\xff");
     drain(&f);
+}
+
+fn random_index(value: u64) -> usize {
+    let bytes = value.to_le_bytes();
+    let mut native = [0; size_of::<usize>()];
+    for (out, byte) in native.iter_mut().zip(bytes) {
+        *out = byte;
+    }
+    usize::from_le_bytes(native)
+}
+
+#[test]
+fn gfortran_real_array_bits() {
+    let file = oracle_file("A");
+    let mut r = CaseReader::new(&file[..]).unwrap();
+    let c = r.next_call().unwrap().unwrap();
+    let by = |n: &str| c.args.iter().find(|a| a.name == n).unwrap();
+    let r8 = by("R8");
+    assert_eq!((r8.dir, r8.shape.clone()), (Dir::InOut, vec![2, 3]));
+    let (Data::Real(b), Data::Real(a)) = (r8.before_data().unwrap(), r8.after_data().unwrap())
+    else {
+        panic!()
+    };
+    assert!(
+        b.iter()
+            .enumerate()
+            .all(|(i, v)| v.to_bits() == (1.5 * f64::from(u32::try_from(i + 1).unwrap())).to_bits())
+    );
+    assert!(
+        a.iter()
+            .zip(&b)
+            .all(|(x, y)| x.to_bits() == (2.0 * *y).to_bits())
+    );
 }

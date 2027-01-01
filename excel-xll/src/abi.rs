@@ -1,9 +1,5 @@
 //! The Excel XLL types, written from the public description of the add-in interface (64-bit layout).
 //! No file of the Excel SDK is copied.
-#![expect(
-    clippy::multiple_unsafe_ops_per_block,
-    reason = "the free of a result frees its parts in one block"
-)]
 
 /// A number.
 pub const XLTYPE_NUM: u32 = 0x0001;
@@ -52,7 +48,10 @@ pub struct Array {
 
 /// The value part of an `Xloper12`.
 #[repr(C)]
-#[expect(missing_debug_implementations, reason = "a union has no derived Debug")]
+#[expect(
+    missing_debug_implementations,
+    reason = "Reading a union member for Debug would require a tag that Val does not store."
+)]
 pub union Val {
     /// For `XLTYPE_NUM`.
     pub num: f64,
@@ -72,7 +71,10 @@ pub union Val {
 
 /// The value type of Excel for worksheet arguments and results (`XLOPER12`).
 #[repr(C)]
-#[expect(missing_debug_implementations, reason = "it holds the union Val")]
+#[expect(
+    missing_debug_implementations,
+    reason = "The public type bits may describe foreign union values, so Debug cannot safely choose a member."
+)]
 pub struct Xloper12 {
     /// The value.
     pub val: Val,
@@ -145,11 +147,11 @@ pub unsafe fn free_result(p: *mut Xloper12) {
     // SAFETY: by the contract, `p` came from `Box::into_raw`.
     let v = unsafe { Box::from_raw(p) };
     if v.xltype & XLTYPE_MASK == XLTYPE_STR {
-        // SAFETY: a text of `Xloper12::text` is a boxed slice of length + 1 units.
-        unsafe {
-            let t = v.val.text;
-            let n = usize::from(*t) + 1;
-            drop(Box::from_raw(core::ptr::slice_from_raw_parts_mut(t, n)));
-        }
+        // SAFETY: the STR tag selects the text member.
+        let t = unsafe { v.val.text };
+        // SAFETY: Xloper12::text allocated a length prefix.
+        let n = usize::from(unsafe { *t }) + 1;
+        // SAFETY: text owns a boxed slice of n units, released exactly once.
+        drop(unsafe { Box::from_raw(core::ptr::slice_from_raw_parts_mut(t, n)) });
     }
 }

@@ -1,0 +1,1 @@
+- Record that `number::digits_exp` returns digit text and an integer exponent, so it has no form with a standard deviation. Keep the complete number-form table in the joined index without adding numerical forms to text I/O.

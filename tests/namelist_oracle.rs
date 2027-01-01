@@ -1,10 +1,5 @@
 //! NAMELIST read, write and check, compared with the output of tests/oracle/namelist.f90 and
-//! tests/oracle/namelist_write.f90 (gfortran).
-#![expect(
-    clippy::pedantic,
-    clippy::type_complexity,
-    reason = "test and port code; pedantic style lints are not worth the noise here; test table type"
-)]
+//! `tests/oracle/namelist_write.f90` (gfortran).
 
 use ricemath_fortranio::namelist::*;
 
@@ -55,92 +50,97 @@ fn hexes(s: &str) -> Vec<f64> {
 
 #[test]
 fn read_matches_gfortran() {
-    let mut bad = Vec::new();
-    let mut n = 0;
-    for line in READ.lines() {
-        let mut p = line.splitn(3, '|');
-        let (input, ios, fields) = (p.next().unwrap(), p.next().unwrap(), p.next().unwrap());
-        let text = input.replace('~', "\n");
-        n += 1;
-        let r = Namelist::parse(&text);
-        let mut errs = r.is_err();
-        let mut got = String::new();
-        if let Ok(nl) = &r {
-            errs |= !nl.check(&schema()).is_empty();
-            let mut cmp = |what: &str, ok: Result<String, _>, want: String| match ok {
-                Ok(g) if g == want => {}
-                Ok(g) => got += &format!(" {what}: want {want} got {g};"),
-                Err(_) => errs = true,
-            };
-            let hx = |v: Vec<f64>| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
-            let a: Result<Vec<f64>, _> = nl.get_array("a", &[5], hex8("C08F380000000000"));
-            cmp(
-                "a",
-                a.map(|v| format!("{:?}", hx(v))),
-                format!("{:?}", hx(hexes(field(fields, "a")))),
-            );
-            let b = nl.get_real("b", -999.0);
-            cmp(
-                "b",
-                b.map(|v| format!("{}", v.to_bits())),
-                format!("{}", hex8(field(fields, "b")).to_bits()),
-            );
-            let i = nl.get_int("i", -999);
-            cmp(
-                "i",
-                i.map(|v| v.to_string()),
-                field(fields, "i").to_string(),
-            );
-            let j: Result<Vec<i64>, _> = nl.get_array("j", &[4], -999);
-            let wj: Vec<i64> = field(fields, "j")
-                .split('#')
-                .map(|x| x.parse().unwrap())
-                .collect();
-            cmp("j", j.map(|v| format!("{v:?}")), format!("{wj:?}"));
-            let m: Result<Vec<i64>, _> = nl.get_array("m", &[3, 2], -999);
-            let wm: Vec<i64> = field(fields, "m")
-                .split('#')
-                .map(|x| x.parse().unwrap())
-                .collect();
-            cmp("m", m.map(|v| format!("{v:?}")), format!("{wm:?}"));
-            let l = nl.get_logical("l", false);
-            cmp(
-                "l",
-                l.map(|v| v.to_string()),
-                (field(fields, "l") == "T").to_string(),
-            );
-            let c = nl.get_text("c", "unset");
-            cmp(
-                "c",
-                c.map(|v| v.trim_end().to_string()),
-                field(fields, "c").trim_end().to_string(),
-            );
-            let z = nl.get_complex("z", (-999.0, -999.0));
-            let wz = hexes(field(fields, "z"));
-            cmp(
-                "z",
-                z.map(|v| format!("{:?}", (v.0.to_bits(), v.1.to_bits()))),
-                format!("{:?}", (wz[0].to_bits(), wz[1].to_bits())),
-            );
-            for (g, w) in [("x", "sx"), ("y", "sy")] {
-                let one = nl.get_real(&format!("s(2)%{g}"), -999.0);
-                cmp(
-                    w,
-                    one.map(|v| v.to_bits().to_string()),
-                    hex8(field(fields, w)).to_bits().to_string(),
-                );
-            }
-        }
-        if (ios == "ERR") != errs || !got.is_empty() {
-            bad.push(format!("{input}: gfortran {ios}, ours errs={errs};{got}"));
-        }
-    }
-    assert!(n >= 30);
+    let bad: Vec<String> = READ.lines().filter_map(check_read_line).collect();
+    assert!(READ.lines().count() >= 30);
     assert!(bad.is_empty(), "{} differ:\n{}", bad.len(), bad.join("\n"));
 }
 
+fn check_read_line(line: &str) -> Option<String> {
+    let mut p = line.splitn(3, '|');
+    let (input, ios, fields) = (p.next().unwrap(), p.next().unwrap(), p.next().unwrap());
+    let text = input.replace('~', "\n");
+
+    let r = Namelist::parse(&text);
+    let mut errs = r.is_err();
+    let mut got = String::new();
+    if let Ok(nl) = &r {
+        errs |= !nl.check(&schema()).is_empty();
+        let mut cmp = |what: &str, ok: Result<String, _>, want: String| match ok {
+            Ok(g) if g == want => {}
+            Ok(g) => {
+                use core::fmt::Write;
+                let _ = write!(got, " {what}: want {want} got {g};");
+            }
+            Err(_) => errs = true,
+        };
+
+        let a: Result<Vec<f64>, _> = nl.get_array("a", &[5], hex8("C08F380000000000"));
+        cmp(
+            "a",
+            a.map(|v| format!("{:?}", hx(&v))),
+            format!("{:?}", hx(&hexes(field(fields, "a")))),
+        );
+        let b = nl.get_real("b", -999.0);
+        cmp(
+            "b",
+            b.map(|v| format!("{}", v.to_bits())),
+            format!("{}", hex8(field(fields, "b")).to_bits()),
+        );
+        let i = nl.get_int("i", -999);
+        cmp(
+            "i",
+            i.map(|v| v.to_string()),
+            field(fields, "i").to_string(),
+        );
+        let j: Result<Vec<i64>, _> = nl.get_array("j", &[4], -999);
+        let wj: Vec<i64> = field(fields, "j")
+            .split('#')
+            .map(|x| x.parse().unwrap())
+            .collect();
+        cmp("j", j.map(|v| format!("{v:?}")), format!("{wj:?}"));
+        let m: Result<Vec<i64>, _> = nl.get_array("m", &[3, 2], -999);
+        let wm: Vec<i64> = field(fields, "m")
+            .split('#')
+            .map(|x| x.parse().unwrap())
+            .collect();
+        cmp("m", m.map(|v| format!("{v:?}")), format!("{wm:?}"));
+        let l = nl.get_logical("l", false);
+        cmp(
+            "l",
+            l.map(|v| v.to_string()),
+            (field(fields, "l") == "T").to_string(),
+        );
+        let c = nl.get_text("c", "unset");
+        cmp(
+            "c",
+            c.map(|v| v.trim_end().to_string()),
+            field(fields, "c").trim_end().to_string(),
+        );
+        let z = nl.get_complex("z", (-999.0, -999.0));
+        let wz = hexes(field(fields, "z"));
+        cmp(
+            "z",
+            z.map(|v| format!("{:?}", (v.0.to_bits(), v.1.to_bits()))),
+            format!("{:?}", (wz[0].to_bits(), wz[1].to_bits())),
+        );
+        for (g, w) in [("x", "sx"), ("y", "sy")] {
+            let one = nl.get_real(&format!("s(2)%{g}"), -999.0);
+            cmp(
+                w,
+                one.map(|v| v.to_bits().to_string()),
+                hex8(field(fields, w)).to_bits().to_string(),
+            );
+        }
+    }
+    if (ios == "ERR") != errs || !got.is_empty() {
+        return Some(format!("{input}: gfortran {ios}, ours errs={errs};{got}"));
+    }
+    None
+}
+
 /// The values of a namelist as (group, name, values with repeat), without positions.
-fn flat(n: &Namelist) -> Vec<(String, Vec<Part>, Vec<(usize, Raw)>)> {
+type FlatAssignment = (String, Vec<Part>, Vec<(usize, Raw)>);
+fn flat(n: &Namelist) -> Vec<FlatAssignment> {
     let mut v = Vec::new();
     for g in &n.groups {
         for a in &g.assignments {
@@ -310,13 +310,13 @@ fn random_bytes_never_panic() {
     let alphabet: &[u8] = b"&$/=,()%:*'\"! \n\tabgnsxzTF.019+-eEdD";
     let nl = |d| ParseOptions { dialect: d };
     for round in 0..3000 {
-        let len = (next() % 80) as usize;
+        let len = usize::try_from(next() % 80).unwrap();
         let bytes: Vec<u8> = (0..len)
             .map(|_| {
                 if round % 3 == 0 {
                     (next() & 0xff) as u8
                 } else {
-                    alphabet[(next() % alphabet.len() as u64) as usize]
+                    alphabet[usize::try_from(next() % alphabet.len() as u64).unwrap()]
                 }
             })
             .collect();
@@ -345,4 +345,8 @@ fn random_bytes_never_panic() {
             }
         }
     }
+}
+
+fn hx(v: &[f64]) -> Vec<u64> {
+    v.iter().map(|x| x.to_bits()).collect()
 }

@@ -1,18 +1,7 @@
 //! The Rust port of TINTERP (examples/replay/tinterp.f), used by the example and by the tests.
-#![cfg_attr(
-    not(test),
-    expect(
-        clippy::indexing_slicing,
-        reason = "the port keeps the array indexing of the Fortran routine"
-    )
-)]
 #![expect(
     unreachable_pub,
-    reason = "the example and the tests include this file as a module"
-)]
-#![expect(
-    clippy::pedantic,
-    reason = "test and port code; pedantic style lints are not worth the noise here"
+    reason = "The example and integration tests include this file as a private module, so its shared entry points must be pub within either parent."
 )]
 use ricemath_fortranio::capture::{Call, Data};
 
@@ -24,6 +13,7 @@ pub struct Port {
 }
 
 impl Port {
+    #[must_use]
     pub fn new(wrong_branch: bool) -> Self {
         Port {
             ilast: 1,
@@ -51,30 +41,45 @@ impl Port {
             return vec![];
         };
         let n = xt.len();
+        let (Some(&scale), Some(&ncall), Some(&last)) = (scale.first(), ncall.first(), xt.last())
+        else {
+            return vec![];
+        };
+        if n < 2 || yt.len() != n {
+            return vec![];
+        }
         let (mut y, mut iseg) = (Vec::new(), Vec::new());
         for &xk in &x {
             let mut i = self.ilast;
-            if xk < xt[i - 1] {
+            let Some(&previous) = xt.get(i.saturating_sub(1)) else {
+                return vec![];
+            };
+            if xk < previous {
                 i = 1;
             }
-            while i < n - 1 && xk > xt[i] {
+            while i < n - 1 && xt.get(i).is_some_and(|v| xk > *v) {
                 i += 1;
             }
             self.ilast = i;
-            iseg.push(i as i64);
+            let Ok(segment) = i64::try_from(i) else {
+                return vec![];
+            };
+            iseg.push(segment);
             let mut xe = xk;
-            if self.wrong_branch && xk > xt[n - 1] {
-                xe = xt[n - 1];
+            if self.wrong_branch && xk > last {
+                xe = last;
             }
-            y.push(
-                scale[0]
-                    * (yt[i - 1] + (yt[i] - yt[i - 1]) * (xe - xt[i - 1]) / (xt[i] - xt[i - 1])),
-            );
+            let (Some(&x0), Some(&x1), Some(&y0), Some(&y1)) =
+                (xt.get(i - 1), xt.get(i), yt.get(i - 1), yt.get(i))
+            else {
+                return vec![];
+            };
+            y.push(scale * (y0 + (y1 - y0) * (xe - x0) / (x1 - x0)));
         }
         vec![
             ("Y".to_string(), Data::Real(y)),
             ("ISEG".to_string(), Data::Int(iseg)),
-            ("/TSTAT/NCALL".to_string(), Data::Int(vec![ncall[0] + 1])),
+            ("/TSTAT/NCALL".to_string(), Data::Int(vec![ncall + 1])),
         ]
     }
 }

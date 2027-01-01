@@ -1,10 +1,5 @@
 //! On Linux the shared library names itself (SONAME), so a program linked with its full path needs only the short name.
 #![cfg(target_os = "linux")]
-#![expect(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test code: unwrap and expect stop a failing test at once"
-)]
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -57,7 +52,7 @@ fn shared_library() -> Option<PathBuf> {
     newest.map(|(_, path)| path)
 }
 
-fn library_or_skip() -> Option<PathBuf> {
+fn library_or_skip() -> Result<Option<PathBuf>, Box<dyn core::error::Error>> {
     let library = shared_library();
     if library.is_none()
         && (cfg!(target_env = "musl")
@@ -72,20 +67,18 @@ fn library_or_skip() -> Option<PathBuf> {
             &mut output,
             b"shared C library is unavailable for this musl or emulated target; soname check ended\n",
         );
-        return None;
+        return Ok(None);
     }
-    Some(library.expect("no built shared library in the Cargo target directory"))
+    Ok(Some(library.ok_or(
+        "no built shared library in the Cargo target directory",
+    )?))
 }
 
 /// The text of `readelf -d` for one file.
-fn dynamic_section(path: &Path) -> String {
-    let out = Command::new("readelf")
-        .arg("-d")
-        .arg(path)
-        .output()
-        .unwrap();
+fn dynamic_section(path: &Path) -> Result<String, Box<dyn core::error::Error>> {
+    let out = Command::new("readelf").arg("-d").arg(path).output()?;
     assert!(out.status.success(), "readelf failed on {}", path.display());
-    String::from_utf8(out.stdout).unwrap()
+    Ok(String::from_utf8(out.stdout)?)
 }
 
 /// The names in the NEEDED entries of a dynamic section.
@@ -99,11 +92,11 @@ fn needed_names(section: &str) -> Vec<String> {
 }
 
 #[test]
-fn shared_library_has_soname_with_short_name() {
-    let Some(library) = library_or_skip() else {
-        return;
+fn shared_library_has_soname_with_short_name() -> Result<(), Box<dyn core::error::Error>> {
+    let Some(library) = library_or_skip()? else {
+        return Ok(());
     };
-    let section = dynamic_section(&library);
+    let section = dynamic_section(&library)?;
     let soname = section
         .lines()
         .find(|line| line.contains("(SONAME)"))
@@ -112,12 +105,14 @@ fn shared_library_has_soname_with_short_name() {
         soname.contains(&format!("[{SHORT_NAME}]")),
         "SONAME is not {SHORT_NAME}: {soname}"
     );
+    Ok(())
 }
 
 #[test]
-fn program_linked_with_full_path_needs_only_short_name() {
-    let Some(library) = library_or_skip() else {
-        return;
+fn program_linked_with_full_path_needs_only_short_name() -> Result<(), Box<dyn core::error::Error>>
+{
+    let Some(library) = library_or_skip()? else {
+        return Ok(());
     };
     let work = std::env::temp_dir().join(format!("capi-soname-{}", std::process::id()));
     std::fs::create_dir_all(&work).unwrap();
@@ -133,7 +128,7 @@ fn program_linked_with_full_path_needs_only_short_name() {
         .status()
         .unwrap();
     assert!(status.success(), "linking with the full path failed");
-    let needed = needed_names(&dynamic_section(&program));
+    let needed = needed_names(&dynamic_section(&program)?);
     let _ = std::fs::remove_dir_all(&work);
     assert!(
         needed.iter().any(|name| name == SHORT_NAME),
@@ -143,4 +138,5 @@ fn program_linked_with_full_path_needs_only_short_name() {
         needed.iter().all(|name| !name.contains('/')),
         "NEEDED has a path: {needed:?}"
     );
+    Ok(())
 }
