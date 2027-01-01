@@ -1,0 +1,1 @@
+- Excel: 14 functions of the C header that a cell cannot hold (handles, records, files) now have a technical reason in docs/language-coverage.md; the gap list of Excel is shorter.
