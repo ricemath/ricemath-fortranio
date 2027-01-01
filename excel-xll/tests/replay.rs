@@ -399,7 +399,10 @@ fn list_functions_replay_list_data() -> Result<(), Box<dyn core::error::Error>> 
             match &want {
                 Ok(set) if set[usize::try_from(index - 1)?] => {
                     match &values[usize::try_from(index - 1)?] {
-                        Value::Real8(x) => assert_eq!(num_of(&result), Some(*x), "{line}"),
+                        Value::Real8(x) if x.is_finite() => {
+                            assert_eq!(num_of(&result), Some(*x), "{line}")
+                        }
+                        Value::Real8(_) => assert_eq!(err_code(&result), Some(XLERR_NUM), "{line}"),
                         Value::Int(x) => {
                             assert_eq!(num_of(&result), Some(x.to_string().parse()?), "{line}")
                         }
@@ -425,6 +428,13 @@ fn list_functions_replay_list_data() -> Result<(), Box<dyn core::error::Error>> 
                     .collect();
                 let result = call(def("LIST_WRITE")?, &args);
                 let refs: Vec<_> = values.iter().map(Value::as_ref).collect();
+                if values
+                    .iter()
+                    .any(|v| matches!(v, Value::Real8(x) if !x.is_finite()))
+                {
+                    assert_eq!(err_code(&result), Some(XLERR_NUM), "{line}");
+                    continue;
+                }
                 assert_eq!(
                     text_of(&result)?,
                     write_list(&refs, 80).join("\n"),

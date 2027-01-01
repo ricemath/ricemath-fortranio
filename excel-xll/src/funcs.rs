@@ -405,12 +405,12 @@ fn library_error(error: ricemath_fortranio::value::Error, arg: &str) -> Fail {
     }
 }
 
-fn cell_integer(value: impl ToString) -> Res<Out> {
+fn cell_integer(value: &impl ToString) -> Res<Out> {
     let x: f64 = value
         .to_string()
         .parse()
         .map_err(|_| Fail::new(RM_FORTRANIO_OVERFLOW, "text", "integer conversion failed"))?;
-    if x.abs() > 9007199254740992.0 {
+    if x.abs() > 9_007_199_254_740_992.0 {
         return Err(Fail::new(
             RM_FORTRANIO_OVERFLOW,
             "text",
@@ -441,7 +441,7 @@ fn parse_radix_field(args: &[Arg]) -> Res<Out> {
             "the integer is too large for a cell",
         ));
     }
-    cell_integer(value)
+    cell_integer(&value)
 }
 
 fn digits_exp(args: &[Arg]) -> Res<Out> {
