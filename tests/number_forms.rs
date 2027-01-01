@@ -118,3 +118,32 @@ fn explicitly_listed_number_module_is_joined_and_current() {
     let (ok, message) = tool(here, &["--check", "--complete"]);
     assert!(ok, "{message}");
 }
+
+#[test]
+fn module_discovery_includes_number_when_it_has_a_public_function() {
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !tool_present("python3", "--version") || !here.join("tools").is_dir() {
+        return;
+    }
+    let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("number-forms-discovery");
+    let _ = fs::remove_dir_all(&root);
+    for folder in ["src", "tools"] {
+        fs::create_dir_all(root.join(folder)).unwrap();
+    }
+    fs::copy(
+        here.join("tools/gen_number_forms.py"),
+        root.join("tools/gen_number_forms.py"),
+    )
+    .unwrap();
+    fs::write(
+        root.join("src/number.rs"),
+        "pub fn digits_exp() -> (String, i32) {}\n",
+    )
+    .unwrap();
+    let (ok, message) = tool(&root, &["--check", "--complete"]);
+    assert!(
+        !ok && message.contains("number: no docs/number-forms/number.tsv"),
+        "{message}"
+    );
+    fs::remove_dir_all(&root).unwrap();
+}
