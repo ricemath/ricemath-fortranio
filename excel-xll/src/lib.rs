@@ -176,3 +176,9 @@ export!(7, rm_xll_fixed_columns, a, b, c);
 export!(8, rm_xll_compare_text, a, b, c, d);
 export!(9, rm_xll_compare_ranges, a, b, c, d);
 export!(10, rm_xll_last_error);
+
+export!(11, rm_xll_parse_radix_field, a, b, c, d);
+export!(12, rm_xll_digits_exp, a, b, c);
+export!(13, rm_xll_expand_tabs, a);
+export!(14, rm_xll_list_read, a, b, c, d);
+export!(15, rm_xll_list_write, a, b, c, d);
