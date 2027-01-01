@@ -32,7 +32,10 @@ const INTERNAL: &[&str] = &[
 /// (Rust function, reason). A later task adds these.
 const EXCLUDED: &[(&str, &str)] = &[
     ("digits_fixed_f32", "text output has no numeric f32 form"),
-    ("digits_fixed_ratio", "text output has no numeric ratio form"),
+    (
+        "digits_fixed_ratio",
+        "text output has no numeric ratio form",
+    ),
     ("digits_exp_f32", "text output has no numeric f32 form"),
     ("digits_exp_ratio", "text output has no numeric ratio form"),
     ("compare_text", "not in the npm package yet"),

@@ -45,11 +45,11 @@ The website shows each text on the page of its function. The formulas, units and
 
 ### digits_fixed_f32
 
-**In plain words:** This form is not available because the result is text, not a number.
+**In plain words:** This version is not provided because the answer is already text.
 
 ### digits_fixed_ratio
 
-**In plain words:** This form is not available because the result is text, not a number.
+**In plain words:** This version is not provided because the function gives text instead of a value to store.
 
 ### digits_exp
 
@@ -57,11 +57,11 @@ The website shows each text on the page of its function. The formulas, units and
 
 ### digits_exp_f32
 
-**In plain words:** This form is not available because the result is text, not a number.
+**In plain words:** This option is omitted because the returned digits are characters, not a numeric value.
 
 ### digits_exp_ratio
 
-**In plain words:** This form is not available because the result is text, not a number.
+**In plain words:** This option is omitted because the output contains digits as text.
 
 ### bytes
 

@@ -105,7 +105,11 @@ fn explicitly_listed_number_module_is_joined_and_current() {
     assert!(tool(&root, &["--write", "number"]).0);
     assert!(tool(&root, &["--join"]).0);
     let joined = fs::read_to_string(root.join("docs/number-forms.tsv")).unwrap();
-    assert!(joined.lines().any(|line| line.starts_with("number\tdigits_exp\t")));
+    assert!(
+        joined
+            .lines()
+            .any(|line| line.starts_with("number\tdigits_exp\t"))
+    );
     let (ok, message) = tool(here, &["--check", "--complete"]);
     assert!(ok, "{message}");
 }
