@@ -1,0 +1,1 @@
+- Register the Fortran package's native I/O omissions in the language coverage table and remove the 21 corresponding gaps; keep the single-precision forms outside this task unchanged.

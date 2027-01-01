@@ -1,0 +1,1 @@
+- Record the Perl DESTROY methods as the equivalents of the C FORMAT, records and writer free functions; check and document their actual method names.
