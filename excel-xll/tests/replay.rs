@@ -371,7 +371,7 @@ fn text_helpers_replay_plain_api_data() -> Result<(), Box<dyn core::error::Error
 
 #[test]
 fn list_functions_replay_list_data() -> Result<(), Box<dyn core::error::Error>> {
-    use ricemath_fortranio::list::{read_list, write_list};
+    use ricemath_fortranio::list::{ListOptions, read_list_with, write_list};
     use ricemath_fortranio::value::{Kind, Value};
     let data = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/data/listin.out"),
@@ -380,32 +380,43 @@ fn list_functions_replay_list_data() -> Result<(), Box<dyn core::error::Error>> 
     for line in data.lines() {
         let fields: Vec<_> = line.split('|').collect();
         let (kind, initial) = match fields[1] {
-            "R8" => (Kind::Real8, Value::Real8(0.0)),
-            "I4" => (Kind::Int8, Value::Int(0)),
+            "R8" | "R8D" => (Kind::Real8, Value::Real8(0.0)),
+            "I4" => (Kind::Int4, Value::Int4(0)),
+            "A" => (Kind::Text(8), Value::Text(String::new())),
             "L" => (Kind::Logical, Value::Logical(false)),
             _ => continue,
         };
         let mut values = vec![initial; 3];
-        let want = read_list(fields[0], &[kind; 3], &mut values);
+        let options = ListOptions {
+            decimal_comma: fields[1] == "R8D",
+        };
+        let want = read_list_with(fields[0], &[kind; 3], &mut values, &options);
+        let type_name = match fields[1] {
+            "R8D" => "R8",
+            "A" => "A8",
+            name => name,
+        };
         for index in 1..=3 {
             let result = call(
                 def("LIST_READ")?,
                 &[
                     t(fields[0]),
-                    t(&[fields[1]; 3].join(",")),
+                    t(&[type_name; 3].join(",")),
                     n(f64::from(index)),
+                    n(f64::from(u8::from(options.decimal_comma))),
                 ],
             );
             match &want {
                 Ok(set) if set[usize::try_from(index - 1)?] => {
                     match &values[usize::try_from(index - 1)?] {
                         Value::Real8(x) if x.is_finite() => {
-                            assert_eq!(num_of(&result), Some(*x), "{line}")
+                            assert_eq!(num_of(&result), Some(*x), "{line}");
                         }
                         Value::Real8(_) => assert_eq!(err_code(&result), Some(XLERR_NUM), "{line}"),
                         Value::Int(x) => {
-                            assert_eq!(num_of(&result), Some(x.to_string().parse()?), "{line}")
+                            assert_eq!(num_of(&result), Some(x.to_string().parse()?), "{line}");
                         }
+                        Value::Text(s) => assert_eq!(text_of(&result)?, *s, "{line}"),
                         Value::Logical(b) => {
                             assert_eq!(result.xltype & XLTYPE_MASK, XLTYPE_BOOL);
                             // SAFETY: the BOOL tag selects xbool.
@@ -418,11 +429,14 @@ fn list_functions_replay_list_data() -> Result<(), Box<dyn core::error::Error>> 
             }
         }
         if let Ok(set) = want {
-            if set.iter().all(|b| *b) && kind == Kind::Real8 {
+            if set.iter().all(|b| *b) && matches!(kind, Kind::Real8 | Kind::Logical | Kind::Text(_))
+            {
                 let args: Vec<_> = values
                     .iter()
                     .map(|v| match v {
                         Value::Real8(x) => n(*x),
+                        Value::Logical(b) => Arg::Bool(*b),
+                        Value::Text(s) => t(s),
                         _ => Arg::Missing,
                     })
                     .collect();
