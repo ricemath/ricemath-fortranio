@@ -371,7 +371,7 @@ fn text_helpers_replay_plain_api_data() -> Result<(), Box<dyn core::error::Error
 
 #[test]
 fn list_functions_replay_list_data() -> Result<(), Box<dyn core::error::Error>> {
-    use ricemath_fortranio::list::{ListOptions, read_list_with, write_list};
+    use ricemath_fortranio::list::{ListOptions, read_list_with};
     use ricemath_fortranio::value::{Kind, Value};
     let data = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/data/listin.out"),
@@ -408,22 +408,7 @@ fn list_functions_replay_list_data() -> Result<(), Box<dyn core::error::Error>> 
             );
             match &want {
                 Ok(set) if set[usize::try_from(index - 1)?] => {
-                    match &values[usize::try_from(index - 1)?] {
-                        Value::Real8(x) if x.is_finite() => {
-                            assert_eq!(num_of(&result), Some(*x), "{line}");
-                        }
-                        Value::Real8(_) => assert_eq!(err_code(&result), Some(XLERR_NUM), "{line}"),
-                        Value::Int4(x) => {
-                            assert_eq!(num_of(&result), Some(x.to_string().parse()?), "{line}");
-                        }
-                        Value::Text(s) => assert_eq!(text_of(&result)?, *s, "{line}"),
-                        Value::Logical(b) => {
-                            assert_eq!(result.xltype & XLTYPE_MASK, XLTYPE_BOOL);
-                            // SAFETY: the BOOL tag selects xbool.
-                            assert_eq!(unsafe { result.val.xbool } != 0, *b, "{line}");
-                        }
-                        _ => return Err("unexpected fixture kind".into()),
-                    }
+                    check_list_value(&values[usize::try_from(index - 1)?], &result, line)?;
                 }
                 _ => assert!(err_code(&result).is_some(), "{line}"),
             }
@@ -431,29 +416,7 @@ fn list_functions_replay_list_data() -> Result<(), Box<dyn core::error::Error>> 
         if let Ok(set) = want {
             if set.iter().all(|b| *b) && matches!(kind, Kind::Real8 | Kind::Logical | Kind::Text(_))
             {
-                let args: Vec<_> = values
-                    .iter()
-                    .map(|v| match v {
-                        Value::Real8(x) => n(*x),
-                        Value::Logical(b) => Arg::Bool(*b),
-                        Value::Text(s) => t(s),
-                        _ => Arg::Missing,
-                    })
-                    .collect();
-                let result = call(def("LIST_WRITE")?, &args);
-                let refs: Vec<_> = values.iter().map(Value::as_ref).collect();
-                if values
-                    .iter()
-                    .any(|v| matches!(v, Value::Real8(x) if !x.is_finite()))
-                {
-                    assert_eq!(err_code(&result), Some(XLERR_NUM), "{line}");
-                    continue;
-                }
-                assert_eq!(
-                    text_of(&result)?,
-                    write_list(&refs, 80).join("\n"),
-                    "{line}"
-                );
+                check_list_write(&values, line)?;
             }
         }
         count += 1;
@@ -520,5 +483,57 @@ fn new_functions_reject_invalid_cell_arguments() -> Result<(), Box<dyn core::err
     }
     let expanded = call(def("EXPAND_TABS")?, &[t(&"\t".repeat(32767))]);
     assert_eq!(err_code(&expanded), Some(XLERR_VALUE));
+    Ok(())
+}
+
+fn check_list_value(
+    value: &ricemath_fortranio::value::Value,
+    result: &Xloper12,
+    line: &str,
+) -> Result<(), Box<dyn core::error::Error>> {
+    use ricemath_fortranio::value::Value;
+    match value {
+        Value::Real8(x) if x.is_finite() => assert_eq!(num_of(result), Some(*x), "{line}"),
+        Value::Real8(_) => assert_eq!(err_code(result), Some(XLERR_NUM), "{line}"),
+        Value::Int4(x) => assert_eq!(num_of(result), Some(f64::from(*x)), "{line}"),
+        Value::Text(s) => assert_eq!(text_of(result)?, *s, "{line}"),
+        Value::Logical(b) => {
+            assert_eq!(result.xltype & XLTYPE_MASK, XLTYPE_BOOL);
+            // SAFETY: the BOOL tag selects xbool.
+            assert_eq!(unsafe { result.val.xbool } != 0, *b, "{line}");
+        }
+        _ => return Err("unexpected fixture kind".into()),
+    }
+    Ok(())
+}
+
+fn check_list_write(
+    values: &[ricemath_fortranio::value::Value],
+    line: &str,
+) -> Result<(), Box<dyn core::error::Error>> {
+    use ricemath_fortranio::value::Value;
+    let args: Vec<_> = values
+        .iter()
+        .map(|v| match v {
+            Value::Real8(x) => n(*x),
+            Value::Logical(b) => Arg::Bool(*b),
+            Value::Text(s) => t(s),
+            _ => Arg::Missing,
+        })
+        .collect();
+    let result = call(def("LIST_WRITE")?, &args);
+    if values
+        .iter()
+        .any(|v| matches!(v, Value::Real8(x) if !x.is_finite()))
+    {
+        assert_eq!(err_code(&result), Some(XLERR_NUM), "{line}");
+    } else {
+        let refs: Vec<_> = values.iter().map(Value::as_ref).collect();
+        assert_eq!(
+            text_of(&result)?,
+            ricemath_fortranio::list::write_list(&refs, 80).join("\n"),
+            "{line}"
+        );
+    }
     Ok(())
 }
