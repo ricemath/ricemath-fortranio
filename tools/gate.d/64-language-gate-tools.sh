@@ -1,4 +1,4 @@
-step "Language gate scripts stop when their tool is missing"
+echo "== Language gate scripts stop when their tool is missing"
 # Each script of the four languages must end with status 1 and name its tool when that tool is not on the PATH.
 lang_bin="$PWD/target/language-gate-tools/bin"
 mkdir -p "$lang_bin"
