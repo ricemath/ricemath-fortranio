@@ -248,7 +248,9 @@ def shorten(text: str, langs: set[str]) -> tuple[str, list[str]]:
         body = parts[i][1]
         built = set(re.findall(r"(?:--target[ =]|mkdir -p target/)([\w.-]+)", body))
         shared = built & folders(later)
-        if i in out and (shared or any(uses(later, name) for name in names(body))):
+        # A cleanup `trap` only removes folders; an unset name there does no harm.
+        plain = re.sub(r"^\s*trap .*$", "", later, flags=re.MULTILINE)
+        if i in out and (shared or any(uses(plain, name) for name in names(body))):
             out.remove(i)
     short = "".join(body for i, (_, body) in enumerate(parts) if i not in out)
     # This lint runner already accepts a list of languages; avoid its --all mode in reviews.
