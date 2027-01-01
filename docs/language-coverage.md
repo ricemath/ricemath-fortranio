@@ -19,6 +19,14 @@ Each language folder of this library offers the functions of the C header. A lan
 | ada | writer_free | Ada `Record_Writer` owns its output vector, which finalizes automatically when the object leaves scope; there is no C handle to free. |
 | ada | writer_new | the name is Ricemath_Fortranio.Unformatted.New_Writer |
 | ada | writer_write | the name is Ricemath_Fortranio.Unformatted.Write_Record |
+| excel-xll | records_free | The C call releases an owned reader handle; worksheet cells cannot own that handle or guarantee exactly one release during recalculation. |
+| excel-xll | records_new | The C reader copies binary bytes and returns a mutable native handle; worksheet cells have neither a binary byte type nor an owned handle type. |
+| excel-xll | records_next | The C call advances a native reader handle into a binary byte buffer; cell recalculation has no ordered cursor lifetime or binary byte result. |
+| excel-xll | replay_report | The C call consumes an encoded binary capture stream; worksheet cells supply UTF-16 text rather than arbitrary binary bytes, and the add-in has no binary capture input. |
+| excel-xll | writer_bytes | The C call returns arbitrary binary bytes from a native writer handle; the worksheet cell interface returns UTF-16 text, numbers or truth values, with no binary byte type. |
+| excel-xll | writer_free | The C call releases an owned writer handle; worksheet cells cannot own that handle or guarantee exactly one release during recalculation. |
+| excel-xll | writer_new | The C call returns a mutable native writer handle; worksheet cells have no owned handle type or deterministic lifetime. |
+| excel-xll | writer_write | The C call appends binary bytes to a native writer handle; cell recalculation cannot guarantee append order or carry a binary byte buffer. |
 | excel | compare_arrays | The Excel add-in calls only the WebAssembly package, and that package has no compare function; the result is a record of counts and worst positions, which one cell cannot hold. |
 | excel | compare_text | The Excel add-in calls only the WebAssembly package, and that package has no text compare function; the result is a report record that one cell cannot hold. |
 | excel | format_free | A parsed FORMAT is a handle to memory of the library; an Excel cell holds only a number, a text or an error, and a custom function has no owner that frees the handle. FORMATREAD and FORMATWRITE parse the FORMAT on each call. |

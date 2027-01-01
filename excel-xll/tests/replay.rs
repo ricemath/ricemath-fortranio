@@ -303,3 +303,237 @@ fn exports_free_their_results() -> Result<(), Box<dyn core::error::Error>> {
     unsafe { xlAutoFree12(r) };
     Ok(())
 }
+
+#[test]
+fn text_helpers_replay_plain_api_data() -> Result<(), Box<dyn core::error::Error>> {
+    let data = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/data/plain_api.tsv"),
+    )?;
+    let mut counts = [0; 3];
+    for line in data.lines() {
+        let Some((input, expected)) = line.split_once('\t') else {
+            continue;
+        };
+        if let Some(body) = input
+            .strip_prefix("expand_tabs(\"")
+            .and_then(|s| s.strip_suffix("\")"))
+        {
+            let source = body.replace("\\t", "\t");
+            let result = call(def("EXPAND_TABS")?, &[t(&source)]);
+            assert_eq!(format!("{:?}", text_of(&result)?), expected);
+            counts[0] += 1;
+        } else if let Some(body) = input.strip_prefix("parse_radix_field(\"") {
+            let (source, options) = body.split_once("\", ").ok_or("radix fixture")?;
+            let options: Vec<_> = options.trim_end_matches(')').split(", ").collect();
+            let result = call(
+                def("PARSE_RADIX_FIELD")?,
+                &[
+                    t(source),
+                    n(options[0].parse()?),
+                    n(options[1].parse()?),
+                    n(f64::from(u8::from(options[2] == "Blanks::Zero"))),
+                ],
+            );
+            if let Some(value) = expected
+                .strip_prefix("Ok(")
+                .and_then(|s| s.strip_suffix(')'))
+            {
+                assert_eq!(num_of(&result), Some(value.parse()?));
+            } else {
+                assert_eq!(err_code(&result), Some(XLERR_VALUE));
+            }
+            counts[1] += 1;
+        } else if let Some(body) = input
+            .strip_prefix("digits_exp(")
+            .and_then(|s| s.strip_suffix(')'))
+        {
+            let (x, digits) = body.split_once(", ").ok_or("digits fixture")?;
+            let args = [n(x.replace('_', "").parse()?), n(digits.parse()?)];
+            let result = call(def("DIGITS_EXP")?, &args);
+            let exponent = call(
+                def("DIGITS_EXP")?,
+                &[args[0].clone(), args[1].clone(), n(2.0)],
+            );
+            assert_eq!(
+                format!(
+                    "({:?}, {})",
+                    text_of(&result)?,
+                    num_of(&exponent).ok_or("exponent")?
+                ),
+                expected
+            );
+            counts[2] += 1;
+        }
+    }
+    assert_eq!(counts, [1, 3, 4]);
+    Ok(())
+}
+
+#[test]
+fn list_functions_replay_list_data() -> Result<(), Box<dyn core::error::Error>> {
+    use ricemath_fortranio::list::{ListOptions, read_list_with};
+    use ricemath_fortranio::value::{Kind, Value};
+    let data = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/data/listin.out"),
+    )?;
+    let mut count = 0;
+    for line in data.lines() {
+        let fields: Vec<_> = line.split('|').collect();
+        let (kind, initial) = match fields[1] {
+            "R8" | "R8D" => (Kind::Real8, Value::Real8(0.0)),
+            "I4" => (Kind::Int4, Value::Int4(0)),
+            "A" => (Kind::Text(8), Value::Text(String::new())),
+            "L" => (Kind::Logical, Value::Logical(false)),
+            _ => continue,
+        };
+        let mut values = vec![initial; 3];
+        let options = ListOptions {
+            decimal_comma: fields[1] == "R8D",
+        };
+        let want = read_list_with(fields[0], &[kind; 3], &mut values, &options);
+        let type_name = match fields[1] {
+            "R8D" => "R8",
+            "A" => "A8",
+            name => name,
+        };
+        for index in 1..=3 {
+            let result = call(
+                def("LIST_READ")?,
+                &[
+                    t(fields[0]),
+                    t(&[type_name; 3].join(",")),
+                    n(f64::from(index)),
+                    n(f64::from(u8::from(options.decimal_comma))),
+                ],
+            );
+            match &want {
+                Ok(set) if set[usize::try_from(index - 1)?] => {
+                    check_list_value(&values[usize::try_from(index - 1)?], &result, line)?;
+                }
+                _ => assert!(err_code(&result).is_some(), "{line}"),
+            }
+        }
+        if let Ok(set) = want {
+            if set.iter().all(|b| *b) && matches!(kind, Kind::Real8 | Kind::Logical | Kind::Text(_))
+            {
+                check_list_write(&values, line)?;
+            }
+        }
+        count += 1;
+    }
+    assert!(count > 20);
+    Ok(())
+}
+
+#[test]
+fn new_functions_reject_invalid_cell_arguments() -> Result<(), Box<dyn core::error::Error>> {
+    for name in [
+        "PARSE_RADIX_FIELD",
+        "DIGITS_EXP",
+        "EXPAND_TABS",
+        "LIST_READ",
+        "LIST_WRITE",
+    ] {
+        assert_eq!(
+            err_code(&call(def(name)?, &[])),
+            Some(XLERR_VALUE),
+            "{name}"
+        );
+    }
+    for (name, args) in [
+        ("DIGITS_EXP", vec![n(f64::INFINITY), n(1.0)]),
+        ("DIGITS_EXP", vec![n(0.0), n(1.0), n(0.0)]),
+        ("DIGITS_EXP", vec![n(0.0), n(32768.0)]),
+        ("LIST_READ", vec![t(""), t("R8"), n(0.0)]),
+        ("LIST_READ", vec![t(""), t("R8"), n(2.0)]),
+        ("LIST_READ", vec![t(""), t("R8"), n(1.0)]),
+        (
+            "LIST_READ",
+            vec![t(""), t("R8,R8,R8,R8,R8,R8,R8,R8,R8,R8,R8,R8,R8"), n(1.0)],
+        ),
+        ("LIST_READ", vec![t(""), t("A32768"), n(1.0)]),
+        ("LIST_WRITE", vec![n(f64::NAN)]),
+        ("LIST_WRITE", vec![Arg::Err(XLERR_VALUE)]),
+    ] {
+        assert!(
+            err_code(&call(def(name)?, &args)).is_some(),
+            "{name}: {args:?}"
+        );
+    }
+    // Derive the boundary strings from integer arithmetic rather than adding fixture values.
+    let exact = 1_u64 << 53;
+    for value in [exact, exact + 1] {
+        let source = format!("{value:x}");
+        let result = call(
+            def("PARSE_RADIX_FIELD")?,
+            &[
+                t(&source),
+                n(f64::from(u32::try_from(source.len())?)),
+                n(16.0),
+            ],
+        );
+        let decimal = call(def("LIST_READ")?, &[t(&value.to_string()), t("I8"), n(1.0)]);
+        if value == exact {
+            assert_eq!(num_of(&result), Some(value.to_string().parse()?));
+            assert_eq!(num_of(&decimal), num_of(&result));
+        } else {
+            assert_eq!(err_code(&result), Some(XLERR_NUM));
+            assert_eq!(err_code(&decimal), Some(XLERR_NUM));
+        }
+    }
+    let expanded = call(def("EXPAND_TABS")?, &[t(&"\t".repeat(32767))]);
+    assert_eq!(err_code(&expanded), Some(XLERR_VALUE));
+    Ok(())
+}
+
+fn check_list_value(
+    value: &ricemath_fortranio::value::Value,
+    result: &Xloper12,
+    line: &str,
+) -> Result<(), Box<dyn core::error::Error>> {
+    use ricemath_fortranio::value::Value;
+    match value {
+        Value::Real8(x) if x.is_finite() => assert_eq!(num_of(result), Some(*x), "{line}"),
+        Value::Real8(_) => assert_eq!(err_code(result), Some(XLERR_NUM), "{line}"),
+        Value::Int4(x) => assert_eq!(num_of(result), Some(f64::from(*x)), "{line}"),
+        Value::Text(s) => assert_eq!(text_of(result)?, *s, "{line}"),
+        Value::Logical(b) => {
+            assert_eq!(result.xltype & XLTYPE_MASK, XLTYPE_BOOL);
+            // SAFETY: the BOOL tag selects xbool.
+            assert_eq!(unsafe { result.val.xbool } != 0, *b, "{line}");
+        }
+        _ => return Err("unexpected fixture kind".into()),
+    }
+    Ok(())
+}
+
+fn check_list_write(
+    values: &[ricemath_fortranio::value::Value],
+    line: &str,
+) -> Result<(), Box<dyn core::error::Error>> {
+    use ricemath_fortranio::value::Value;
+    let args: Vec<_> = values
+        .iter()
+        .map(|v| match v {
+            Value::Real8(x) => n(*x),
+            Value::Logical(b) => Arg::Bool(*b),
+            Value::Text(s) => t(s),
+            _ => Arg::Missing,
+        })
+        .collect();
+    let result = call(def("LIST_WRITE")?, &args);
+    if values
+        .iter()
+        .any(|v| matches!(v, Value::Real8(x) if !x.is_finite()))
+    {
+        assert_eq!(err_code(&result), Some(XLERR_NUM), "{line}");
+    } else {
+        let refs: Vec<_> = values.iter().map(Value::as_ref).collect();
+        assert_eq!(
+            text_of(&result)?,
+            ricemath_fortranio::list::write_list(&refs, 80).join("\n"),
+            "{line}"
+        );
+    }
+    Ok(())
+}
