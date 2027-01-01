@@ -224,22 +224,37 @@ fn each_function_is_registered_with_help_for_each_argument() {
     });
 }
 
-
 #[test]
 fn named_c_functions_have_bindings_or_technical_exclusions() -> std::io::Result<()> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let coverage = fs::read_to_string(root.join("docs/language-coverage.md"))?;
     let page = readme()?;
     let gaps = fs::read_to_string(root.join("tools/language_gaps/excel-xll.txt"))?;
-    for name in ["digits_exp", "expand_tabs", "list_read", "list_write", "parse_radix_field"] {
+    for name in [
+        "digits_exp",
+        "expand_tabs",
+        "list_read",
+        "list_write",
+        "parse_radix_field",
+    ] {
         let ws = format!("RM.FORTRANIO.{}", name.to_uppercase());
         assert!(FUNCTIONS.iter().any(|entry| entry.name == ws), "{name}");
         assert!(page.contains(&format!("### {ws}")), "{name}");
         assert!(!gaps.lines().any(|line| line == name), "{name}");
     }
-    for name in ["records_free", "records_new", "records_next", "replay_report",
-                 "writer_bytes", "writer_free", "writer_new", "writer_write"] {
-        let row = coverage.lines().find(|line| line.starts_with(&format!("| excel-xll | {name} |")))
+    for name in [
+        "records_free",
+        "records_new",
+        "records_next",
+        "replay_report",
+        "writer_bytes",
+        "writer_free",
+        "writer_new",
+        "writer_write",
+    ] {
+        let row = coverage
+            .lines()
+            .find(|line| line.starts_with(&format!("| excel-xll | {name} |")))
             .unwrap_or_else(|| panic!("{name} needs a technical exclusion"));
         assert!(row.contains("cell") || row.contains("handle"), "{row}");
         assert!(page.contains(&format!("`{name}`")), "{name}");

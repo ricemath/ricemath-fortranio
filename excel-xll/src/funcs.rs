@@ -406,11 +406,16 @@ fn library_error(error: ricemath_fortranio::value::Error, arg: &str) -> Fail {
 }
 
 fn cell_integer(value: impl ToString) -> Res<Out> {
-    let x: f64 = value.to_string().parse().map_err(|_| {
-        Fail::new(RM_FORTRANIO_OVERFLOW, "text", "integer conversion failed")
-    })?;
+    let x: f64 = value
+        .to_string()
+        .parse()
+        .map_err(|_| Fail::new(RM_FORTRANIO_OVERFLOW, "text", "integer conversion failed"))?;
     if x.abs() > 9007199254740992.0 {
-        return Err(Fail::new(RM_FORTRANIO_OVERFLOW, "text", "the integer is too large for a cell"));
+        return Err(Fail::new(
+            RM_FORTRANIO_OVERFLOW,
+            "text",
+            "the integer is too large for a cell",
+        ));
     }
     Ok(Out::Num(x))
 }
@@ -421,12 +426,20 @@ fn parse_radix_field(args: &[Arg]) -> Res<Out> {
     let w = width(args, 1, "w")?;
     let radix = u32::try_from(whole(num(args, 2, "radix")?, "radix", 0.0, 36.0)?)
         .map_err(|_| Fail::new(RM_FORTRANIO_OVERFLOW, "radix", "base is out of range"))?;
-    let blanks = if flag(args, 3, "blanks_zero")? == 0 { Blanks::Null } else { Blanks::Zero };
-    let value = parse_radix_field(&source, w, radix, blanks)
-        .map_err(|e| library_error(e, "text"))?;
+    let blanks = if flag(args, 3, "blanks_zero")? == 0 {
+        Blanks::Null
+    } else {
+        Blanks::Zero
+    };
+    let value =
+        parse_radix_field(&source, w, radix, blanks).map_err(|e| library_error(e, "text"))?;
     // Check the integer before conversion: rounding must not hide an excess over 2^53.
     if value > (1_u64 << 53) {
-        return Err(Fail::new(RM_FORTRANIO_OVERFLOW, "text", "the integer is too large for a cell"));
+        return Err(Fail::new(
+            RM_FORTRANIO_OVERFLOW,
+            "text",
+            "the integer is too large for a cell",
+        ));
     }
     cell_integer(value)
 }
@@ -437,10 +450,18 @@ fn digits_exp(args: &[Arg]) -> Res<Out> {
     let digits = width(args, 1, "n")?;
     let part = whole(opt_num(args, 2, "part", 1.0)?, "part", 1.0, 2.0)?;
     if digits > 32767 {
-        return Err(Fail::new(RM_FORTRANIO_LENGTH, "n", "too many digits for a cell"));
+        return Err(Fail::new(
+            RM_FORTRANIO_LENGTH,
+            "n",
+            "too many digits for a cell",
+        ));
     }
     let (text, exponent) = ricemath_fortranio::number::digits_exp(x, digits);
-    if part == 2 { Ok(Out::Num(f64::from(exponent))) } else { Ok(Out::Text(text)) }
+    if part == 2 {
+        Ok(Out::Num(f64::from(exponent)))
+    } else {
+        Ok(Out::Text(text))
+    }
 }
 
 fn expand_tabs(args: &[Arg]) -> Res<Out> {
@@ -459,7 +480,11 @@ fn list_read(args: &[Arg]) -> Res<Out> {
     let mut values = Vec::new();
     for item in types.split(',') {
         if kinds.len() == 12 {
-            return Err(Fail::new(RM_FORTRANIO_LENGTH, "kinds", "at most twelve items are supported"));
+            return Err(Fail::new(
+                RM_FORTRANIO_LENGTH,
+                "kinds",
+                "at most twelve items are supported",
+            ));
         }
         let (kind, value) = match item.trim() {
             "R8" => (Kind::Real8, Value::Real8(0.0)),
@@ -467,9 +492,17 @@ fn list_read(args: &[Arg]) -> Res<Out> {
             "I8" => (Kind::Int8, Value::Int(0)),
             "L" => (Kind::Logical, Value::Logical(false)),
             item => {
-                let len = item.strip_prefix('A').and_then(|s| s.parse::<usize>().ok())
+                let len = item
+                    .strip_prefix('A')
+                    .and_then(|s| s.parse::<usize>().ok())
                     .filter(|n| *n <= 32767)
-                    .ok_or_else(|| Fail::new(RM_FORTRANIO_INVALID_INPUT, "kinds", "use R8, I4, I8, L or A followed by a text width"))?;
+                    .ok_or_else(|| {
+                        Fail::new(
+                            RM_FORTRANIO_INVALID_INPUT,
+                            "kinds",
+                            "use R8, I4, I8, L or A followed by a text width",
+                        )
+                    })?;
                 (Kind::Text(len), Value::Text(String::new()))
             }
         };
@@ -477,13 +510,23 @@ fn list_read(args: &[Arg]) -> Res<Out> {
         values.push(value);
     }
     if index > kinds.len() {
-        return Err(Fail::new(RM_FORTRANIO_OVERFLOW, "index", "index exceeds the number of kinds"));
+        return Err(Fail::new(
+            RM_FORTRANIO_OVERFLOW,
+            "index",
+            "index exceeds the number of kinds",
+        ));
     }
-    let options = ListOptions { decimal_comma: flag(args, 3, "decimal_comma")? != 0 };
+    let options = ListOptions {
+        decimal_comma: flag(args, 3, "decimal_comma")? != 0,
+    };
     let set = read_list_with(&source, &kinds, &mut values, &options)
         .map_err(|e| library_error(e, "text"))?;
     if !set.get(index - 1).copied().unwrap_or(false) {
-        return Err(Fail::new(RM_FORTRANIO_INVALID_INPUT, "text", "selected item is unset by a null item or slash"));
+        return Err(Fail::new(
+            RM_FORTRANIO_INVALID_INPUT,
+            "text",
+            "selected item is unset by a null item or slash",
+        ));
     }
     match values.get(index - 1) {
         Some(Value::Real8(x)) => finite(*x, "text"),
@@ -491,7 +534,11 @@ fn list_read(args: &[Arg]) -> Res<Out> {
         Some(Value::Int4(x)) => cell_integer(x),
         Some(Value::Logical(b)) => Ok(Out::Bool(*b)),
         Some(Value::Text(s)) => Ok(Out::Text(s.clone())),
-        _ => Err(Fail::new(RM_FORTRANIO_OVERFLOW, "text", "the integer is too large for a cell")),
+        _ => Err(Fail::new(
+            RM_FORTRANIO_OVERFLOW,
+            "text",
+            "the integer is too large for a cell",
+        )),
     }
 }
 
@@ -500,14 +547,25 @@ fn list_write(args: &[Arg]) -> Res<Out> {
     let mut values = Vec::new();
     for (index, name) in ["value1", "value2", "value3", "value4"].iter().enumerate() {
         match arg_of(args, index) {
-            Arg::Missing if index > 0 => {},
-            Arg::Num(x) => { finite(*x, name)?; values.push(ValueRef::Real8(*x)); },
+            Arg::Missing if index > 0 => {}
+            Arg::Num(x) => {
+                finite(*x, name)?;
+                values.push(ValueRef::Real8(*x));
+            }
             Arg::Bool(b) => values.push(ValueRef::Logical(*b)),
             Arg::Text(s) => values.push(ValueRef::Text(s)),
-            _ => return Err(Fail::new(RM_FORTRANIO_INVALID_INPUT, name, "a number, text or truth value is needed")),
+            _ => {
+                return Err(Fail::new(
+                    RM_FORTRANIO_INVALID_INPUT,
+                    name,
+                    "a number, text or truth value is needed",
+                ));
+            }
         }
     }
-    Ok(Out::Text(ricemath_fortranio::list::write_list(&values, 80).join("\n")))
+    Ok(Out::Text(
+        ricemath_fortranio::list::write_list(&values, 80).join("\n"),
+    ))
 }
 
 fn zero_value(kind: i32) -> rm_fortranio_value {
@@ -971,7 +1029,10 @@ pub static FUNCTIONS: &[FnDef] = &[
         args: &[
             ("x", "Finite number"),
             ("n", "Number of significant digits"),
-            ("part", "1 gives digit text (default), 2 gives the decimal exponent"),
+            (
+                "part",
+                "1 gives digit text (default), 2 gives the decimal exponent",
+            ),
         ],
         help: "Exact significant digits or decimal exponent",
     },
@@ -979,9 +1040,7 @@ pub static FUNCTIONS: &[FnDef] = &[
         name: "RM.FORTRANIO.EXPAND_TABS",
         export: "rm_xll_expand_tabs",
         run: expand_tabs,
-        args: &[
-            ("text", "Text with tabs"),
-        ],
+        args: &[("text", "Text with tabs")],
         help: "Replaces tabs with blanks to the next tab stop",
     },
     FnDef {
@@ -990,9 +1049,15 @@ pub static FUNCTIONS: &[FnDef] = &[
         run: list_read,
         args: &[
             ("text", "List-directed text"),
-            ("kinds", "Comma-separated R8, I4, I8, L or Awidth, at most twelve"),
+            (
+                "kinds",
+                "Comma-separated R8, I4, I8, L or Awidth, at most twelve",
+            ),
             ("index", "Item counted from 1"),
-            ("decimal_comma", "1 uses decimal comma and semicolon separators (default 0)"),
+            (
+                "decimal_comma",
+                "1 uses decimal comma and semicolon separators (default 0)",
+            ),
         ],
         help: "Reads one selected list-directed item; unset items give an error",
     },

@@ -69,6 +69,36 @@ Reads a truth value from a field, as the L edit descriptor does.
 Gives the exact decimal digits of a number, rounded half to even.
 - `x`: the number. `d`: the number of digits after the decimal point. Result: text.
 
+### RM.FORTRANIO.PARSE_RADIX_FIELD
+Reads a binary, octal or hexadecimal fixed width field.
+- `text`: the field. `w`: field width. `radix`: 2, 8 or 16.
+- `blanks_zero`: 1 reads blanks as zeros, 0 ignores them (default 0).
+- Result: a number. Integers above 2^53 give `#NUM!` to avoid rounding.
+
+### RM.FORTRANIO.DIGITS_EXP
+Gives significant decimal digits and the decimal exponent of a finite number.
+- `x`: the number. `n`: number of significant digits, at most 32767.
+- `part`: 1 gives the digit text (default); 2 gives the exponent as a number.
+- Call once for each part to put the pair in separate cells. Digits are rounded half to even.
+
+### RM.FORTRANIO.EXPAND_TABS
+Replaces tabs with blanks to reach tab stops at columns 9, 17, 25 and so on.
+- `text`: input text. Result: expanded text. Results above 32767 UTF-16 units give `#VALUE!`.
+
+### RM.FORTRANIO.LIST_READ
+Reads one selected item from list-directed text.
+- `text`: input text. `kinds`: comma-separated item types, at most twelve.
+  Use R8 for a double, I4 or I8 for an integer, L for a truth value, or A followed by a text width (at most 32767).
+- `index`: item counted from 1. `decimal_comma`: 1 uses a decimal comma and semicolon separators (default 0).
+- Result: the selected number, truth value or text. All listed items are parsed.
+  A null item or slash that leaves the selected item unset gives `#VALUE!`; integers outside ±2^53 give `#NUM!`.
+
+### RM.FORTRANIO.LIST_WRITE
+Writes list-directed text with a line length of 80, following gfortran 15.
+- `value1`: first value. `value2`, `value3`, `value4`: optional values; empty optional cells are skipped.
+- Numbers are doubles; text and truth values are also accepted. Nonfinite numbers give `#NUM!`.
+- Result: text; records are separated by newlines, with no final newline.
+
 ### RM.FORTRANIO.FORMAT_WRITE
 Writes one record with a Fortran FORMAT, as gfortran does.
 - `format`: the FORMAT, for example `(I5,F8.3)`.
@@ -101,17 +131,23 @@ Gives the text of the last error of the add-in. It has no input.
 
 ## Not in Excel
 
-Excel has no use for these functions. Each one is in the Rust library. The file functions are not for Excel.
+The worksheet API accepts numbers, truth values and UTF-16 text. It has no binary byte value or persistent native-handle type.
 - `parse_real_free_f32`, `parse_real_field_f32`, `compare_arrays_f32`: single precision; a cell holds a double.
-- `parse_radix_field`, `digits_exp`, `expand_tabs`, `trim`: no use in a worksheet; Excel has `TRIM`.
-- `read_list`, `read_list_with`, `write_list`: list-directed text goes with files.
+- `trim`: available through Excel text functions.
+- `read_list` and `read_list_with` use `RM.FORTRANIO.LIST_READ`; `write_list` uses `RM.FORTRANIO.LIST_WRITE`.
 - `write_formatted_to`, `read_formatted_with`: write to a stream and the option PAD=NO.
 - `detect_layout`, `parse_layout`: unformatted files.
 - `encode_header`, `encode_call`, `reduce`, `extract`, `replay`: recorded calls need files and call-backs.
+- `records_new`, `records_next`, `records_free`: the C reader owns a binary byte buffer and a mutable native handle.
+  Cells have no binary byte or handle type; worksheet recalculation cannot order reads or guarantee a single release.
+- `writer_new`, `writer_write`, `writer_bytes`, `writer_free`: the C writer appends binary records to a mutable native handle.
+  Cells cannot carry that handle or a binary byte buffer, and recalculation cannot guarantee append order or a single release.
+- `replay_report`: the C function takes an encoded binary capture stream, not text.
+  A cell's UTF-16 string is not an arbitrary byte buffer; this interface has no binary capture input.
 
 ## Release notes
 
-0.1.0: first release. Eleven worksheet functions for 64-bit Excel on Windows.
+0.1.0: first release. Sixteen worksheet functions for 64-bit Excel on Windows.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

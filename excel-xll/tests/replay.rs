@@ -311,8 +311,13 @@ fn text_helpers_replay_plain_api_data() -> Result<(), Box<dyn core::error::Error
     )?;
     let mut counts = [0; 3];
     for line in data.lines() {
-        let Some((input, expected)) = line.split_once('\t') else { continue };
-        if let Some(body) = input.strip_prefix("expand_tabs(\"").and_then(|s| s.strip_suffix("\")")) {
+        let Some((input, expected)) = line.split_once('\t') else {
+            continue;
+        };
+        if let Some(body) = input
+            .strip_prefix("expand_tabs(\"")
+            .and_then(|s| s.strip_suffix("\")"))
+        {
             let source = body.replace("\\t", "\t");
             let result = call(def("EXPAND_TABS")?, &[t(&source)]);
             assert_eq!(format!("{:?}", text_of(&result)?), expected);
@@ -320,22 +325,43 @@ fn text_helpers_replay_plain_api_data() -> Result<(), Box<dyn core::error::Error
         } else if let Some(body) = input.strip_prefix("parse_radix_field(\"") {
             let (source, options) = body.split_once("\", ").ok_or("radix fixture")?;
             let options: Vec<_> = options.trim_end_matches(')').split(", ").collect();
-            let result = call(def("PARSE_RADIX_FIELD")?, &[
-                t(source), n(options[0].parse()?), n(options[1].parse()?),
-                n(f64::from(u8::from(options[2] == "Blanks::Zero"))),
-            ]);
-            if let Some(value) = expected.strip_prefix("Ok(").and_then(|s| s.strip_suffix(')')) {
+            let result = call(
+                def("PARSE_RADIX_FIELD")?,
+                &[
+                    t(source),
+                    n(options[0].parse()?),
+                    n(options[1].parse()?),
+                    n(f64::from(u8::from(options[2] == "Blanks::Zero"))),
+                ],
+            );
+            if let Some(value) = expected
+                .strip_prefix("Ok(")
+                .and_then(|s| s.strip_suffix(')'))
+            {
                 assert_eq!(num_of(&result), Some(value.parse()?));
             } else {
                 assert_eq!(err_code(&result), Some(XLERR_VALUE));
             }
             counts[1] += 1;
-        } else if let Some(body) = input.strip_prefix("digits_exp(").and_then(|s| s.strip_suffix(')')) {
+        } else if let Some(body) = input
+            .strip_prefix("digits_exp(")
+            .and_then(|s| s.strip_suffix(')'))
+        {
             let (x, digits) = body.split_once(", ").ok_or("digits fixture")?;
             let args = [n(x.replace('_', "").parse()?), n(digits.parse()?)];
             let result = call(def("DIGITS_EXP")?, &args);
-            let exponent = call(def("DIGITS_EXP")?, &[args[0].clone(), args[1].clone(), n(2.0)]);
-            assert_eq!(format!("({:?}, {})", text_of(&result)?, num_of(&exponent).ok_or("exponent")?), expected);
+            let exponent = call(
+                def("DIGITS_EXP")?,
+                &[args[0].clone(), args[1].clone(), n(2.0)],
+            );
+            assert_eq!(
+                format!(
+                    "({:?}, {})",
+                    text_of(&result)?,
+                    num_of(&exponent).ok_or("exponent")?
+                ),
+                expected
+            );
             counts[2] += 1;
         }
     }
@@ -362,32 +388,48 @@ fn list_functions_replay_list_data() -> Result<(), Box<dyn core::error::Error>> 
         let mut values = vec![initial; 3];
         let want = read_list(fields[0], &[kind; 3], &mut values);
         for index in 1..=3 {
-            let result = call(def("LIST_READ")?, &[
-                t(fields[0]), t(&[fields[1]; 3].join(",")), n(f64::from(index)),
-            ]);
+            let result = call(
+                def("LIST_READ")?,
+                &[
+                    t(fields[0]),
+                    t(&[fields[1]; 3].join(",")),
+                    n(f64::from(index)),
+                ],
+            );
             match &want {
-                Ok(set) if set[usize::try_from(index - 1)?] => match &values[usize::try_from(index - 1)?] {
-                    Value::Real8(x) => assert_eq!(num_of(&result), Some(*x), "{line}"),
-                    Value::Int(x) => assert_eq!(num_of(&result), Some(x.to_string().parse()?), "{line}"),
-                    Value::Logical(b) => {
-                        assert_eq!(result.xltype & XLTYPE_MASK, XLTYPE_BOOL);
-                        // SAFETY: the BOOL tag selects xbool.
-                        assert_eq!(unsafe { result.val.xbool } != 0, *b, "{line}");
+                Ok(set) if set[usize::try_from(index - 1)?] => {
+                    match &values[usize::try_from(index - 1)?] {
+                        Value::Real8(x) => assert_eq!(num_of(&result), Some(*x), "{line}"),
+                        Value::Int(x) => {
+                            assert_eq!(num_of(&result), Some(x.to_string().parse()?), "{line}")
+                        }
+                        Value::Logical(b) => {
+                            assert_eq!(result.xltype & XLTYPE_MASK, XLTYPE_BOOL);
+                            // SAFETY: the BOOL tag selects xbool.
+                            assert_eq!(unsafe { result.val.xbool } != 0, *b, "{line}");
+                        }
+                        _ => return Err("unexpected fixture kind".into()),
                     }
-                    _ => return Err("unexpected fixture kind".into()),
-                },
+                }
                 _ => assert!(err_code(&result).is_some(), "{line}"),
             }
         }
         if let Ok(set) = want {
             if set.iter().all(|b| *b) && kind == Kind::Real8 {
-                let args: Vec<_> = values.iter().map(|v| match v {
-                    Value::Real8(x) => n(*x),
-                    _ => Arg::Missing,
-                }).collect();
+                let args: Vec<_> = values
+                    .iter()
+                    .map(|v| match v {
+                        Value::Real8(x) => n(*x),
+                        _ => Arg::Missing,
+                    })
+                    .collect();
                 let result = call(def("LIST_WRITE")?, &args);
                 let refs: Vec<_> = values.iter().map(Value::as_ref).collect();
-                assert_eq!(text_of(&result)?, write_list(&refs, 80).join("\n"), "{line}");
+                assert_eq!(
+                    text_of(&result)?,
+                    write_list(&refs, 80).join("\n"),
+                    "{line}"
+                );
             }
         }
         count += 1;
