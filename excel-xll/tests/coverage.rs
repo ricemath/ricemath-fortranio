@@ -12,6 +12,12 @@ const COVERED: &[(&str, &str)] = &[
     ("parse_int_field", "PARSE_INT_FIELD"),
     ("parse_logical_field", "PARSE_LOGICAL_FIELD"),
     ("digits_fixed", "DIGITS_FIXED"),
+    ("parse_radix_field", "PARSE_RADIX_FIELD"),
+    ("digits_exp", "DIGITS_EXP"),
+    ("expand_tabs", "EXPAND_TABS"),
+    ("read_list", "LIST_READ"),
+    ("read_list_with", "LIST_READ"),
+    ("write_list", "LIST_WRITE"),
     ("write_formatted", "FORMAT_WRITE"),
     ("read_formatted", "FORMAT_READ"),
     ("fixed_columns", "FIXED_COLUMNS"),
@@ -24,13 +30,7 @@ const EXCLUDED: &[&str] = &[
     "parse_real_free_f32",
     "parse_real_field_f32",
     "compare_arrays_f32",
-    "parse_radix_field",
-    "digits_exp",
-    "expand_tabs",
     "trim",
-    "read_list",
-    "read_list_with",
-    "write_list",
     "write_formatted_to",
     "read_formatted_with",
     "detect_layout",
@@ -222,4 +222,28 @@ fn each_function_is_registered_with_help_for_each_argument() {
             }
         }
     });
+}
+
+
+#[test]
+fn named_c_functions_have_bindings_or_technical_exclusions() -> std::io::Result<()> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let coverage = fs::read_to_string(root.join("docs/language-coverage.md"))?;
+    let page = readme()?;
+    let gaps = fs::read_to_string(root.join("tools/language_gaps/excel-xll.txt"))?;
+    for name in ["digits_exp", "expand_tabs", "list_read", "list_write", "parse_radix_field"] {
+        let ws = format!("RM.FORTRANIO.{}", name.to_uppercase());
+        assert!(FUNCTIONS.iter().any(|entry| entry.name == ws), "{name}");
+        assert!(page.contains(&format!("### {ws}")), "{name}");
+        assert!(!gaps.lines().any(|line| line == name), "{name}");
+    }
+    for name in ["records_free", "records_new", "records_next", "replay_report",
+                 "writer_bytes", "writer_free", "writer_new", "writer_write"] {
+        let row = coverage.lines().find(|line| line.starts_with(&format!("| excel-xll | {name} |")))
+            .unwrap_or_else(|| panic!("{name} needs a technical exclusion"));
+        assert!(row.contains("cell") || row.contains("handle"), "{row}");
+        assert!(page.contains(&format!("`{name}`")), "{name}");
+        assert!(!gaps.lines().any(|line| line == name), "{name}");
+    }
+    Ok(())
 }

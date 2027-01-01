@@ -480,7 +480,7 @@ fn list_read(args: &[Arg]) -> Res<Out> {
         return Err(Fail::new(RM_FORTRANIO_OVERFLOW, "index", "index exceeds the number of kinds"));
     }
     let options = ListOptions { decimal_comma: flag(args, 3, "decimal_comma")? != 0 };
-    let set = read_list_with(&source, &kinds, &mut values, options)
+    let set = read_list_with(&source, &kinds, &mut values, &options)
         .map_err(|e| library_error(e, "text"))?;
     if !set.get(index - 1).copied().unwrap_or(false) {
         return Err(Fail::new(RM_FORTRANIO_INVALID_INPUT, "text", "selected item is unset by a null item or slash"));
