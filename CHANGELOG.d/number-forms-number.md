@@ -1,1 +1,1 @@
-- Module `number` now has its number forms: `digits_fixed` and `digits_exp` gain `_f32` and `_ratio` forms, and the list `docs/number-forms/number.tsv` covers each public function.
+- The number form list now includes every public function in `number`, with reasons for forms unavailable for text results.

@@ -1,1 +1,1 @@
-- The module `number` has its number forms: `name_f32` and `name_ratio` for `digits_fixed` and `digits_exp`, and its rows in docs/number-forms.tsv. The list and the check now cover every public function of `number`.
+- The number form list now includes every public function in `number`, with reasons for forms unavailable for text results.
