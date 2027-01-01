@@ -815,6 +815,12 @@ Gives the next record as bytes, or C<undef> at the end of the data.
 
 Gives the bytes that a writer holds.
 
+=head2 DESTROY
+
+Perl calls C<< Format->DESTROY >>, C<< Records->DESTROY >> or C<< Writer->DESTROY >>
+when the corresponding object is destroyed. Each method releases its C handle.
+Callers let Perl manage the lifetime of the object.
+
 =head1 LICENCE
 
 MIT or Apache-2.0.
