@@ -60,7 +60,7 @@ Each real-number function `name` takes `f64`. `name_f32` takes `f32` and rounds 
 
 For example, `number::parse_real_free("1.5")` returns `Ok(1.5)`; `number::parse_real_free_f32("0.1")` returns `Ok(0.1f32)`; `ExactNumber::to_f64(7_u32)` returns `Some(7.0)`; and `ExactNumber::to_f64((1_i64, 3_i64))` returns the nearest `f64` to one third. A ratio result is exact for a function whose list gives an exact formula.
 
-[Task guides](docs/guide/index.md) show how to read numbers, use a FORMAT, and read NAMELIST settings.
+[Task guides](docs/guide/index.md) show how to read numbers, use a FORMAT, and read NAMELIST settings. [Numbers with an uncertainty](docs/guide/numbers-with-an-uncertainty.md) says why no call takes a `std_dev`.
 
 [docs/pages/functions.md](docs/pages/functions.md) lists each function with its limits and errors. The other pages in `docs/pages/` show worked examples.
 
