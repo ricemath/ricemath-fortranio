@@ -76,3 +76,93 @@ fn readme_has_the_user_sections() {
     }
     assert!(!text.contains("PLAN.md"));
 }
+
+// Given the function texts, when read as page sections, then each requested name has a short paragraph.
+#[test]
+fn plain_words_part_one_has_each_requested_text() -> std::io::Result<()> {
+    let page = std::fs::read_to_string(root().join("docs/pages/plain-words/part-1.md"))?;
+    let expected: std::collections::BTreeSet<_> = "size count before_data after_data to_bytes new \
+        next_call encode_header encode_call equal to_text replay reduce extract parse \
+        difference_count to_json compare_text compare_arrays compare_arrays_f32 write resolved \
+        check case_titles to_csv expand_tabs fixed_columns read_formatted read_formatted_with \
+        write_formatted write_formatted_to trim read_list read_list_with write_list parse_with \
+        select get_real get_int get_logical get_text get_complex"
+        .split_whitespace()
+        .collect();
+    let mut found = std::collections::BTreeSet::new();
+    let mut paragraphs = std::collections::BTreeSet::new();
+    for section in page.split("\n### ").skip(1) {
+        let (name, body) = section.split_once('\n').expect("a section has a body");
+        assert!(found.insert(name), "repeated heading: {name}");
+        let text = body
+            .trim()
+            .strip_prefix("**In plain words:** ")
+            .expect("a section has its label");
+        assert!(!text.contains('\n'), "one paragraph: {name}");
+        assert!(text.split_whitespace().count() <= 45, "too long: {name}");
+        assert!(text.ends_with('.'), "sentence ending: {name}");
+        assert!(
+            (2..=3).contains(&text.matches('.').count()),
+            "sentences: {name}"
+        );
+        assert!(
+            text.chars()
+                .all(|c| c.is_ascii_alphabetic() || " ,;.".contains(c)),
+            "unexpected symbol or number: {name}"
+        );
+        assert!(
+            [
+                "Tells", "Gives", "Finds", "Counts", "Answers", "Turns", "Runs", "Chooses",
+                "Reads", "Lists", "Splits", "Writes"
+            ]
+            .iter()
+            .any(|verb| text.starts_with(&format!("{verb} "))),
+            "first word is a verb: {name}"
+        );
+        assert!(
+            paragraphs.insert(text.to_ascii_lowercase()),
+            "repeated text: {name}"
+        );
+        assert!(!text.to_ascii_lowercase().contains("compliant"));
+    }
+    assert_eq!(found, expected);
+    assert!(page.contains("](../functions.md)"));
+    Ok(())
+}
+
+// Given the repository texts, when checked, then coverage and the rejection self-tests pass.
+#[test]
+fn plain_words_checker_accepts_repository_and_rejects_bad_texts() {
+    let out = run(&root().join("tools/check_plain_words.py"));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(String::from_utf8_lossy(&out.stdout).contains("check_plain_words: ok,"));
+}
+
+// Given the later row and the gate, when inspected, then all deferred names and the check are present.
+#[test]
+fn plain_words_later_row_and_gate_are_registered() -> std::io::Result<()> {
+    let todo = std::fs::read_to_string(root().join("tools/plain-words-todo/2.txt"))?;
+    let expected = "get_array get_array_from parse_real_free parse_real_free_f32 parse_real_field \
+        parse_real_field_f32 parse_int_field parse_radix_field parse_logical_field digits_fixed \
+        digits_exp bytes position with_max_subrecord write_record as_bytes into_bytes flush_to \
+        detect_layout record_bytes offset record record_count read_from for_record remaining seek \
+        get complex logical text finish read_fields put put_slice put_complex put_logical put_text \
+        parse_layout to_value as_ref";
+    assert_eq!(
+        todo.lines().collect::<Vec<_>>(),
+        expected.split_whitespace().collect::<Vec<_>>()
+    );
+    let part = std::fs::read_to_string(root().join("tools/gate.d/96-plain-words.sh"))?;
+    assert!(
+        part.lines()
+            .any(|line| line == "python3 -I tools/check_plain_words.py")
+    );
+    let gate = std::fs::read_to_string(root().join("tools/gate.sh"))?;
+    assert!(gate.contains("for part in tools/gate.d/[0-9][0-9]-*.sh; do"));
+    assert!(gate.contains("(. \"./$part\")"));
+    Ok(())
+}
