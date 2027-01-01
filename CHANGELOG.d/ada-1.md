@@ -1,0 +1,1 @@
+- Record the Ada names for nine C-header operations, automatic finalization for the three C handle destructors, and the native port boundaries for card columns, FORMAT input and binary capture replay in the language coverage table.
