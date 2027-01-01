@@ -1,0 +1,1 @@
+- Go: the 10 gap functions of the C header are now in docs/language-coverage.md with their Go names or the garbage-collector reason; tools/language_gaps/go.txt is gone.
