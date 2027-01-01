@@ -1,0 +1,16 @@
+src/capture.rs
+src/datcom/input.rs
+src/datcom/mod.rs
+src/datcom/output.rs
+src/exact_number.rs
+src/fixed.rs
+src/format/mod.rs
+src/format/parse.rs
+src/format/read.rs
+src/format/write.rs
+src/lib.rs
+src/list.rs
+src/namelist.rs
+src/number.rs
+src/unformatted.rs
+src/value.rs
