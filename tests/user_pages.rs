@@ -142,19 +142,62 @@ fn plain_words_checker_accepts_repository_and_rejects_bad_texts() {
     assert!(String::from_utf8_lossy(&out.stdout).contains("check_plain_words: ok,"));
 }
 
-// Given the later row and the gate, when inspected, then all deferred names and the check are present.
+// Given the completed page and the gate, when inspected, then each requested text and the check are present.
 #[test]
 fn plain_words_later_row_and_gate_are_registered() -> std::io::Result<()> {
-    let todo = std::fs::read_to_string(root().join("tools/plain-words-todo/2.txt"))?;
+    if !root().join("docs").is_dir() || !root().join("tools").is_dir() {
+        return Ok(());
+    }
+    assert!(!root().join("tools/plain-words-todo/2.txt").exists());
+    let page = std::fs::read_to_string(root().join("docs/pages/plain-words/part-2.md"))?;
     let expected = "get_array get_array_from parse_real_free parse_real_free_f32 parse_real_field \
         parse_real_field_f32 parse_int_field parse_radix_field parse_logical_field digits_fixed \
         digits_exp bytes position with_max_subrecord write_record as_bytes into_bytes flush_to \
         detect_layout record_bytes offset record record_count read_from for_record remaining seek \
         get complex logical text finish read_fields put put_slice put_complex put_logical put_text \
         parse_layout to_value as_ref";
-    assert_eq!(
-        todo.lines().collect::<Vec<_>>(),
-        expected.split_whitespace().collect::<Vec<_>>()
+    let mut found = std::collections::BTreeSet::new();
+    let mut paragraphs = std::collections::BTreeSet::new();
+    for section in page.split("\n### ").skip(1) {
+        let (name, body) = section.split_once('\n').expect("a section has a body");
+        assert!(found.insert(name), "repeated heading: {name}");
+        let text = body
+            .trim()
+            .strip_prefix("**In plain words:** ")
+            .expect("a section has its label");
+        assert!(!text.contains('\n'), "one paragraph: {name}");
+        assert!(text.split_whitespace().count() <= 45, "too long: {name}");
+        assert!(text.ends_with('.'), "sentence ending: {name}");
+        assert!(
+            (1..=3).contains(&text.matches('.').count()),
+            "sentences: {name}"
+        );
+        assert!(
+            text.chars()
+                .all(|c| c.is_ascii_alphabetic() || " ,;.".contains(c)),
+            "unexpected symbol or number: {name}"
+        );
+        assert!(
+            [
+                "Tells", "Gives", "Finds", "Counts", "Answers", "Turns", "Reads", "Sets", "Saves",
+                "Sends", "Moves", "Checks", "Adds"
+            ]
+            .iter()
+            .any(|verb| text.starts_with(&format!("{verb} "))),
+            "first word is a verb: {name}"
+        );
+        assert!(
+            paragraphs.insert(text.to_ascii_lowercase()),
+            "repeated text: {name}"
+        );
+        assert!(!text.to_ascii_lowercase().contains("compliant"));
+    }
+    assert_eq!(found, expected.split_whitespace().collect());
+    let out = run(&root().join("tools/check_plain_words.py"));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
     );
     let part = std::fs::read_to_string(root().join("tools/gate.d/96-plain-words.sh"))?;
     assert!(
