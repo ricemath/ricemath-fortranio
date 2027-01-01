@@ -8,6 +8,7 @@ The library keeps the units given by your file.
 - [Read fixed-width records](read-fixed-width-records.md): read columns with a FORMAT.
 - [Write formatted records](write-formatted-records.md): write aligned columns with a FORMAT.
 - [Read NAMELIST settings](read-namelist-settings.md): read named settings and choose their types.
+- [Numbers with an uncertainty](numbers-with-an-uncertainty.md): this library has no call with an uncertainty; the plain call is unchanged.
 
 ## Which function do I need?
 
