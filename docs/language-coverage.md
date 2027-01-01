@@ -18,3 +18,13 @@ Each language folder of this library offers the functions of the C header. A lan
 | excel | writer_free | A writer is a handle to memory of the library; an Excel cell cannot hold a handle, and a custom function has no owner that frees it. |
 | excel | writer_new | A writer is a handle to memory of the library; an Excel cell cannot hold a handle between calls. |
 | excel | writer_write | A writer is a handle with state between calls; Excel may calculate cells in any order and more than once, so the order of the writes is not defined. |
+| go | format_free | Go frees a Format with its garbage collector; a Format has no release call |
+| go | list_read | the name is ReadList |
+| go | list_write | the name is WriteList |
+| go | records_free | Go frees a Records value with its garbage collector; it has no release call |
+| go | records_new | the name is NewRecords |
+| go | records_next | the name is Records.Next |
+| go | writer_bytes | the name is RecordWriter.Bytes |
+| go | writer_free | Go frees a RecordWriter with its garbage collector; it has no release call |
+| go | writer_new | the name is NewRecordWriter |
+| go | writer_write | the name is RecordWriter.WriteRecord |

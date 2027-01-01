@@ -1,0 +1,1 @@
+- Add docs/benchmarks.md: this library has no batch call, with the reason for each group of functions.
