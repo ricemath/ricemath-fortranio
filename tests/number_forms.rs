@@ -101,7 +101,10 @@ fn explicitly_listed_number_module_is_joined_and_current() {
     )
     .unwrap();
     let (ok, message) = tool(&root, &["--check", "--complete"]);
-    assert!(!ok && message.contains("number: no docs/number-forms/number.tsv"), "{message}");
+    assert!(
+        !ok && message.contains("number: no docs/number-forms/number.tsv"),
+        "{message}"
+    );
     assert!(tool(&root, &["--write", "number"]).0);
     assert!(tool(&root, &["--join"]).0);
     let (ok, message) = tool(&root, &["--check", "--complete"]);
