@@ -150,7 +150,8 @@ fn plain_words_later_row_and_gate_are_registered() -> std::io::Result<()> {
     }
     assert!(!root().join("tools/plain-words-todo/2.txt").exists());
     let page = std::fs::read_to_string(root().join("docs/pages/plain-words/part-2.md"))?;
-    let expected = "get_array get_array_from parse_real_free parse_real_free_f32 parse_real_field \
+    let expected = "digits_fixed_f32 digits_fixed_ratio digits_exp_f32 digits_exp_ratio \
+        get_array get_array_from parse_real_free parse_real_free_f32 parse_real_field \
         parse_real_field_f32 parse_int_field parse_radix_field parse_logical_field digits_fixed \
         digits_exp bytes position with_max_subrecord write_record as_bytes into_bytes flush_to \
         detect_layout record_bytes offset record record_count read_from for_record remaining seek \
