@@ -18,7 +18,6 @@
 
 use crate::value::{Error, ErrorKind};
 // The generated forms in generated/number.rs call these helpers through `number::`.
-use crate::exact_number::real;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
