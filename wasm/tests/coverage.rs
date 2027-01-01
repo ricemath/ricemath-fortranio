@@ -31,16 +31,6 @@ const INTERNAL: &[&str] = &[
 
 /// (Rust function, reason). A later task adds these.
 const EXCLUDED: &[(&str, &str)] = &[
-    (
-        "digits_fixed_f32",
-        "Excel cells use f64; single-precision number forms are not exported",
-    ),
-    ("digits_fixed_ratio", "exact-number forms are not exported"),
-    (
-        "digits_exp_f32",
-        "single-precision number forms are not exported",
-    ),
-    ("digits_exp_ratio", "exact-number forms are not exported"),
     ("compare_text", "not in the npm package yet"),
     ("compare_arrays", "not in the npm package yet"),
     ("compare_arrays_f32", "not in the npm package yet"),
