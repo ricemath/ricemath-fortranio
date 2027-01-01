@@ -1,0 +1,1 @@
+- Excel XLL: add radix fields, significant digits, tab expansion and list-directed text functions; document binary record handle and capture input limits.

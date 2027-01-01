@@ -122,11 +122,14 @@ Import the functions you need, or all of them with `:all`.
 | `compare_arrays` | a, b (array references of numbers), shape, options | 1 or 0 for equal, report text |
 | `compare_arrays_f32` | same, as single numbers | 1 or 0 for equal, report text |
 | `replay_report` | bytes of a case file, abs_tol, rel_tol | 1 or 0 for equal, report text |
+| `Format->DESTROY` | called automatically when the object is destroyed | releases the C FORMAT handle |
 | `Format->parse` | text of the FORMAT | a Format object |
 | `Format->read` | records (text with newlines), types | list of values |
 | `Format->write` | values | list of records |
+| `Records->DESTROY` | called automatically when the object is destroyed | releases the C reader handle |
 | `Records->new` | bytes, `marker => 4 or 8`, `endian => 'little' or 'big'` | a reader object |
 | `Records->next` | none | the next record as bytes, or `undef` at the end |
+| `Writer->DESTROY` | called automatically when the object is destroyed | releases the C writer handle |
 | `Writer->new` | `marker`, `endian` | a writer object |
 | `Writer->write` | bytes of one record | the writer |
 | `Writer->bytes` | none | the bytes written so far |

@@ -5,7 +5,7 @@ set -euo pipefail
 here=${BASH_SOURCE[0]}; case $here in */*) ;; *) here=./$here ;; esac
 cd "${here%/*}/.."
 echo "== Swift package (over the C library)"
-command -v swift >/dev/null 2>&1 || { echo "SKIPPED: Swift: swift is not installed, nothing was tested"; exit 0; }
+command -v swift >/dev/null 2>&1 || { echo "MISSING TOOL: swift" >&2; exit 1; }
 
 nice -n 10 cargo build -j 2 --release --offline --locked -p ricemath-fortranio-capi
 libdir="$PWD/target/release"

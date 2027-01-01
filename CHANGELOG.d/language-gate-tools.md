@@ -1,0 +1,1 @@
+- Language gate scripts now stop with MISSING TOOL when the tool is absent; step 64 checks it.
