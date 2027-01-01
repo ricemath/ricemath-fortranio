@@ -133,7 +133,7 @@ Gives the text of the last error of the add-in. It has no input.
 
 The worksheet API accepts numbers, truth values and UTF-16 text. It has no binary byte value or persistent native-handle type.
 - `parse_real_free_f32`, `parse_real_field_f32`, `compare_arrays_f32`: single precision; a cell holds a double.
-- `parse_radix_field`, `digits_exp`, `expand_tabs`: no use in a worksheet.
+- `parse_radix_field`, `digits_exp`, `digits_fixed_f32`, `digits_fixed_ratio`, `digits_exp_f32`, `digits_exp_ratio`, `expand_tabs`: no use in a worksheet.
 - `trim`: available through Excel text functions (`TRIM`).
 - `read_list`, `read_list_with`, `write_list`: list-directed text goes with files.
 - `write_formatted_to`, `read_formatted_with`: write to a stream and the option PAD=NO.
