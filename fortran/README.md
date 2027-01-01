@@ -15,6 +15,7 @@ program. The code is the Rust library `ricemath-fortranio`, called through its C
 Fortran has `FORMAT`, `NAMELIST` and unformatted files itself, so the package does not bind the functions for them.
 These functions of the library are left out for that reason: the number readers, digits, `trim`, `expand_tabs`,
 `FORMAT` read and write, list-directed read and write, and the record reader and writer of unformatted files.
+The [language coverage table](../docs/language-coverage.md) gives the reason for each omitted C function.
 Layout detection of unformatted files and the DATCOM reader are not in the C library yet, so they are not in this package.
 
 ## Install

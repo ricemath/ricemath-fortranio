@@ -39,11 +39,16 @@ fn native_fortran_io_omissions_have_technical_reasons() {
     let coverage = fs::read_to_string(root.join("docs/language-coverage.md")).unwrap();
     for name in OMITTED {
         let prefix = format!("| fortran | {name} | ");
-        let rows: Vec<_> = coverage.lines().filter(|line| line.starts_with(&prefix)).collect();
+        let rows: Vec<_> = coverage
+            .lines()
+            .filter(|line| line.starts_with(&prefix))
+            .collect();
         assert_eq!(rows.len(), 1, "expected one technical reason for {name}");
         let reason = rows[0].strip_prefix(&prefix).unwrap();
         assert!(reason.starts_with("Fortran "), "{name}: {reason}");
-        assert!(!reason.contains("later") && !reason.contains("not yet") && !reason.contains("to do"));
+        assert!(
+            !reason.contains("later") && !reason.contains("not yet") && !reason.contains("to do")
+        );
     }
 }
 
@@ -55,6 +60,9 @@ fn fortran_gaps_retain_only_the_out_of_scope_single_precision_forms() {
         return;
     }
     let gaps = fs::read_to_string(root.join("tools/language_gaps/fortran.txt")).unwrap();
-    let names: Vec<_> = gaps.lines().filter(|line| !line.starts_with('#') && !line.is_empty()).collect();
+    let names: Vec<_> = gaps
+        .lines()
+        .filter(|line| !line.starts_with('#') && !line.is_empty())
+        .collect();
     assert_eq!(names, ["parse_real_field_f32", "parse_real_free_f32"]);
 }
