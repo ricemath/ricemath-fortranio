@@ -15,12 +15,12 @@ format/write	write_formatted_to	-	-	-	-	-			no real number
 list	read_list	-	-	-	-	-			no real number
 list	read_list_with	-	-	-	-	-			no real number
 list	write_list	-	-	-	-	-			no real number
-number	parse_real_free	yes	-	-	-	-			f32: parse the text as f64 and convert the parsed value; uncertain: text input is not a measured value; ratio: text input is not an exact number
-number	parse_real_field	yes	-	-	-	-			f32: parse the text as f64 and convert the parsed value; uncertain: text input is not a measured value; ratio: text input is not an exact number
+number	parse_real_free	yes	-	-	-	-		"1.5-3"	f32: the present function parse_real_free_f32 is this form; uncertain: this library measures nothing, so it has no _u form
+number	parse_real_field	yes	-	-	-	-		" 1234", 6, 2, 0, Blanks::Null	f32: the present function parse_real_field_f32 is this form; uncertain: this library measures nothing, so it has no _u form
 number	parse_int_field	-	-	-	-	-			no real number
 number	parse_radix_field	-	-	-	-	-			no real number
 number	parse_logical_field	-	-	-	-	-			no real number
-number	digits_fixed	yes	-	-	-	-			uncertain: the result is digit text, not a real number; f32 and ratio: output is the rounded decimal text of the supplied f64, not a numerical result
-number	digits_exp	yes	-	-	-	-			uncertain: the result is a text of digits and a whole-number exponent, not a real number
+number	digits_fixed	yes	-	-	-	-		0.25, 1	f32 and ratio: the result is text, not a number; uncertain: this library measures nothing, so it has no _u form
+number	digits_exp	yes	-	-	-	-		12345.0, 3	f32 and ratio: the result is text, not a number; uncertain: this library measures nothing, so it has no _u form
 unformatted	detect_layout	-	-	-	-	-			no real number
 unformatted	parse_layout	-	-	-	-	-			no real number

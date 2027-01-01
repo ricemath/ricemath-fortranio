@@ -1,0 +1,1 @@
+- The number form list now includes every public function in `number`, with reasons for forms unavailable for text results.

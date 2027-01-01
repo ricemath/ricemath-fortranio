@@ -1,8 +1,8 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-parse_real_free	yes	-	-	-	-			f32: parse the text as f64 and convert the parsed value; uncertain: text input is not a measured value; ratio: text input is not an exact number
-parse_real_field	yes	-	-	-	-			f32: parse the text as f64 and convert the parsed value; uncertain: text input is not a measured value; ratio: text input is not an exact number
+parse_real_free	yes	-	-	-	-		"1.5-3"	f32: the present function parse_real_free_f32 is this form; uncertain: this library measures nothing, so it has no _u form
+parse_real_field	yes	-	-	-	-		" 1234", 6, 2, 0, Blanks::Null	f32: the present function parse_real_field_f32 is this form; uncertain: this library measures nothing, so it has no _u form
 parse_int_field	-	-	-	-	-			no real number
 parse_radix_field	-	-	-	-	-			no real number
 parse_logical_field	-	-	-	-	-			no real number
-digits_fixed	yes	-	-	-	-			uncertain: the result is digit text, not a real number; f32 and ratio: output is the rounded decimal text of the supplied f64, not a numerical result
-digits_exp	yes	-	-	-	-			uncertain: the result is a text of digits and a whole-number exponent, not a real number
+digits_fixed	yes	-	-	-	-		0.25, 1	f32 and ratio: the result is text, not a number; uncertain: this library measures nothing, so it has no _u form
+digits_exp	yes	-	-	-	-		12345.0, 3	f32 and ratio: the result is text, not a number; uncertain: this library measures nothing, so it has no _u form
